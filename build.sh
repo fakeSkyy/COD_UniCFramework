@@ -227,12 +227,8 @@ fi
 # out 8 and 4 bytes below the linker's own accounting. Two slightly different
 # numbers for one quantity is worse than one number, so read the table above.
 #
-# The artifacts are listed only if they are actually on disk. .hex and .bin come
-# from a POST_BUILD objcopy, so an up-to-date run does not regenerate them: delete
-# one by hand and a build with nothing to recompile leaves it missing while this
-# line used to announce it anyway. Nothing here depends on them -- the flash target
-# programs the ELF directly -- but they exist for external flashers, so a claim
-# that they are present has to be one this script checked.
+# List only artifacts present on disk. The default CMake build regenerates missing
+# .hex and .bin files without relinking; the flash targets use the ELF directly.
 echo
 have=
 missing=
@@ -247,8 +243,8 @@ done
 echo "    $(basename "$stem") --$have  in $(basename "$build_dir")/"
 
 if [ -n "$missing" ]; then
-    echo "    missing:$missing -- an up-to-date build does not re-run the POST_BUILD" >&2
-    echo "    objcopy; use './build.sh clean' to regenerate them." >&2
+    echo "    missing:$missing -- check the firmware-artifacts target;" >&2
+    echo "    a missing .map requires relinking the firmware." >&2
 fi
 
 if [ "$do_flash" -eq 1 ]; then

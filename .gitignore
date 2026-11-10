@@ -2,6 +2,9 @@
 build/
 build-tests/
 
+# Board build documentation is source, not generated output.
+!/docs/build/
+
 # Generated language-server database. Produced by `make cdb` from the Makefile's
 # own commands, so it is reproducible and would only ever conflict in a diff.
 compile_commands.json

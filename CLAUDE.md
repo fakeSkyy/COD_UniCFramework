@@ -79,10 +79,11 @@ The root `CMakeLists.txt` is hand-maintained. It **`add_subdirectory`s** the Cub
 
 Consequences when editing:
 
-- **Framework sources go in the root `target_sources` / `target_include_directories`.** Adding a `.c` without listing it there means it never compiles.
+- **Framework sources and include paths go in `cmake/Framework.cmake`.** Adding a `.c` without listing it there means it never compiles. `cmake/Dependencies.cmake` owns FreeRTOS, RTT and optional DSP configuration; `cmake/DebugTools.cmake` owns probe targets.
 - The vendor subdirectory writes into `${CMAKE_PROJECT_NAME}` directly, so the executable **must** be named the same as the project (`COD_UniFramework_H7`). Renaming either gives a confusing "no target" error that points nowhere near here.
 - The vendor toolchain file resolves the linker script against `${CMAKE_SOURCE_DIR}`, which is now the repo root rather than the vendor directory. The root `CMakeLists.txt` repairs that path with a `string(REPLACE)` and hard-fails if the flag ever stops matching.
 - Vendor include paths and defines arrive through the `stm32cubemx` INTERFACE library, so the framework gets the HAL headers by linking that target — not by repeating `-I` paths.
+- The linker script is a `LINK_DEPENDS` input: changes trigger relinking. `cmake/Artifacts.cmake` gives `.bin` and `.hex` independent output rules; the default build or `firmware-artifacts` target restores either missing file without relinking an unchanged ELF. Building only the executable target produces the ELF and map.
 
 ### `--gc-sections`: compiling is not linking
 
