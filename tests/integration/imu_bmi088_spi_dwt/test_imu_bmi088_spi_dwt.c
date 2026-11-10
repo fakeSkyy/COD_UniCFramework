@@ -19,20 +19,16 @@
 #include <setjmp.h>
 #include <string.h>
 
-#define CALIBRATION_READS 3000u
+#define CALIBRATION_READS 20000u
 #define ALIGNMENT_READS 1u
 
 /**
  * @brief Reads consumed by bring-up's warm-up wait before the calibration.
  *
- * IMU_CALIB_ON_BOOT waits for the die to reach setpoint, reading once per
- * millisecond, and gives up after IMU_CALIB_WARMUP_TIMEOUT_MS. The mock sensor
- * here reports a fixed temperature that never reaches the setpoint, so this test
- * always takes the full timeout -- 300000 ms at one read per ms.
- *
- * Mirrors two private constants in app_imu.c. If either moves, this does too.
+ * No heater is fitted in this fixture. A fixed ambient temperature satisfies
+ * the 10-second stability window without waiting for the heater setpoint.
  */
-#define WARMUP_READS 300000u
+#define WARMUP_READS 10000u
 #define DYNAMIC_GYRO_Z_RAW 3277
 
 static SPI_Instance_s  accel_spi, gyro_spi;
@@ -52,6 +48,7 @@ static void*           task_arg;
 static unsigned        delays, loop_limit;
 static unsigned        sensor_reads;
 static int16_t         dynamic_gyro_raw[3];
+static int16_t         accel_z_raw;
 static jmp_buf         task_exit;
 
 static unsigned die(void* ctx) { return ctx == &accel_ctx ? 0u : 1u; }
@@ -109,7 +106,8 @@ static bool spi_receive(void* ctx, uint8_t* rx, uint16_t len, uint32_t timeout)
     }
     else if (d == 0u && reg == BMI088_ACC_XOUT_L && len == 6u)
     {
-        const uint8_t sample[6] = {0, 0, 0, 0, 0xA8u, 0x2Au};
+        uint8_t sample[6] = {0};
+        put_i16_le(&sample[4], accel_z_raw);
         sensor_reads++;
         memcpy(rx, sample, 6u);
     }
@@ -327,6 +325,7 @@ void setUp(void)
     dynamic_gyro_raw[0] = 0;
     dynamic_gyro_raw[1] = 0;
     dynamic_gyro_raw[2] = DYNAMIC_GYRO_Z_RAW;
+    accel_z_raw         = 0x2AA8;
     DEV_Watchdog_Reset();
     TEST_ASSERT_TRUE(PLAT_SPI_Init(&accel_spi, &spi_ops, &accel_ctx));
     TEST_ASSERT_TRUE(PLAT_SPI_Init(&gyro_spi, &spi_ops, &gyro_ctx));
@@ -402,6 +401,41 @@ static void test_sample_to_ahrs_to_telemetry(void)
     TEST_ASSERT_EQUAL_HEX8(0x7Fu, telemetry_wire[31]);
     TEST_ASSERT_TRUE(DEV_Watchdog_Count() >= 1u);
 }
+
+static void resume_task(unsigned loops)
+{
+    delays     = 0u;
+    loop_limit = loops;
+    if (setjmp(task_exit) == 0)
+    {
+        task_entry(task_arg);
+        TEST_FAIL_MESSAGE("imu task returned");
+    }
+}
+
+static void test_stationary_bias_then_real_rotation(void)
+{
+    accel_z_raw         = 5453; /* 9.794 m/s^2 at the configured +/-6g range. */
+    dynamic_gyro_raw[2] = 1;
+    TEST_ASSERT_TRUE(App_Imu_StartTask(5u));
+    TEST_ASSERT_NOT_NULL(task_entry);
+    TEST_ASSERT_TRUE(App_Imu_Calibrated());
+    resume_task(1000u);
+    const float raw_rate = App_Imu_Rate()[2];
+    TEST_ASSERT_TRUE(raw_rate > 0.001f);
+    App_Imu_SetStationary(true);
+    resume_task(150000u);
+    TEST_ASSERT_FLOAT_WITHIN(0.00001f, 0.0f, App_Imu_Rate()[2]);
+    App_Imu_SetStationary(false);
+    dynamic_gyro_raw[2]    = 2;
+    const float yaw_before = App_Imu_Yaw();
+    resume_task(60000u);
+    /* One LSB of added physical rotation must survive bias learning and AHRS. */
+    TEST_ASSERT_FLOAT_WITHIN(0.00001f, raw_rate, App_Imu_Rate()[2]);
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, raw_rate * 60.0f, App_Imu_Yaw() - yaw_before);
+    TEST_ASSERT_TRUE(App_Imu_Online());
+    TEST_ASSERT_EQUAL_UINT32(0u, App_Imu_Overruns());
+}
 /**
  * @brief A dead sensor at bring-up must not create the attitude task at all.
  *
@@ -430,7 +464,11 @@ int main(int argc, char** argv)
         return 2;
     }
     UNITY_BEGIN();
-    if (strcmp(argv[1], "sample_to_ahrs_to_telemetry") == 0)
+    if (strcmp(argv[1], "stationary_bias_then_real_rotation") == 0)
+    {
+        RUN_TEST(test_stationary_bias_then_real_rotation);
+    }
+    else if (strcmp(argv[1], "sample_to_ahrs_to_telemetry") == 0)
     {
         RUN_TEST(test_sample_to_ahrs_to_telemetry);
     }

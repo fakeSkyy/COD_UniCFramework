@@ -112,7 +112,17 @@ add_application_test(test_app_chassis
 add_application_test(test_app_imu
     ${APPLICATION}/imu/app_imu.c
     mock_imu_deps.c
+    stationary_learning_requires_explicit_confirmation
+    stationary_learning_stops_and_preserves_slow_rotation
+    stationary_learning_rejects_motion_and_recovers
+    stationary_learning_rejects_temperature_and_time_gaps
+    stationary_learning_requires_calibration_and_finite_samples
     start_task_forwards_parameters
+    calibration_waits_for_stability_and_keeps_heater_running
+    unstable_calibration_does_not_persist_bias
+    temperature_interruption_retries_before_saving
+    warmup_timeout_does_not_calibrate_or_save
+    failed_reads_cannot_satisfy_temperature_stability
     accessors_before_ready_are_safe
     all_bmi_failure_statuses_do_not_create_task_and_raise_fault
     ahrs_failure_does_not_create_task_and_raises_fault

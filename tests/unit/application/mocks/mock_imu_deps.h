@@ -141,6 +141,38 @@ void DEV_BMI088_CalibrateGyro_CMockReturnMemThruPtr_imu(UNITY_LINE_TYPE cmock_li
 void DEV_BMI088_CalibrateGyro_CMockIgnoreArg_imu(UNITY_LINE_TYPE cmock_line);
 #define DEV_BMI088_CalibrateGyro_IgnoreArg_samples() DEV_BMI088_CalibrateGyro_CMockIgnoreArg_samples(__LINE__)
 void DEV_BMI088_CalibrateGyro_CMockIgnoreArg_samples(UNITY_LINE_TYPE cmock_line);
+#define DEV_BMI088_CalibrateGyroWithHook_Ignore() TEST_FAIL_MESSAGE("DEV_BMI088_CalibrateGyroWithHook requires _IgnoreAndReturn");
+#define DEV_BMI088_CalibrateGyroWithHook_IgnoreAndReturn(cmock_retval) DEV_BMI088_CalibrateGyroWithHook_CMockIgnoreAndReturn(__LINE__, cmock_retval)
+void DEV_BMI088_CalibrateGyroWithHook_CMockIgnoreAndReturn(UNITY_LINE_TYPE cmock_line, bool cmock_to_return);
+#define DEV_BMI088_CalibrateGyroWithHook_StopIgnore() DEV_BMI088_CalibrateGyroWithHook_CMockStopIgnore()
+void DEV_BMI088_CalibrateGyroWithHook_CMockStopIgnore(void);
+#define DEV_BMI088_CalibrateGyroWithHook_ExpectAnyArgs() TEST_FAIL_MESSAGE("DEV_BMI088_CalibrateGyroWithHook requires _ExpectAnyArgsAndReturn");
+#define DEV_BMI088_CalibrateGyroWithHook_ExpectAnyArgsAndReturn(cmock_retval) DEV_BMI088_CalibrateGyroWithHook_CMockExpectAnyArgsAndReturn(__LINE__, cmock_retval)
+void DEV_BMI088_CalibrateGyroWithHook_CMockExpectAnyArgsAndReturn(UNITY_LINE_TYPE cmock_line, bool cmock_to_return);
+#define DEV_BMI088_CalibrateGyroWithHook_Expect(imu, samples, hook, arg) TEST_FAIL_MESSAGE("DEV_BMI088_CalibrateGyroWithHook requires _ExpectAndReturn");
+#define DEV_BMI088_CalibrateGyroWithHook_ExpectAndReturn(imu, samples, hook, arg, cmock_retval) DEV_BMI088_CalibrateGyroWithHook_CMockExpectAndReturn(__LINE__, imu, samples, hook, arg, cmock_retval)
+void DEV_BMI088_CalibrateGyroWithHook_CMockExpectAndReturn(UNITY_LINE_TYPE cmock_line, DEV_BMI088_s* imu, uint16_t samples, DEV_BMI088_CalibHook hook, void* arg, bool cmock_to_return);
+typedef bool (* CMOCK_DEV_BMI088_CalibrateGyroWithHook_CALLBACK)(DEV_BMI088_s* imu, uint16_t samples, DEV_BMI088_CalibHook hook, void* arg, int cmock_num_calls);
+void DEV_BMI088_CalibrateGyroWithHook_AddCallback(CMOCK_DEV_BMI088_CalibrateGyroWithHook_CALLBACK Callback);
+void DEV_BMI088_CalibrateGyroWithHook_Stub(CMOCK_DEV_BMI088_CalibrateGyroWithHook_CALLBACK Callback);
+#define DEV_BMI088_CalibrateGyroWithHook_StubWithCallback DEV_BMI088_CalibrateGyroWithHook_Stub
+int DEV_BMI088_CalibrateGyroWithHook_CallCount(void);
+#define DEV_BMI088_CalibrateGyroWithHook_ReturnThruPtr_imu(imu) DEV_BMI088_CalibrateGyroWithHook_CMockReturnMemThruPtr_imu(__LINE__, imu, sizeof(DEV_BMI088_s))
+#define DEV_BMI088_CalibrateGyroWithHook_ReturnArrayThruPtr_imu(imu, cmock_len) DEV_BMI088_CalibrateGyroWithHook_CMockReturnMemThruPtr_imu(__LINE__, imu, (cmock_len * sizeof(*imu)))
+#define DEV_BMI088_CalibrateGyroWithHook_ReturnMemThruPtr_imu(imu, cmock_size) DEV_BMI088_CalibrateGyroWithHook_CMockReturnMemThruPtr_imu(__LINE__, imu, (cmock_size))
+void DEV_BMI088_CalibrateGyroWithHook_CMockReturnMemThruPtr_imu(UNITY_LINE_TYPE cmock_line, DEV_BMI088_s const* imu, size_t cmock_size);
+#define DEV_BMI088_CalibrateGyroWithHook_ReturnThruPtr_arg(arg) DEV_BMI088_CalibrateGyroWithHook_CMockReturnMemThruPtr_arg(__LINE__, arg, sizeof(*arg))
+#define DEV_BMI088_CalibrateGyroWithHook_ReturnArrayThruPtr_arg(arg, cmock_len) DEV_BMI088_CalibrateGyroWithHook_CMockReturnMemThruPtr_arg(__LINE__, arg, (cmock_len * sizeof(*arg)))
+#define DEV_BMI088_CalibrateGyroWithHook_ReturnMemThruPtr_arg(arg, cmock_size) DEV_BMI088_CalibrateGyroWithHook_CMockReturnMemThruPtr_arg(__LINE__, arg, (cmock_size))
+void DEV_BMI088_CalibrateGyroWithHook_CMockReturnMemThruPtr_arg(UNITY_LINE_TYPE cmock_line, void const* arg, size_t cmock_size);
+#define DEV_BMI088_CalibrateGyroWithHook_IgnoreArg_imu() DEV_BMI088_CalibrateGyroWithHook_CMockIgnoreArg_imu(__LINE__)
+void DEV_BMI088_CalibrateGyroWithHook_CMockIgnoreArg_imu(UNITY_LINE_TYPE cmock_line);
+#define DEV_BMI088_CalibrateGyroWithHook_IgnoreArg_samples() DEV_BMI088_CalibrateGyroWithHook_CMockIgnoreArg_samples(__LINE__)
+void DEV_BMI088_CalibrateGyroWithHook_CMockIgnoreArg_samples(UNITY_LINE_TYPE cmock_line);
+#define DEV_BMI088_CalibrateGyroWithHook_IgnoreArg_hook() DEV_BMI088_CalibrateGyroWithHook_CMockIgnoreArg_hook(__LINE__)
+void DEV_BMI088_CalibrateGyroWithHook_CMockIgnoreArg_hook(UNITY_LINE_TYPE cmock_line);
+#define DEV_BMI088_CalibrateGyroWithHook_IgnoreArg_arg() DEV_BMI088_CalibrateGyroWithHook_CMockIgnoreArg_arg(__LINE__)
+void DEV_BMI088_CalibrateGyroWithHook_CMockIgnoreArg_arg(UNITY_LINE_TYPE cmock_line);
 #define DEV_BMI088_Read_Ignore() TEST_FAIL_MESSAGE("DEV_BMI088_Read requires _IgnoreAndReturn");
 #define DEV_BMI088_Read_IgnoreAndReturn(cmock_retval) DEV_BMI088_Read_CMockIgnoreAndReturn(__LINE__, cmock_retval)
 void DEV_BMI088_Read_CMockIgnoreAndReturn(UNITY_LINE_TYPE cmock_line, bool cmock_to_return);
@@ -163,6 +195,30 @@ int DEV_BMI088_Read_CallCount(void);
 void DEV_BMI088_Read_CMockReturnMemThruPtr_imu(UNITY_LINE_TYPE cmock_line, DEV_BMI088_s const* imu, size_t cmock_size);
 #define DEV_BMI088_Read_IgnoreArg_imu() DEV_BMI088_Read_CMockIgnoreArg_imu(__LINE__)
 void DEV_BMI088_Read_CMockIgnoreArg_imu(UNITY_LINE_TYPE cmock_line);
+#define DEV_BMI088_SetGyroBias_IgnoreAndReturn(cmock_retval) TEST_FAIL_MESSAGE("DEV_BMI088_SetGyroBias requires _Ignore (not AndReturn)");
+#define DEV_BMI088_SetGyroBias_Ignore() DEV_BMI088_SetGyroBias_CMockIgnore()
+void DEV_BMI088_SetGyroBias_CMockIgnore(void);
+#define DEV_BMI088_SetGyroBias_StopIgnore() DEV_BMI088_SetGyroBias_CMockStopIgnore()
+void DEV_BMI088_SetGyroBias_CMockStopIgnore(void);
+#define DEV_BMI088_SetGyroBias_ExpectAnyArgsAndReturn(cmock_retval) TEST_FAIL_MESSAGE("DEV_BMI088_SetGyroBias requires _ExpectAnyArgs (not AndReturn)");
+#define DEV_BMI088_SetGyroBias_ExpectAnyArgs() DEV_BMI088_SetGyroBias_CMockExpectAnyArgs(__LINE__)
+void DEV_BMI088_SetGyroBias_CMockExpectAnyArgs(UNITY_LINE_TYPE cmock_line);
+#define DEV_BMI088_SetGyroBias_ExpectAndReturn(imu, bias, cmock_retval) TEST_FAIL_MESSAGE("DEV_BMI088_SetGyroBias requires _Expect (not AndReturn)");
+#define DEV_BMI088_SetGyroBias_Expect(imu, bias) DEV_BMI088_SetGyroBias_CMockExpect(__LINE__, imu, bias)
+void DEV_BMI088_SetGyroBias_CMockExpect(UNITY_LINE_TYPE cmock_line, DEV_BMI088_s* imu, const float* bias);
+typedef void (* CMOCK_DEV_BMI088_SetGyroBias_CALLBACK)(DEV_BMI088_s* imu, const float* bias, int cmock_num_calls);
+void DEV_BMI088_SetGyroBias_AddCallback(CMOCK_DEV_BMI088_SetGyroBias_CALLBACK Callback);
+void DEV_BMI088_SetGyroBias_Stub(CMOCK_DEV_BMI088_SetGyroBias_CALLBACK Callback);
+#define DEV_BMI088_SetGyroBias_StubWithCallback DEV_BMI088_SetGyroBias_Stub
+int DEV_BMI088_SetGyroBias_CallCount(void);
+#define DEV_BMI088_SetGyroBias_ReturnThruPtr_imu(imu) DEV_BMI088_SetGyroBias_CMockReturnMemThruPtr_imu(__LINE__, imu, sizeof(DEV_BMI088_s))
+#define DEV_BMI088_SetGyroBias_ReturnArrayThruPtr_imu(imu, cmock_len) DEV_BMI088_SetGyroBias_CMockReturnMemThruPtr_imu(__LINE__, imu, (cmock_len * sizeof(*imu)))
+#define DEV_BMI088_SetGyroBias_ReturnMemThruPtr_imu(imu, cmock_size) DEV_BMI088_SetGyroBias_CMockReturnMemThruPtr_imu(__LINE__, imu, (cmock_size))
+void DEV_BMI088_SetGyroBias_CMockReturnMemThruPtr_imu(UNITY_LINE_TYPE cmock_line, DEV_BMI088_s const* imu, size_t cmock_size);
+#define DEV_BMI088_SetGyroBias_IgnoreArg_imu() DEV_BMI088_SetGyroBias_CMockIgnoreArg_imu(__LINE__)
+void DEV_BMI088_SetGyroBias_CMockIgnoreArg_imu(UNITY_LINE_TYPE cmock_line);
+#define DEV_BMI088_SetGyroBias_IgnoreArg_bias() DEV_BMI088_SetGyroBias_CMockIgnoreArg_bias(__LINE__)
+void DEV_BMI088_SetGyroBias_CMockIgnoreArg_bias(UNITY_LINE_TYPE cmock_line);
 #define DEV_BMI088_SaveBias_Ignore() TEST_FAIL_MESSAGE("DEV_BMI088_SaveBias requires _IgnoreAndReturn");
 #define DEV_BMI088_SaveBias_IgnoreAndReturn(cmock_retval) DEV_BMI088_SaveBias_CMockIgnoreAndReturn(__LINE__, cmock_retval)
 void DEV_BMI088_SaveBias_CMockIgnoreAndReturn(UNITY_LINE_TYPE cmock_line, bool cmock_to_return);

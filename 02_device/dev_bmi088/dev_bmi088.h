@@ -216,7 +216,7 @@ DEV_BMI088_Status_e DEV_BMI088_Init(DEV_BMI088_s* imu, const DEV_BMI088_Cfg_s* c
 bool DEV_BMI088_Read(DEV_BMI088_s* imu);
 
 /**
- * @brief Measure the gyro bias, refusing to run unless the sensor is still.
+ * @brief Measure gyro bias on a stationary sensor, rejecting obvious motion.
  *
  * Averages @p samples readings and adopts the mean as the bias. Before
  * committing it, the spread of those readings is checked: if the sensor moved
@@ -231,14 +231,35 @@ bool DEV_BMI088_Read(DEV_BMI088_s* imu);
  * Blocks for approximately @p samples milliseconds. Intended for start-up or for
  * an explicit operator-requested recalibration, not for the control loop.
  *
+ * Slow constant rotation cannot be distinguished from bias; the caller must
+ * ensure the sensor is stationary. Exclusive access is required while running.
+ *
  * @param imu      Instance to calibrate. Must be initialized.
- * @param samples  Readings to average; clamped to [100, 5000]. 2000 at 1 kHz is
+ * @param samples  Readings to average; clamped to [100, 30000]. 2000 at 1 kHz is
  *                 two seconds and averages the noise down by about 45x.
  * @return true when a new bias was adopted; false if the instance is
  *         uninitialized, the bus failed, or the sensor was moving — in which
  *         case the previous bias is left in place.
  */
 bool DEV_BMI088_CalibrateGyro(DEV_BMI088_s* imu, uint16_t samples);
+
+/**
+ * @brief Calibration progress callback, called after every attempted read.
+ * @param arg        Caller-owned context, valid for the entire blocking call.
+ * @param sample_ok  Whether this attempt refreshed the sensor sample.
+ * @return false to abort without replacing the previous bias/calibrated status.
+ * @note Keep execution bounded. Do not read, recalibrate, or change bias on the
+ *       same instance. A successful read exposes uncorrected gyro data here.
+ */
+typedef bool (*DEV_BMI088_CalibHook)(void* arg, bool sample_ok);
+
+/**
+ * @brief Calibrate with optional temperature control / cancellation feedback.
+ * Same sampling and ownership contract as DEV_BMI088_CalibrateGyro. A NULL hook
+ * is equivalent to that function; arg is forwarded unchanged to the hook.
+ */
+bool DEV_BMI088_CalibrateGyroWithHook(DEV_BMI088_s* imu, uint16_t samples,
+                                      DEV_BMI088_CalibHook hook, void* arg);
 
 /**
  * @brief Install a known gyro bias, e.g. one restored from flash.

@@ -94,7 +94,8 @@ add_executable(integration_imu_bmi088_spi_dwt
     ${UTIL}/util_pid/util_pid.c
     ${UTIL}/util_lpf/util_lpf.c)
 integration_mock_support(integration_imu_bmi088_spi_dwt imu_bmi088_spi_dwt mock_imu_contract.c)
-foreach(case_name sample_to_ahrs_to_telemetry bottom_failure_suspends_offline)
+foreach(case_name sample_to_ahrs_to_telemetry bottom_failure_suspends_offline
+                  stationary_bias_then_real_rotation)
     add_test(NAME integration_imu_bmi088_spi_dwt.${case_name}
         COMMAND integration_imu_bmi088_spi_dwt ${case_name})
     set_tests_properties(integration_imu_bmi088_spi_dwt.${case_name}

@@ -36,14 +36,14 @@
 /**
  * @brief Upper bound on averaged samples, and why it is this large.
  *
- * The bias estimate's standard error falls as 1/sqrt(N), so the window length is
- * the only lever on calibration accuracy short of a better sensor. Measured on
- * this board, the yaw drift that survives calibration is 0.0035 deg/s, which is
- * inside the 1-sigma noise floor of a 2000-sample (2 s) window -- i.e. the drift
- * IS the calibration's own uncertainty, not a defect elsewhere.
+ * Averaging reduces independent sample noise approximately as 1/sqrt(N), but
+ * correlated noise and temperature changes limit the achievable accuracy.
+ * A longer window cannot distinguish slow constant rotation from sensor bias.
+ * The application must establish stillness and maintain temperature control;
+ * residual yaw drift alone does not identify which error source dominates.
  *
- * The cap is 30000 rather than the 3000 its only caller currently asks for
- * (IMU_CALIB_SAMPLES in app_imu.c, where the trade-off is tabulated): a driver
+ * The cap is 30000 rather than the 20000 its application caller asks for
+ * (IMU_CALIB_SAMPLES in app_imu.c selects the startup averaging window): a driver
  * limit should bound what the hardware and this loop can honour, not mirror one
  * application's present choice. Raising the application's window must not require
  * editing the driver, which is exactly the coupling that made the first attempt
@@ -579,6 +579,12 @@ bool DEV_BMI088_Read(DEV_BMI088_s* imu)
 
 bool DEV_BMI088_CalibrateGyro(DEV_BMI088_s* imu, uint16_t samples)
 {
+    return DEV_BMI088_CalibrateGyroWithHook(imu, samples, NULL, NULL);
+}
+
+bool DEV_BMI088_CalibrateGyroWithHook(DEV_BMI088_s* imu, uint16_t samples,
+                                      DEV_BMI088_CalibHook hook, void* arg)
+{
     if (imu == NULL || !imu->initialized)
     {
         return false;
@@ -609,7 +615,15 @@ bool DEV_BMI088_CalibrateGyro(DEV_BMI088_s* imu, uint16_t samples)
 
     for (uint32_t k = 0u; k < n; k++)
     {
-        if (DEV_BMI088_Read(imu))
+        const bool sample_ok = DEV_BMI088_Read(imu);
+        if (hook != NULL && !hook(arg, sample_ok))
+        {
+            imu->gyro_bias[0] = saved[0];
+            imu->gyro_bias[1] = saved[1];
+            imu->gyro_bias[2] = saved[2];
+            return false;
+        }
+        if (sample_ok)
         {
             for (uint8_t i = 0u; i < 3u; i++)
             {

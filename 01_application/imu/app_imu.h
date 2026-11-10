@@ -15,6 +15,10 @@
  * Bring-up runs here, before the task exists, so the BMI088 reset waits and the
  * gyro-bias averaging happen ahead of the scheduler. Everything on that path
  * blocks through PLAT_DWT_Delay_*, never a semaphore, so it is safe there.
+ * Keep the board stationary: calibration waits for 10 seconds of stable die
+ * temperature, then averages about 20 seconds while maintaining heater control.
+ * Warm-up and calibration retries share a 5-minute budget. Failure raises an uncalibrated
+ * fault and leaves the attitude task running; it does not overwrite stored bias.
  *
  * A bring-up failure does NOT fail this call: it raises a fault, logs, and still
  * returns true, because App_StartTasks treats false as fatal to the scheduler and
@@ -63,6 +67,20 @@ float App_Imu_HeaterDuty(void);
 
 /** @brief Whether a gyro bias was established; false means yaw drifts fast. */
 bool App_Imu_Calibrated(void);
+
+/**
+ * @brief Allow runtime Z-axis gyro bias learning during confirmed standstill.
+ *
+ * Disabled by default. A single application mode owner must pass true only when
+ * physically stationary, and false BEFORE permitting motion. Small real rotation
+ * cannot be distinguished from bias by the IMU's plausibility checks.
+ * Requests are atomic; the IMU task applies them on its next sample. After two
+ * stable seconds it adapts with a 30-second time constant. Repeated true calls
+ * retain progress; leaving and re-entering restarts the stable window.
+ * Learned bias stays in RAM after disabling; no Flash write or yaw reset occurs.
+ * Call after successful bring-up. This does not provide an absolute heading.
+ */
+void App_Imu_SetStationary(bool stationary);
 
 /** @brief Task periods that ran late. */
 uint32_t App_Imu_Overruns(void);

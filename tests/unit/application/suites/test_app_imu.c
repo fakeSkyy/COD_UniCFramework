@@ -7,10 +7,12 @@
 
 #include "unity.h"
 
+#include <math.h>
 #include <setjmp.h>
 #include <string.h>
 
 #include "app_imu.h"
+#include "app_indicator.h"
 #include "case_runner.h"
 #include "mock_imu_deps.h"
 
@@ -66,6 +68,20 @@ static float    accel_shake;
 static float    last_accel_x;
 static unsigned duty_calls;
 static float    last_duty;
+static unsigned warmup_reads;
+static unsigned calibration_calls;
+static unsigned save_calls;
+static bool     calibration_finished;
+static bool     warmup_ramp;
+static bool     warmup_read_failure;
+static bool     calibration_temp_jump;
+static bool     calibration_interrupt_once;
+static float    warmup_temp_c;
+static unsigned calibration_duty_calls;
+static bool     stationary_samples;
+static float    raw_rate_z;
+static float    sample_dt;
+static unsigned bias_updates;
 
 static bool capture_create(Task_s* task, PLAT_Task_Entry entry, void* arg, const char* name,
                            void* stack, size_t bytes, uint8_t priority, int calls)
@@ -99,6 +115,7 @@ static DEV_BMI088_Status_e capture_bmi_init(DEV_BMI088_s* imu, const DEV_BMI088_
     TEST_ASSERT_EQUAL(DEV_BMI088_GYRO_RANGE_2000, cfg->gyro_range);
     TEST_ASSERT_EQUAL_UINT8(3u, cfg->max_attempts);
     TEST_ASSERT_EQUAL_UINT16(100u, cfg->temp_divider);
+    memset(imu, 0, sizeof(*imu));
     imu_seen = imu;
     return init_status;
 }
@@ -122,25 +139,82 @@ static bool capture_ahrs_init(UTIL_AHRS_s* ahrs, float* buf, float gravity, int 
     return ahrs_init_result;
 }
 
-static bool capture_calibrate(DEV_BMI088_s* imu, uint16_t samples, int calls)
+static bool capture_calibrate(DEV_BMI088_s* imu, uint16_t samples, DEV_BMI088_CalibHook hook,
+                              void* arg, int calls)
 {
     (void) calls;
     TEST_ASSERT_EQUAL_PTR(imu_seen, imu);
-    /* Mirrors IMU_CALIB_SAMPLES in app_imu.c, which is private to it. 3000 (3 s)
-     * since 2026/9/29, chosen for how long a vehicle can be held still rather
-     * than for accuracy -- app_imu.c carries the measured trade-off table. */
-    TEST_ASSERT_EQUAL_UINT16(3000u, samples);
+    TEST_ASSERT_EQUAL_UINT16(20000u, samples);
+    TEST_ASSERT_NOT_NULL(hook);
+    TEST_ASSERT_TRUE(warmup_reads >= 10000u);
+    calibration_calls++;
+    calibration_finished  = true;
+    const unsigned before = duty_calls;
+    for (unsigned i = 0u; i < samples; i++)
+    {
+        if (calibration_temp_jump && i == 500u)
+        {
+            imu->temp_c += 1.0f;
+        }
+        if (!hook(arg, true))
+        {
+            calibration_finished = false;
+            if (calibration_interrupt_once)
+            {
+                calibration_temp_jump = false;
+            }
+            return false;
+        }
+    }
+    calibration_duty_calls = duty_calls - before;
+    imu->calibrated        = calibrate_result;
     return calibrate_result;
+}
+
+static void capture_bias(DEV_BMI088_s* imu, const float* bias, int calls)
+{
+    (void) calls;
+    TEST_ASSERT_EQUAL_PTR(imu_seen, imu);
+    TEST_ASSERT_EQUAL_FLOAT(imu->gyro_bias[0], bias[0]);
+    TEST_ASSERT_EQUAL_FLOAT(imu->gyro_bias[1], bias[1]);
+    memcpy(imu->gyro_bias, bias, sizeof(imu->gyro_bias));
+    bias_updates++;
+}
+
+static bool capture_save(DEV_BMI088_s* imu, Flash_Instance_s* flash, uint32_t offset, int calls)
+{
+    (void) imu;
+    (void) flash;
+    (void) calls;
+    TEST_ASSERT_EQUAL_UINT32(0u, offset);
+    save_calls++;
+    return save_bias_result;
 }
 
 static bool capture_read(DEV_BMI088_s* imu, int calls)
 {
     (void) calls;
     TEST_ASSERT_EQUAL_PTR(imu_seen, imu);
+    if (!calibration_finished)
+    {
+        warmup_reads++;
+        imu->temp_c = warmup_temp_c;
+        if (warmup_ramp && warmup_reads < 10000u)
+        {
+            imu->temp_c = 39.5f + (float) warmup_reads * 0.00005f;
+        }
+        return !warmup_read_failure;
+    }
     read_calls++;
-    imu->gyro[0]  = 1.0f;
-    imu->gyro[1]  = 2.0f;
-    imu->gyro[2]  = 3.0f;
+    imu->gyro[0] = 1.0f;
+    imu->gyro[1] = 2.0f;
+    imu->gyro[2] = 3.0f;
+    if (stationary_samples)
+    {
+        imu->gyro[0] = 0.0f;
+        imu->gyro[1] = 0.0f;
+        imu->gyro[2] = raw_rate_z - imu->gyro_bias[2];
+    }
     imu->accel[0] = 0.0f;
     imu->accel[1] = 0.0f;
     imu->accel[2] = 9.794f;
@@ -196,7 +270,7 @@ static float capture_delta(DWT_Instance_s* dwt, uint32_t* cursor, int calls)
     TEST_ASSERT_EQUAL_PTR(&timebase, dwt);
     TEST_ASSERT_NOT_NULL(cursor);
     TEST_ASSERT_EQUAL_UINT32(1234u, *cursor);
-    return 0.00125f;
+    return sample_dt;
 }
 
 /**
@@ -245,7 +319,7 @@ static bool capture_update(UTIL_AHRS_s* ahrs, const float* gyro, const float* ac
     TEST_ASSERT_EQUAL_PTR(imu_seen->gyro, gyro);
     TEST_ASSERT_NOT_NULL(accel);
     last_accel_x = accel[0];
-    TEST_ASSERT_FLOAT_WITHIN(0.000001f, 0.00125f, dt);
+    TEST_ASSERT_EQUAL_FLOAT(sample_dt, dt);
     ahrs->euler[0] = 0.4f;
     ahrs->euler[1] = 0.5f;
     ahrs->euler[2] = 0.6f;
@@ -352,8 +426,9 @@ static void install_common_stubs(void)
     Board_Timebase_IgnoreAndReturn(&timebase);
     DEV_BMI088_Init_StubWithCallback(capture_bmi_init);
     UTIL_AHRS_Init_StubWithCallback(capture_ahrs_init);
-    DEV_BMI088_CalibrateGyro_StubWithCallback(capture_calibrate);
+    DEV_BMI088_CalibrateGyroWithHook_StubWithCallback(capture_calibrate);
     DEV_BMI088_Read_StubWithCallback(capture_read);
+    DEV_BMI088_SetGyroBias_StubWithCallback(capture_bias);
     UTIL_AHRS_AlignToAccel_StubWithCallback(capture_align);
     PLAT_DWT_GetTick_StubWithCallback(capture_tick);
     PLAT_DWT_GetDeltaT_StubWithCallback(capture_delta);
@@ -367,7 +442,7 @@ static void install_common_stubs(void)
     UTIL_Log_Write_StubWithCallback(capture_log);
     PLAT_DWT_Delay_ms_Ignore();
     Board_ParamFlash_IgnoreAndReturn(param_flash_present ? &param_flash_fixture : NULL);
-    DEV_BMI088_SaveBias_IgnoreAndReturn(save_bias_result);
+    DEV_BMI088_SaveBias_StubWithCallback(capture_save);
     DEV_BMI088_LoadBias_IgnoreAndReturn(true);
     install_heater_stubs();
 }
@@ -460,6 +535,14 @@ void setUp(void)
     heater_temp_c      = 42.0f;
     duty_calls         = 0u;
     last_duty          = -1.0f;
+    warmup_reads = calibration_calls = save_calls = calibration_duty_calls = 0u;
+    calibration_finished = warmup_ramp = warmup_read_failure = calibration_temp_jump = false;
+    calibration_interrupt_once                                                       = false;
+    warmup_temp_c                                                                    = 40.0f;
+    stationary_samples                                                               = false;
+    raw_rate_z                                                                       = 0.001f;
+    sample_dt                                                                        = 0.00125f;
+    bias_updates                                                                     = 0u;
 }
 
 void tearDown(void)
@@ -472,12 +555,186 @@ void tearDown(void)
  * @brief On a clean init, App_Imu_StartTask must create the task and raise no
  * fault — the success path this whole module exists to run.
  */
+static void test_stationary_learning_requires_explicit_confirmation(void)
+{
+    stationary_samples = true;
+    install_common_stubs();
+    capture_task();
+    TEST_ASSERT_EQUAL_INT(1, run_body(80000u));
+    TEST_ASSERT_EQUAL_UINT(0u, bias_updates);
+    App_Imu_SetStationary(true);
+    TEST_ASSERT_EQUAL_INT(1, run_body(800u));
+    TEST_ASSERT_EQUAL_UINT(0u, bias_updates);
+    /* Repeated confirmation must not restart the stable window. */
+    App_Imu_SetStationary(true);
+    TEST_ASSERT_EQUAL_INT(1, run_body(80000u));
+    TEST_ASSERT_FLOAT_WITHIN(0.00005f, raw_rate_z, imu_seen->gyro_bias[2]);
+    TEST_ASSERT_FLOAT_WITHIN(0.00005f, 0.0f, App_Imu_Rate()[2]);
+    TEST_ASSERT_EQUAL_UINT(1u, save_calls);
+}
+
+static void test_stationary_learning_stops_and_preserves_slow_rotation(void)
+{
+    stationary_samples = true;
+    install_common_stubs();
+    capture_task();
+    App_Imu_SetStationary(true);
+    TEST_ASSERT_EQUAL_INT(1, run_body(120000u));
+    App_Imu_SetStationary(false);
+    const float    learned = imu_seen->gyro_bias[2];
+    const unsigned updates = bias_updates;
+    raw_rate_z             = learned + 0.0002f;
+    TEST_ASSERT_EQUAL_INT(1, run_body(48000u));
+    TEST_ASSERT_EQUAL_FLOAT(learned, imu_seen->gyro_bias[2]);
+    TEST_ASSERT_EQUAL_UINT(updates, bias_updates);
+    TEST_ASSERT_FLOAT_WITHIN(0.000001f, 0.0002f, App_Imu_Rate()[2]);
+    TEST_ASSERT_EQUAL_UINT(1u, save_calls);
+    App_Imu_SetStationary(true);
+    TEST_ASSERT_EQUAL_INT(1, run_body(800u));
+    TEST_ASSERT_EQUAL_UINT(updates, bias_updates);
+    App_Imu_SetStationary(false);
+    App_Imu_SetStationary(true);
+    TEST_ASSERT_EQUAL_INT(1, run_body(800u));
+    TEST_ASSERT_EQUAL_UINT(updates, bias_updates);
+}
+
+static void test_stationary_learning_rejects_motion_and_recovers(void)
+{
+    stationary_samples = true;
+    raw_rate_z         = 0.5f;
+    install_common_stubs();
+    capture_task();
+    App_Imu_SetStationary(true);
+    TEST_ASSERT_EQUAL_INT(1, run_body(3200u));
+    TEST_ASSERT_EQUAL_UINT(0u, bias_updates);
+    raw_rate_z  = 0.001f;
+    accel_shake = 5.0f;
+    TEST_ASSERT_EQUAL_INT(1, run_body(3200u));
+    TEST_ASSERT_EQUAL_UINT(0u, bias_updates);
+    accel_shake = 0.0f;
+    TEST_ASSERT_EQUAL_INT(1, run_body(3200u));
+    TEST_ASSERT_TRUE(bias_updates > 0u);
+    const unsigned updates = bias_updates;
+    loop_failures          = read_calls + 1u;
+    TEST_ASSERT_EQUAL_INT(1, run_body(1u));
+    loop_failures = 0u;
+    TEST_ASSERT_EQUAL_INT(1, run_body(800u));
+    TEST_ASSERT_EQUAL_UINT(updates, bias_updates);
+    TEST_ASSERT_EQUAL_INT(1, run_body(1600u));
+    TEST_ASSERT_TRUE(bias_updates > updates);
+}
+
+static void test_stationary_learning_rejects_temperature_and_time_gaps(void)
+{
+    stationary_samples = true;
+    heater_pwm_present = true;
+    heater_temp_c      = 40.0f;
+    install_common_stubs();
+    capture_task();
+    App_Imu_SetStationary(true);
+    TEST_ASSERT_EQUAL_INT(1, run_body(3200u));
+    TEST_ASSERT_TRUE(bias_updates > 0u);
+    const unsigned updates = bias_updates;
+    heater_temp_c          = 40.375f;
+    TEST_ASSERT_EQUAL_INT(1, run_body(800u));
+    TEST_ASSERT_EQUAL_UINT(updates, bias_updates);
+    heater_temp_c = 42.0f;
+    TEST_ASSERT_EQUAL_INT(1, run_body(3200u));
+    TEST_ASSERT_EQUAL_UINT(updates, bias_updates);
+    heater_temp_c = 40.0f;
+    sample_dt     = 0.1f;
+    TEST_ASSERT_EQUAL_INT(1, run_body(100u));
+    TEST_ASSERT_EQUAL_UINT(updates, bias_updates);
+    sample_dt = 0.00125f;
+    TEST_ASSERT_EQUAL_INT(1, run_body(800u));
+    TEST_ASSERT_EQUAL_UINT(updates, bias_updates);
+    TEST_ASSERT_EQUAL_INT(1, run_body(1600u));
+    TEST_ASSERT_TRUE(bias_updates > updates);
+}
+
+static void test_stationary_learning_requires_calibration_and_finite_samples(void)
+{
+    stationary_samples = true;
+    calibrate_result   = false;
+    install_common_stubs();
+    capture_task();
+    App_Imu_SetStationary(true);
+    TEST_ASSERT_EQUAL_INT(1, run_body(3200u));
+    TEST_ASSERT_EQUAL_UINT(0u, bias_updates);
+    imu_seen->calibrated = true;
+    raw_rate_z           = NAN;
+    TEST_ASSERT_EQUAL_INT(1, run_body(3200u));
+    TEST_ASSERT_EQUAL_UINT(0u, bias_updates);
+    raw_rate_z = 0.001f;
+    TEST_ASSERT_EQUAL_INT(1, run_body(3200u));
+    TEST_ASSERT_TRUE(bias_updates > 0u);
+}
+
 static void test_start_task_forwards_parameters(void)
 {
     install_common_stubs();
     capture_task();
     TEST_ASSERT_NOT_NULL(captured_entry);
     TEST_ASSERT_EQUAL_UINT(0u, indicator_calls);
+}
+
+static void test_calibration_waits_for_stability_and_keeps_heater_running(void)
+{
+    heater_pwm_present = true;
+    warmup_ramp        = true;
+    install_common_stubs();
+    capture_task();
+    TEST_ASSERT_TRUE(warmup_reads >= 15000u);
+    TEST_ASSERT_EQUAL_UINT(1u, calibration_calls);
+    TEST_ASSERT_EQUAL_UINT(200u, calibration_duty_calls);
+    TEST_ASSERT_EQUAL_UINT(1u, save_calls);
+    TEST_ASSERT_EQUAL_UINT(0u, indicator_calls);
+}
+
+static void test_unstable_calibration_does_not_persist_bias(void)
+{
+    heater_pwm_present    = true;
+    calibration_temp_jump = true;
+    install_common_stubs();
+    capture_task();
+    TEST_ASSERT_TRUE(calibration_calls > 1u);
+    TEST_ASSERT_EQUAL_UINT(0u, save_calls);
+    TEST_ASSERT_EQUAL_UINT(1u, indicator_calls);
+    TEST_ASSERT_EQUAL_UINT8(INDICATOR_FAULT_IMU_UNCALIBRATED, indicator_codes[0]);
+}
+
+static void test_temperature_interruption_retries_before_saving(void)
+{
+    heater_pwm_present         = true;
+    calibration_temp_jump      = true;
+    calibration_interrupt_once = true;
+    install_common_stubs();
+    capture_task();
+    TEST_ASSERT_EQUAL_UINT(2u, calibration_calls);
+    TEST_ASSERT_EQUAL_UINT(1u, save_calls);
+    TEST_ASSERT_EQUAL_UINT(0u, indicator_calls);
+}
+
+static void test_warmup_timeout_does_not_calibrate_or_save(void)
+{
+    heater_pwm_present = true;
+    warmup_temp_c      = 20.0f;
+    install_common_stubs();
+    capture_task();
+    TEST_ASSERT_TRUE(warmup_reads >= 300000u);
+    TEST_ASSERT_EQUAL_UINT(0u, calibration_calls);
+    TEST_ASSERT_EQUAL_UINT(0u, save_calls);
+    TEST_ASSERT_EQUAL_UINT(1u, indicator_calls);
+}
+
+static void test_failed_reads_cannot_satisfy_temperature_stability(void)
+{
+    warmup_read_failure = true;
+    install_common_stubs();
+    capture_task();
+    TEST_ASSERT_EQUAL_UINT(0u, calibration_calls);
+    TEST_ASSERT_EQUAL_UINT(0u, save_calls);
+    TEST_ASSERT_EQUAL_UINT(1u, indicator_calls);
 }
 
 static void test_accessors_before_ready_are_safe(void)
@@ -614,11 +871,7 @@ static void test_hundred_failures_report_once_and_recovery_clears(void)
 {
     initial_read_result = false;
 
-    /* 101, not 100: bring-up's warm-up loop consumes one read before the body
-     * ever runs, so the injection script is offset by one and the body would
-     * otherwise see only 99 consecutive failures -- one short of the threshold,
-     * which is exactly the fault this test exists to observe. */
-    loop_failures          = 101u;
+    loop_failures          = 100u;
     recover_after_failures = true;
     install_common_stubs();
     capture_task();
@@ -792,7 +1045,17 @@ static void test_heater_steps_at_refresh_rate_not_every_loop_iteration(void)
 int main(int argc, char** argv)
 {
     APP_CASES_BEGIN();
+    APP_CASE(stationary_learning_requires_explicit_confirmation);
+    APP_CASE(stationary_learning_stops_and_preserves_slow_rotation);
+    APP_CASE(stationary_learning_rejects_motion_and_recovers);
+    APP_CASE(stationary_learning_rejects_temperature_and_time_gaps);
+    APP_CASE(stationary_learning_requires_calibration_and_finite_samples);
     APP_CASE(start_task_forwards_parameters);
+    APP_CASE(calibration_waits_for_stability_and_keeps_heater_running);
+    APP_CASE(unstable_calibration_does_not_persist_bias);
+    APP_CASE(temperature_interruption_retries_before_saving);
+    APP_CASE(warmup_timeout_does_not_calibrate_or_save);
+    APP_CASE(failed_reads_cannot_satisfy_temperature_stability);
     APP_CASE(accessors_before_ready_are_safe);
     APP_CASE(all_bmi_failure_statuses_do_not_create_task_and_raise_fault);
     APP_CASE(ahrs_failure_does_not_create_task_and_raises_fault);

@@ -275,6 +275,58 @@ static void test_read_failure_preserves_cached_sample_and_counts_error(void)
     TEST_ASSERT_EQUAL_UINT32(1u, imu.spi_error_count);
 }
 
+typedef struct
+{
+    unsigned calls;
+    unsigned valid;
+    unsigned abort_at;
+} CalibHook_s;
+
+static bool calibration_hook(void* arg, bool sample_ok)
+{
+    CalibHook_s* ctx = arg;
+    ctx->calls++;
+    ctx->valid += sample_ok ? 1u : 0u;
+    return ctx->abort_at == 0u || ctx->calls < ctx->abort_at;
+}
+
+static void test_calibration_hook_runs_on_success_and_read_failure(void)
+{
+    DEV_BMI088_s     imu;
+    DEV_BMI088_Cfg_s conf = cfg();
+    CalibHook_s      ctx  = {0};
+    install_spi_script();
+    TEST_ASSERT_EQUAL(DEV_BMI088_OK, DEV_BMI088_Init(&imu, &conf));
+    stationary_gyro = true;
+    TEST_ASSERT_TRUE(DEV_BMI088_CalibrateGyroWithHook(&imu, 100u, calibration_hook, &ctx));
+    TEST_ASSERT_EQUAL_UINT(100u, ctx.calls);
+    TEST_ASSERT_EQUAL_UINT(100u, ctx.valid);
+    ctx       = (CalibHook_s) {0};
+    select_ok = false;
+    TEST_ASSERT_FALSE(DEV_BMI088_CalibrateGyroWithHook(&imu, 100u, calibration_hook, &ctx));
+    TEST_ASSERT_EQUAL_UINT(100u, ctx.calls);
+    TEST_ASSERT_EQUAL_UINT(0u, ctx.valid);
+}
+
+static void test_calibration_abort_preserves_previous_bias_and_status(void)
+{
+    DEV_BMI088_s     imu;
+    DEV_BMI088_Cfg_s conf = cfg();
+    CalibHook_s      ctx  = {.abort_at = 10u};
+    install_spi_script();
+    TEST_ASSERT_EQUAL(DEV_BMI088_OK, DEV_BMI088_Init(&imu, &conf));
+    stationary_gyro = true;
+    TEST_ASSERT_FALSE(DEV_BMI088_CalibrateGyroWithHook(&imu, 100u, calibration_hook, &ctx));
+    TEST_ASSERT_FALSE(imu.calibrated);
+    const float bias[3] = {0.01f, -0.02f, 0.03f};
+    DEV_BMI088_SetGyroBias(&imu, bias);
+    ctx.calls = 0u;
+    TEST_ASSERT_FALSE(DEV_BMI088_CalibrateGyroWithHook(&imu, 100u, calibration_hook, &ctx));
+    TEST_ASSERT_EQUAL_UINT(10u, ctx.calls);
+    TEST_ASSERT_EQUAL_FLOAT_ARRAY(bias, imu.gyro_bias, 3u);
+    TEST_ASSERT_TRUE(imu.calibrated);
+}
+
 static void test_calibration_clamps_to_minimum_and_adopts_still_mean(void)
 {
     DEV_BMI088_s     imu;
@@ -359,6 +411,8 @@ int main(void)
     RUN_TEST(test_init_success_verifies_registers_defaults_and_watchdog);
     RUN_TEST(test_read_parses_signed_samples_temperature_bias_and_kicks_watchdog);
     RUN_TEST(test_read_failure_preserves_cached_sample_and_counts_error);
+    RUN_TEST(test_calibration_hook_runs_on_success_and_read_failure);
+    RUN_TEST(test_calibration_abort_preserves_previous_bias_and_status);
     RUN_TEST(test_calibration_clamps_to_minimum_and_adopts_still_mean);
     RUN_TEST(test_calibration_accepts_a_still_but_noisy_gyro);
     RUN_TEST(test_calibration_still_rejects_a_moving_gyro);

@@ -14,10 +14,12 @@ static const char* CMockString_Board_ImuHeater = "Board_ImuHeater";
 static const char* CMockString_Board_ParamFlash = "Board_ParamFlash";
 static const char* CMockString_Board_Timebase = "Board_Timebase";
 static const char* CMockString_DEV_BMI088_CalibrateGyro = "DEV_BMI088_CalibrateGyro";
+static const char* CMockString_DEV_BMI088_CalibrateGyroWithHook = "DEV_BMI088_CalibrateGyroWithHook";
 static const char* CMockString_DEV_BMI088_Init = "DEV_BMI088_Init";
 static const char* CMockString_DEV_BMI088_LoadBias = "DEV_BMI088_LoadBias";
 static const char* CMockString_DEV_BMI088_Read = "DEV_BMI088_Read";
 static const char* CMockString_DEV_BMI088_SaveBias = "DEV_BMI088_SaveBias";
+static const char* CMockString_DEV_BMI088_SetGyroBias = "DEV_BMI088_SetGyroBias";
 static const char* CMockString_DEV_Watchdog_Register = "DEV_Watchdog_Register";
 static const char* CMockString_PLAT_DWT_Delay_ms = "PLAT_DWT_Delay_ms";
 static const char* CMockString_PLAT_DWT_GetDeltaT = "PLAT_DWT_GetDeltaT";
@@ -34,6 +36,7 @@ static const char* CMockString_UTIL_Log_Write = "UTIL_Log_Write";
 static const char* CMockString_accel = "accel";
 static const char* CMockString_ahrs = "ahrs";
 static const char* CMockString_arg = "arg";
+static const char* CMockString_bias = "bias";
 static const char* CMockString_buf = "buf";
 static const char* CMockString_cfg = "cfg";
 static const char* CMockString_code = "code";
@@ -44,6 +47,7 @@ static const char* CMockString_flash = "flash";
 static const char* CMockString_fmt = "fmt";
 static const char* CMockString_gravity = "gravity";
 static const char* CMockString_gyro = "gyro";
+static const char* CMockString_hook = "hook";
 static const char* CMockString_imu = "imu";
 static const char* CMockString_level = "level";
 static const char* CMockString_ms = "ms";
@@ -144,6 +148,29 @@ typedef struct _CMOCK_DEV_BMI088_CalibrateGyro_CALL_INSTANCE
 
 } CMOCK_DEV_BMI088_CalibrateGyro_CALL_INSTANCE;
 
+typedef struct _CMOCK_DEV_BMI088_CalibrateGyroWithHook_CALL_INSTANCE
+{
+  UNITY_LINE_TYPE LineNumber;
+  char ExpectAnyArgsBool;
+  bool ReturnVal;
+  int CallOrder;
+  DEV_BMI088_s* Expected_imu;
+  uint16_t Expected_samples;
+  DEV_BMI088_CalibHook Expected_hook;
+  void* Expected_arg;
+  char ReturnThruPtr_imu_Used;
+  DEV_BMI088_s const* ReturnThruPtr_imu_Val;
+  size_t ReturnThruPtr_imu_Size;
+  char ReturnThruPtr_arg_Used;
+  void const* ReturnThruPtr_arg_Val;
+  size_t ReturnThruPtr_arg_Size;
+  char IgnoreArg_imu;
+  char IgnoreArg_samples;
+  char IgnoreArg_hook;
+  char IgnoreArg_arg;
+
+} CMOCK_DEV_BMI088_CalibrateGyroWithHook_CALL_INSTANCE;
+
 typedef struct _CMOCK_DEV_BMI088_Read_CALL_INSTANCE
 {
   UNITY_LINE_TYPE LineNumber;
@@ -157,6 +184,21 @@ typedef struct _CMOCK_DEV_BMI088_Read_CALL_INSTANCE
   char IgnoreArg_imu;
 
 } CMOCK_DEV_BMI088_Read_CALL_INSTANCE;
+
+typedef struct _CMOCK_DEV_BMI088_SetGyroBias_CALL_INSTANCE
+{
+  UNITY_LINE_TYPE LineNumber;
+  char ExpectAnyArgsBool;
+  int CallOrder;
+  DEV_BMI088_s* Expected_imu;
+  const float* Expected_bias;
+  char ReturnThruPtr_imu_Used;
+  DEV_BMI088_s const* ReturnThruPtr_imu_Val;
+  size_t ReturnThruPtr_imu_Size;
+  char IgnoreArg_imu;
+  char IgnoreArg_bias;
+
+} CMOCK_DEV_BMI088_SetGyroBias_CALL_INSTANCE;
 
 typedef struct _CMOCK_DEV_BMI088_SaveBias_CALL_INSTANCE
 {
@@ -502,12 +544,23 @@ static struct mock_imu_depsInstance
   CMOCK_DEV_BMI088_CalibrateGyro_CALLBACK DEV_BMI088_CalibrateGyro_CallbackFunctionPointer;
   int DEV_BMI088_CalibrateGyro_CallbackCalls;
   CMOCK_MEM_INDEX_TYPE DEV_BMI088_CalibrateGyro_CallInstance;
+  char DEV_BMI088_CalibrateGyroWithHook_IgnoreBool;
+  bool DEV_BMI088_CalibrateGyroWithHook_FinalReturn;
+  char DEV_BMI088_CalibrateGyroWithHook_CallbackBool;
+  CMOCK_DEV_BMI088_CalibrateGyroWithHook_CALLBACK DEV_BMI088_CalibrateGyroWithHook_CallbackFunctionPointer;
+  int DEV_BMI088_CalibrateGyroWithHook_CallbackCalls;
+  CMOCK_MEM_INDEX_TYPE DEV_BMI088_CalibrateGyroWithHook_CallInstance;
   char DEV_BMI088_Read_IgnoreBool;
   bool DEV_BMI088_Read_FinalReturn;
   char DEV_BMI088_Read_CallbackBool;
   CMOCK_DEV_BMI088_Read_CALLBACK DEV_BMI088_Read_CallbackFunctionPointer;
   int DEV_BMI088_Read_CallbackCalls;
   CMOCK_MEM_INDEX_TYPE DEV_BMI088_Read_CallInstance;
+  char DEV_BMI088_SetGyroBias_IgnoreBool;
+  char DEV_BMI088_SetGyroBias_CallbackBool;
+  CMOCK_DEV_BMI088_SetGyroBias_CALLBACK DEV_BMI088_SetGyroBias_CallbackFunctionPointer;
+  int DEV_BMI088_SetGyroBias_CallbackCalls;
+  CMOCK_MEM_INDEX_TYPE DEV_BMI088_SetGyroBias_CallInstance;
   char DEV_BMI088_SaveBias_IgnoreBool;
   bool DEV_BMI088_SaveBias_FinalReturn;
   char DEV_BMI088_SaveBias_CallbackBool;
@@ -711,6 +764,19 @@ void mock_imu_deps_Verify(void)
     call_instance = CMOCK_GUTS_NONE;
     (void)call_instance;
   }
+  call_instance = Mock.DEV_BMI088_CalibrateGyroWithHook_CallInstance;
+  if (Mock.DEV_BMI088_CalibrateGyroWithHook_IgnoreBool)
+    call_instance = CMOCK_GUTS_NONE;
+  if (CMOCK_GUTS_NONE != call_instance)
+  {
+    UNITY_SET_DETAIL(CMockString_DEV_BMI088_CalibrateGyroWithHook);
+    UNITY_TEST_FAIL(cmock_line, CMockStringCalledLess);
+  }
+  if (Mock.DEV_BMI088_CalibrateGyroWithHook_CallbackFunctionPointer != NULL)
+  {
+    call_instance = CMOCK_GUTS_NONE;
+    (void)call_instance;
+  }
   call_instance = Mock.DEV_BMI088_Read_CallInstance;
   if (Mock.DEV_BMI088_Read_IgnoreBool)
     call_instance = CMOCK_GUTS_NONE;
@@ -720,6 +786,19 @@ void mock_imu_deps_Verify(void)
     UNITY_TEST_FAIL(cmock_line, CMockStringCalledLess);
   }
   if (Mock.DEV_BMI088_Read_CallbackFunctionPointer != NULL)
+  {
+    call_instance = CMOCK_GUTS_NONE;
+    (void)call_instance;
+  }
+  call_instance = Mock.DEV_BMI088_SetGyroBias_CallInstance;
+  if (Mock.DEV_BMI088_SetGyroBias_IgnoreBool)
+    call_instance = CMOCK_GUTS_NONE;
+  if (CMOCK_GUTS_NONE != call_instance)
+  {
+    UNITY_SET_DETAIL(CMockString_DEV_BMI088_SetGyroBias);
+    UNITY_TEST_FAIL(cmock_line, CMockStringCalledLess);
+  }
+  if (Mock.DEV_BMI088_SetGyroBias_CallbackFunctionPointer != NULL)
   {
     call_instance = CMOCK_GUTS_NONE;
     (void)call_instance;
@@ -1802,6 +1881,252 @@ void DEV_BMI088_CalibrateGyro_CMockIgnoreArg_samples(UNITY_LINE_TYPE cmock_line)
   cmock_call_instance->IgnoreArg_samples = 1;
 }
 
+bool DEV_BMI088_CalibrateGyroWithHook(DEV_BMI088_s* imu, uint16_t samples, DEV_BMI088_CalibHook hook, void* arg)
+{
+  UNITY_LINE_TYPE cmock_line = TEST_LINE_NUM;
+  CMOCK_DEV_BMI088_CalibrateGyroWithHook_CALL_INSTANCE* cmock_call_instance;
+  UNITY_SET_DETAIL(CMockString_DEV_BMI088_CalibrateGyroWithHook);
+  cmock_call_instance = (CMOCK_DEV_BMI088_CalibrateGyroWithHook_CALL_INSTANCE*)CMock_Guts_GetAddressFor(Mock.DEV_BMI088_CalibrateGyroWithHook_CallInstance);
+  Mock.DEV_BMI088_CalibrateGyroWithHook_CallInstance = CMock_Guts_MemNext(Mock.DEV_BMI088_CalibrateGyroWithHook_CallInstance);
+  if (Mock.DEV_BMI088_CalibrateGyroWithHook_IgnoreBool && cmock_call_instance != NULL &&
+      cmock_call_instance->ReturnThruPtr_imu_Used)
+  {
+    UNITY_TEST_ASSERT_NOT_NULL(imu, cmock_line, CMockStringPtrIsNULL);
+    CMOCK_MEMCPY((void*)imu, (const void*)cmock_call_instance->ReturnThruPtr_imu_Val,
+      cmock_call_instance->ReturnThruPtr_imu_Size);
+  }
+  if (Mock.DEV_BMI088_CalibrateGyroWithHook_IgnoreBool && cmock_call_instance != NULL &&
+      cmock_call_instance->ReturnThruPtr_arg_Used)
+  {
+    UNITY_TEST_ASSERT_NOT_NULL(arg, cmock_line, CMockStringPtrIsNULL);
+    CMOCK_MEMCPY((void*)arg, (const void*)cmock_call_instance->ReturnThruPtr_arg_Val,
+      cmock_call_instance->ReturnThruPtr_arg_Size);
+  }
+  if (Mock.DEV_BMI088_CalibrateGyroWithHook_IgnoreBool)
+  {
+    UNITY_CLR_DETAILS();
+    if (cmock_call_instance == NULL)
+      return Mock.DEV_BMI088_CalibrateGyroWithHook_FinalReturn;
+    Mock.DEV_BMI088_CalibrateGyroWithHook_FinalReturn = cmock_call_instance->ReturnVal;
+    return cmock_call_instance->ReturnVal;
+  }
+  if (!Mock.DEV_BMI088_CalibrateGyroWithHook_CallbackBool &&
+      Mock.DEV_BMI088_CalibrateGyroWithHook_CallbackFunctionPointer != NULL)
+  {
+    bool cmock_cb_ret = Mock.DEV_BMI088_CalibrateGyroWithHook_CallbackFunctionPointer(imu, samples, hook, arg, Mock.DEV_BMI088_CalibrateGyroWithHook_CallbackCalls++);
+    UNITY_CLR_DETAILS();
+    return cmock_cb_ret;
+  }
+  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringCalledMore);
+  cmock_line = cmock_call_instance->LineNumber;
+  if (cmock_call_instance->CallOrder > ++GlobalVerifyOrder)
+    UNITY_TEST_FAIL(cmock_line, CMockStringCalledEarly);
+  if (cmock_call_instance->CallOrder < GlobalVerifyOrder)
+    UNITY_TEST_FAIL(cmock_line, CMockStringCalledLate);
+  if (!cmock_call_instance->ExpectAnyArgsBool)
+  {
+  if (!cmock_call_instance->IgnoreArg_imu)
+  {
+    UNITY_SET_DETAILS(CMockString_DEV_BMI088_CalibrateGyroWithHook,CMockString_imu);
+    UNITY_TEST_ASSERT_EQUAL_MEMORY(cmock_call_instance->Expected_imu, imu, sizeof(DEV_BMI088_s), cmock_line, CMockStringMismatch);
+  }
+  if (!cmock_call_instance->IgnoreArg_samples)
+  {
+    UNITY_SET_DETAILS(CMockString_DEV_BMI088_CalibrateGyroWithHook,CMockString_samples);
+    UNITY_TEST_ASSERT_EQUAL_HEX16(cmock_call_instance->Expected_samples, samples, cmock_line, CMockStringMismatch);
+  }
+  if (!cmock_call_instance->IgnoreArg_hook)
+  {
+    UNITY_SET_DETAILS(CMockString_DEV_BMI088_CalibrateGyroWithHook,CMockString_hook);
+    UNITY_TEST_ASSERT_EQUAL_MEMORY(&cmock_call_instance->Expected_hook, &hook, sizeof(DEV_BMI088_CalibHook), cmock_line, CMockStringMismatch);
+  }
+  if (!cmock_call_instance->IgnoreArg_arg)
+  {
+    UNITY_SET_DETAILS(CMockString_DEV_BMI088_CalibrateGyroWithHook,CMockString_arg);
+    UNITY_TEST_ASSERT_EQUAL_PTR(cmock_call_instance->Expected_arg, arg, cmock_line, CMockStringMismatch);
+  }
+  }
+  if (Mock.DEV_BMI088_CalibrateGyroWithHook_CallbackFunctionPointer != NULL)
+  {
+    UNITY_SET_DETAIL(CMockString_DEV_BMI088_CalibrateGyroWithHook);
+    cmock_call_instance->ReturnVal = Mock.DEV_BMI088_CalibrateGyroWithHook_CallbackFunctionPointer(imu, samples, hook, arg, Mock.DEV_BMI088_CalibrateGyroWithHook_CallbackCalls++);
+  }
+  if (cmock_call_instance->ReturnThruPtr_imu_Used)
+  {
+    UNITY_TEST_ASSERT_NOT_NULL(imu, cmock_line, CMockStringPtrIsNULL);
+    CMOCK_MEMCPY((void*)imu, (const void*)cmock_call_instance->ReturnThruPtr_imu_Val,
+      cmock_call_instance->ReturnThruPtr_imu_Size);
+  }
+  if (cmock_call_instance->ReturnThruPtr_arg_Used)
+  {
+    UNITY_TEST_ASSERT_NOT_NULL(arg, cmock_line, CMockStringPtrIsNULL);
+    CMOCK_MEMCPY((void*)arg, (const void*)cmock_call_instance->ReturnThruPtr_arg_Val,
+      cmock_call_instance->ReturnThruPtr_arg_Size);
+  }
+  UNITY_CLR_DETAILS();
+  return cmock_call_instance->ReturnVal;
+}
+
+void CMockExpectParameters_DEV_BMI088_CalibrateGyroWithHook(CMOCK_DEV_BMI088_CalibrateGyroWithHook_CALL_INSTANCE* cmock_call_instance, DEV_BMI088_s* imu, uint16_t samples, DEV_BMI088_CalibHook hook, void* arg);
+void CMockExpectParameters_DEV_BMI088_CalibrateGyroWithHook(CMOCK_DEV_BMI088_CalibrateGyroWithHook_CALL_INSTANCE* cmock_call_instance, DEV_BMI088_s* imu, uint16_t samples, DEV_BMI088_CalibHook hook, void* arg)
+{
+  cmock_call_instance->Expected_imu = imu;
+  cmock_call_instance->IgnoreArg_imu = 0;
+  cmock_call_instance->ReturnThruPtr_imu_Used = 0;
+  cmock_call_instance->Expected_samples = samples;
+  cmock_call_instance->IgnoreArg_samples = 0;
+  memcpy((void*)(&cmock_call_instance->Expected_hook), (const void*)(&hook),
+         sizeof(DEV_BMI088_CalibHook[sizeof(hook) == sizeof(DEV_BMI088_CalibHook) ? 1 : -1])); /* add DEV_BMI088_CalibHook to :treat_as_array if this causes an error */
+  cmock_call_instance->IgnoreArg_hook = 0;
+  cmock_call_instance->Expected_arg = arg;
+  cmock_call_instance->IgnoreArg_arg = 0;
+  cmock_call_instance->ReturnThruPtr_arg_Used = 0;
+}
+
+void DEV_BMI088_CalibrateGyroWithHook_CMockIgnoreAndReturn(UNITY_LINE_TYPE cmock_line, bool cmock_to_return)
+{
+  CMOCK_MEM_INDEX_TYPE cmock_guts_index = CMock_Guts_MemNew(sizeof(CMOCK_DEV_BMI088_CalibrateGyroWithHook_CALL_INSTANCE));
+  CMOCK_DEV_BMI088_CalibrateGyroWithHook_CALL_INSTANCE* cmock_call_instance = (CMOCK_DEV_BMI088_CalibrateGyroWithHook_CALL_INSTANCE*)CMock_Guts_GetAddressFor(cmock_guts_index);
+  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringOutOfMemory);
+  memset(cmock_call_instance, 0, sizeof(*cmock_call_instance));
+  Mock.DEV_BMI088_CalibrateGyroWithHook_CallInstance = CMock_Guts_MemChain(Mock.DEV_BMI088_CalibrateGyroWithHook_CallInstance, cmock_guts_index);
+  Mock.DEV_BMI088_CalibrateGyroWithHook_IgnoreBool = (char)0;
+  cmock_call_instance->LineNumber = cmock_line;
+  cmock_call_instance->ExpectAnyArgsBool = (char)0;
+  cmock_call_instance->ReturnVal = cmock_to_return;
+  Mock.DEV_BMI088_CalibrateGyroWithHook_IgnoreBool = (char)1;
+}
+
+void DEV_BMI088_CalibrateGyroWithHook_CMockStopIgnore(void)
+{
+  if(Mock.DEV_BMI088_CalibrateGyroWithHook_IgnoreBool)
+    Mock.DEV_BMI088_CalibrateGyroWithHook_CallInstance = CMock_Guts_MemNext(Mock.DEV_BMI088_CalibrateGyroWithHook_CallInstance);
+  Mock.DEV_BMI088_CalibrateGyroWithHook_IgnoreBool = (char)0;
+}
+
+void DEV_BMI088_CalibrateGyroWithHook_CMockExpectAnyArgsAndReturn(UNITY_LINE_TYPE cmock_line, bool cmock_to_return)
+{
+  CMOCK_MEM_INDEX_TYPE cmock_guts_index = CMock_Guts_MemNew(sizeof(CMOCK_DEV_BMI088_CalibrateGyroWithHook_CALL_INSTANCE));
+  CMOCK_DEV_BMI088_CalibrateGyroWithHook_CALL_INSTANCE* cmock_call_instance = (CMOCK_DEV_BMI088_CalibrateGyroWithHook_CALL_INSTANCE*)CMock_Guts_GetAddressFor(cmock_guts_index);
+  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringOutOfMemory);
+  memset(cmock_call_instance, 0, sizeof(*cmock_call_instance));
+  Mock.DEV_BMI088_CalibrateGyroWithHook_CallInstance = CMock_Guts_MemChain(Mock.DEV_BMI088_CalibrateGyroWithHook_CallInstance, cmock_guts_index);
+  Mock.DEV_BMI088_CalibrateGyroWithHook_IgnoreBool = (char)0;
+  cmock_call_instance->LineNumber = cmock_line;
+  cmock_call_instance->CallOrder = ++GlobalExpectCount;
+  cmock_call_instance->ExpectAnyArgsBool = (char)0;
+  cmock_call_instance->ReturnVal = cmock_to_return;
+  cmock_call_instance->ExpectAnyArgsBool = (char)1;
+}
+
+void DEV_BMI088_CalibrateGyroWithHook_CMockExpectAndReturn(UNITY_LINE_TYPE cmock_line, DEV_BMI088_s* imu, uint16_t samples, DEV_BMI088_CalibHook hook, void* arg, bool cmock_to_return)
+{
+  CMOCK_MEM_INDEX_TYPE cmock_guts_index = CMock_Guts_MemNew(sizeof(CMOCK_DEV_BMI088_CalibrateGyroWithHook_CALL_INSTANCE));
+  CMOCK_DEV_BMI088_CalibrateGyroWithHook_CALL_INSTANCE* cmock_call_instance = (CMOCK_DEV_BMI088_CalibrateGyroWithHook_CALL_INSTANCE*)CMock_Guts_GetAddressFor(cmock_guts_index);
+  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringOutOfMemory);
+  memset(cmock_call_instance, 0, sizeof(*cmock_call_instance));
+  Mock.DEV_BMI088_CalibrateGyroWithHook_CallInstance = CMock_Guts_MemChain(Mock.DEV_BMI088_CalibrateGyroWithHook_CallInstance, cmock_guts_index);
+  Mock.DEV_BMI088_CalibrateGyroWithHook_IgnoreBool = (char)0;
+  cmock_call_instance->LineNumber = cmock_line;
+  cmock_call_instance->CallOrder = ++GlobalExpectCount;
+  cmock_call_instance->ExpectAnyArgsBool = (char)0;
+  CMockExpectParameters_DEV_BMI088_CalibrateGyroWithHook(cmock_call_instance, imu, samples, hook, arg);
+  cmock_call_instance->ReturnVal = cmock_to_return;
+}
+
+void DEV_BMI088_CalibrateGyroWithHook_AddCallback(CMOCK_DEV_BMI088_CalibrateGyroWithHook_CALLBACK Callback)
+{
+  Mock.DEV_BMI088_CalibrateGyroWithHook_IgnoreBool = (char)0;
+  Mock.DEV_BMI088_CalibrateGyroWithHook_CallbackBool = (char)1;
+  Mock.DEV_BMI088_CalibrateGyroWithHook_CallbackCalls = 0;
+  Mock.DEV_BMI088_CalibrateGyroWithHook_CallbackFunctionPointer = Callback;
+}
+
+int DEV_BMI088_CalibrateGyroWithHook_CallCount(void)
+{
+  return Mock.DEV_BMI088_CalibrateGyroWithHook_CallbackCalls;
+}
+
+void DEV_BMI088_CalibrateGyroWithHook_Stub(CMOCK_DEV_BMI088_CalibrateGyroWithHook_CALLBACK Callback)
+{
+  Mock.DEV_BMI088_CalibrateGyroWithHook_IgnoreBool = (char)0;
+  Mock.DEV_BMI088_CalibrateGyroWithHook_CallbackBool = (char)0;
+  Mock.DEV_BMI088_CalibrateGyroWithHook_CallbackCalls = 0;
+  Mock.DEV_BMI088_CalibrateGyroWithHook_CallbackFunctionPointer = Callback;
+}
+
+void DEV_BMI088_CalibrateGyroWithHook_CMockReturnMemThruPtr_imu(UNITY_LINE_TYPE cmock_line, DEV_BMI088_s const* imu, size_t cmock_size)
+{
+  CMOCK_DEV_BMI088_CalibrateGyroWithHook_CALL_INSTANCE* cmock_call_instance = (CMOCK_DEV_BMI088_CalibrateGyroWithHook_CALL_INSTANCE*)CMock_Guts_GetAddressFor(CMock_Guts_MemEndOfChain(Mock.DEV_BMI088_CalibrateGyroWithHook_CallInstance));
+  if (Mock.DEV_BMI088_CalibrateGyroWithHook_IgnoreBool &&
+      (cmock_call_instance == NULL || cmock_call_instance->ReturnThruPtr_imu_Used))
+  {
+    CMOCK_MEM_INDEX_TYPE cmock_guts_index = CMock_Guts_MemNew(sizeof(CMOCK_DEV_BMI088_CalibrateGyroWithHook_CALL_INSTANCE));
+    CMOCK_DEV_BMI088_CalibrateGyroWithHook_CALL_INSTANCE* new_instance = (CMOCK_DEV_BMI088_CalibrateGyroWithHook_CALL_INSTANCE*)CMock_Guts_GetAddressFor(cmock_guts_index);
+    UNITY_TEST_ASSERT_NOT_NULL(new_instance, cmock_line, CMockStringOutOfMemory);
+    memset(new_instance, 0, sizeof(*new_instance));
+    new_instance->LineNumber = cmock_line;
+    if (cmock_call_instance != NULL)
+      new_instance->ReturnVal = cmock_call_instance->ReturnVal;
+    Mock.DEV_BMI088_CalibrateGyroWithHook_CallInstance = CMock_Guts_MemChain(Mock.DEV_BMI088_CalibrateGyroWithHook_CallInstance, cmock_guts_index);
+    cmock_call_instance = new_instance;
+  }
+  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringPtrPreExp);
+  cmock_call_instance->ReturnThruPtr_imu_Used = 1;
+  cmock_call_instance->ReturnThruPtr_imu_Val = imu;
+  cmock_call_instance->ReturnThruPtr_imu_Size = cmock_size;
+}
+
+void DEV_BMI088_CalibrateGyroWithHook_CMockReturnMemThruPtr_arg(UNITY_LINE_TYPE cmock_line, void const* arg, size_t cmock_size)
+{
+  CMOCK_DEV_BMI088_CalibrateGyroWithHook_CALL_INSTANCE* cmock_call_instance = (CMOCK_DEV_BMI088_CalibrateGyroWithHook_CALL_INSTANCE*)CMock_Guts_GetAddressFor(CMock_Guts_MemEndOfChain(Mock.DEV_BMI088_CalibrateGyroWithHook_CallInstance));
+  if (Mock.DEV_BMI088_CalibrateGyroWithHook_IgnoreBool &&
+      (cmock_call_instance == NULL || cmock_call_instance->ReturnThruPtr_arg_Used))
+  {
+    CMOCK_MEM_INDEX_TYPE cmock_guts_index = CMock_Guts_MemNew(sizeof(CMOCK_DEV_BMI088_CalibrateGyroWithHook_CALL_INSTANCE));
+    CMOCK_DEV_BMI088_CalibrateGyroWithHook_CALL_INSTANCE* new_instance = (CMOCK_DEV_BMI088_CalibrateGyroWithHook_CALL_INSTANCE*)CMock_Guts_GetAddressFor(cmock_guts_index);
+    UNITY_TEST_ASSERT_NOT_NULL(new_instance, cmock_line, CMockStringOutOfMemory);
+    memset(new_instance, 0, sizeof(*new_instance));
+    new_instance->LineNumber = cmock_line;
+    if (cmock_call_instance != NULL)
+      new_instance->ReturnVal = cmock_call_instance->ReturnVal;
+    Mock.DEV_BMI088_CalibrateGyroWithHook_CallInstance = CMock_Guts_MemChain(Mock.DEV_BMI088_CalibrateGyroWithHook_CallInstance, cmock_guts_index);
+    cmock_call_instance = new_instance;
+  }
+  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringPtrPreExp);
+  cmock_call_instance->ReturnThruPtr_arg_Used = 1;
+  cmock_call_instance->ReturnThruPtr_arg_Val = arg;
+  cmock_call_instance->ReturnThruPtr_arg_Size = cmock_size;
+}
+
+void DEV_BMI088_CalibrateGyroWithHook_CMockIgnoreArg_imu(UNITY_LINE_TYPE cmock_line)
+{
+  CMOCK_DEV_BMI088_CalibrateGyroWithHook_CALL_INSTANCE* cmock_call_instance = (CMOCK_DEV_BMI088_CalibrateGyroWithHook_CALL_INSTANCE*)CMock_Guts_GetAddressFor(CMock_Guts_MemEndOfChain(Mock.DEV_BMI088_CalibrateGyroWithHook_CallInstance));
+  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringIgnPreExp);
+  cmock_call_instance->IgnoreArg_imu = 1;
+}
+
+void DEV_BMI088_CalibrateGyroWithHook_CMockIgnoreArg_samples(UNITY_LINE_TYPE cmock_line)
+{
+  CMOCK_DEV_BMI088_CalibrateGyroWithHook_CALL_INSTANCE* cmock_call_instance = (CMOCK_DEV_BMI088_CalibrateGyroWithHook_CALL_INSTANCE*)CMock_Guts_GetAddressFor(CMock_Guts_MemEndOfChain(Mock.DEV_BMI088_CalibrateGyroWithHook_CallInstance));
+  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringIgnPreExp);
+  cmock_call_instance->IgnoreArg_samples = 1;
+}
+
+void DEV_BMI088_CalibrateGyroWithHook_CMockIgnoreArg_hook(UNITY_LINE_TYPE cmock_line)
+{
+  CMOCK_DEV_BMI088_CalibrateGyroWithHook_CALL_INSTANCE* cmock_call_instance = (CMOCK_DEV_BMI088_CalibrateGyroWithHook_CALL_INSTANCE*)CMock_Guts_GetAddressFor(CMock_Guts_MemEndOfChain(Mock.DEV_BMI088_CalibrateGyroWithHook_CallInstance));
+  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringIgnPreExp);
+  cmock_call_instance->IgnoreArg_hook = 1;
+}
+
+void DEV_BMI088_CalibrateGyroWithHook_CMockIgnoreArg_arg(UNITY_LINE_TYPE cmock_line)
+{
+  CMOCK_DEV_BMI088_CalibrateGyroWithHook_CALL_INSTANCE* cmock_call_instance = (CMOCK_DEV_BMI088_CalibrateGyroWithHook_CALL_INSTANCE*)CMock_Guts_GetAddressFor(CMock_Guts_MemEndOfChain(Mock.DEV_BMI088_CalibrateGyroWithHook_CallInstance));
+  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringIgnPreExp);
+  cmock_call_instance->IgnoreArg_arg = 1;
+}
+
 bool DEV_BMI088_Read(DEV_BMI088_s* imu)
 {
   UNITY_LINE_TYPE cmock_line = TEST_LINE_NUM;
@@ -1967,6 +2292,171 @@ void DEV_BMI088_Read_CMockIgnoreArg_imu(UNITY_LINE_TYPE cmock_line)
   CMOCK_DEV_BMI088_Read_CALL_INSTANCE* cmock_call_instance = (CMOCK_DEV_BMI088_Read_CALL_INSTANCE*)CMock_Guts_GetAddressFor(CMock_Guts_MemEndOfChain(Mock.DEV_BMI088_Read_CallInstance));
   UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringIgnPreExp);
   cmock_call_instance->IgnoreArg_imu = 1;
+}
+
+void DEV_BMI088_SetGyroBias(DEV_BMI088_s* imu, const float* bias)
+{
+  UNITY_LINE_TYPE cmock_line = TEST_LINE_NUM;
+  CMOCK_DEV_BMI088_SetGyroBias_CALL_INSTANCE* cmock_call_instance;
+  UNITY_SET_DETAIL(CMockString_DEV_BMI088_SetGyroBias);
+  cmock_call_instance = (CMOCK_DEV_BMI088_SetGyroBias_CALL_INSTANCE*)CMock_Guts_GetAddressFor(Mock.DEV_BMI088_SetGyroBias_CallInstance);
+  Mock.DEV_BMI088_SetGyroBias_CallInstance = CMock_Guts_MemNext(Mock.DEV_BMI088_SetGyroBias_CallInstance);
+  if (Mock.DEV_BMI088_SetGyroBias_IgnoreBool && cmock_call_instance != NULL &&
+      cmock_call_instance->ReturnThruPtr_imu_Used)
+  {
+    UNITY_TEST_ASSERT_NOT_NULL(imu, cmock_line, CMockStringPtrIsNULL);
+    CMOCK_MEMCPY((void*)imu, (const void*)cmock_call_instance->ReturnThruPtr_imu_Val,
+      cmock_call_instance->ReturnThruPtr_imu_Size);
+  }
+  if (Mock.DEV_BMI088_SetGyroBias_IgnoreBool)
+  {
+    UNITY_CLR_DETAILS();
+    return;
+  }
+  if (!Mock.DEV_BMI088_SetGyroBias_CallbackBool &&
+      Mock.DEV_BMI088_SetGyroBias_CallbackFunctionPointer != NULL)
+  {
+    Mock.DEV_BMI088_SetGyroBias_CallbackFunctionPointer(imu, bias, Mock.DEV_BMI088_SetGyroBias_CallbackCalls++);
+    UNITY_CLR_DETAILS();
+    return;
+  }
+  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringCalledMore);
+  cmock_line = cmock_call_instance->LineNumber;
+  if (cmock_call_instance->CallOrder > ++GlobalVerifyOrder)
+    UNITY_TEST_FAIL(cmock_line, CMockStringCalledEarly);
+  if (cmock_call_instance->CallOrder < GlobalVerifyOrder)
+    UNITY_TEST_FAIL(cmock_line, CMockStringCalledLate);
+  if (!cmock_call_instance->ExpectAnyArgsBool)
+  {
+  if (!cmock_call_instance->IgnoreArg_imu)
+  {
+    UNITY_SET_DETAILS(CMockString_DEV_BMI088_SetGyroBias,CMockString_imu);
+    UNITY_TEST_ASSERT_EQUAL_MEMORY(cmock_call_instance->Expected_imu, imu, sizeof(DEV_BMI088_s), cmock_line, CMockStringMismatch);
+  }
+  if (!cmock_call_instance->IgnoreArg_bias)
+  {
+    UNITY_SET_DETAILS(CMockString_DEV_BMI088_SetGyroBias,CMockString_bias);
+    if (cmock_call_instance->Expected_bias == NULL)
+      { UNITY_TEST_ASSERT_NULL(bias, cmock_line, CMockStringExpNULL); }
+    else
+      { UNITY_TEST_ASSERT_EQUAL_FLOAT_ARRAY(cmock_call_instance->Expected_bias, bias, 1, cmock_line, CMockStringMismatch); }
+  }
+  }
+  if (Mock.DEV_BMI088_SetGyroBias_CallbackFunctionPointer != NULL)
+  {
+    UNITY_SET_DETAIL(CMockString_DEV_BMI088_SetGyroBias);
+    Mock.DEV_BMI088_SetGyroBias_CallbackFunctionPointer(imu, bias, Mock.DEV_BMI088_SetGyroBias_CallbackCalls++);
+  }
+  if (cmock_call_instance->ReturnThruPtr_imu_Used)
+  {
+    UNITY_TEST_ASSERT_NOT_NULL(imu, cmock_line, CMockStringPtrIsNULL);
+    CMOCK_MEMCPY((void*)imu, (const void*)cmock_call_instance->ReturnThruPtr_imu_Val,
+      cmock_call_instance->ReturnThruPtr_imu_Size);
+  }
+  UNITY_CLR_DETAILS();
+}
+
+void CMockExpectParameters_DEV_BMI088_SetGyroBias(CMOCK_DEV_BMI088_SetGyroBias_CALL_INSTANCE* cmock_call_instance, DEV_BMI088_s* imu, const float* bias);
+void CMockExpectParameters_DEV_BMI088_SetGyroBias(CMOCK_DEV_BMI088_SetGyroBias_CALL_INSTANCE* cmock_call_instance, DEV_BMI088_s* imu, const float* bias)
+{
+  cmock_call_instance->Expected_imu = imu;
+  cmock_call_instance->IgnoreArg_imu = 0;
+  cmock_call_instance->ReturnThruPtr_imu_Used = 0;
+  cmock_call_instance->Expected_bias = bias;
+  cmock_call_instance->IgnoreArg_bias = 0;
+}
+
+void DEV_BMI088_SetGyroBias_CMockIgnore(void)
+{
+  Mock.DEV_BMI088_SetGyroBias_IgnoreBool = (char)1;
+}
+
+void DEV_BMI088_SetGyroBias_CMockStopIgnore(void)
+{
+  Mock.DEV_BMI088_SetGyroBias_IgnoreBool = (char)0;
+}
+
+void DEV_BMI088_SetGyroBias_CMockExpectAnyArgs(UNITY_LINE_TYPE cmock_line)
+{
+  CMOCK_MEM_INDEX_TYPE cmock_guts_index = CMock_Guts_MemNew(sizeof(CMOCK_DEV_BMI088_SetGyroBias_CALL_INSTANCE));
+  CMOCK_DEV_BMI088_SetGyroBias_CALL_INSTANCE* cmock_call_instance = (CMOCK_DEV_BMI088_SetGyroBias_CALL_INSTANCE*)CMock_Guts_GetAddressFor(cmock_guts_index);
+  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringOutOfMemory);
+  memset(cmock_call_instance, 0, sizeof(*cmock_call_instance));
+  Mock.DEV_BMI088_SetGyroBias_CallInstance = CMock_Guts_MemChain(Mock.DEV_BMI088_SetGyroBias_CallInstance, cmock_guts_index);
+  Mock.DEV_BMI088_SetGyroBias_IgnoreBool = (char)0;
+  cmock_call_instance->LineNumber = cmock_line;
+  cmock_call_instance->CallOrder = ++GlobalExpectCount;
+  cmock_call_instance->ExpectAnyArgsBool = (char)0;
+  cmock_call_instance->ExpectAnyArgsBool = (char)1;
+}
+
+void DEV_BMI088_SetGyroBias_CMockExpect(UNITY_LINE_TYPE cmock_line, DEV_BMI088_s* imu, const float* bias)
+{
+  CMOCK_MEM_INDEX_TYPE cmock_guts_index = CMock_Guts_MemNew(sizeof(CMOCK_DEV_BMI088_SetGyroBias_CALL_INSTANCE));
+  CMOCK_DEV_BMI088_SetGyroBias_CALL_INSTANCE* cmock_call_instance = (CMOCK_DEV_BMI088_SetGyroBias_CALL_INSTANCE*)CMock_Guts_GetAddressFor(cmock_guts_index);
+  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringOutOfMemory);
+  memset(cmock_call_instance, 0, sizeof(*cmock_call_instance));
+  Mock.DEV_BMI088_SetGyroBias_CallInstance = CMock_Guts_MemChain(Mock.DEV_BMI088_SetGyroBias_CallInstance, cmock_guts_index);
+  Mock.DEV_BMI088_SetGyroBias_IgnoreBool = (char)0;
+  cmock_call_instance->LineNumber = cmock_line;
+  cmock_call_instance->CallOrder = ++GlobalExpectCount;
+  cmock_call_instance->ExpectAnyArgsBool = (char)0;
+  CMockExpectParameters_DEV_BMI088_SetGyroBias(cmock_call_instance, imu, bias);
+}
+
+void DEV_BMI088_SetGyroBias_AddCallback(CMOCK_DEV_BMI088_SetGyroBias_CALLBACK Callback)
+{
+  Mock.DEV_BMI088_SetGyroBias_IgnoreBool = (char)0;
+  Mock.DEV_BMI088_SetGyroBias_CallbackBool = (char)1;
+  Mock.DEV_BMI088_SetGyroBias_CallbackCalls = 0;
+  Mock.DEV_BMI088_SetGyroBias_CallbackFunctionPointer = Callback;
+}
+
+int DEV_BMI088_SetGyroBias_CallCount(void)
+{
+  return Mock.DEV_BMI088_SetGyroBias_CallbackCalls;
+}
+
+void DEV_BMI088_SetGyroBias_Stub(CMOCK_DEV_BMI088_SetGyroBias_CALLBACK Callback)
+{
+  Mock.DEV_BMI088_SetGyroBias_IgnoreBool = (char)0;
+  Mock.DEV_BMI088_SetGyroBias_CallbackBool = (char)0;
+  Mock.DEV_BMI088_SetGyroBias_CallbackCalls = 0;
+  Mock.DEV_BMI088_SetGyroBias_CallbackFunctionPointer = Callback;
+}
+
+void DEV_BMI088_SetGyroBias_CMockReturnMemThruPtr_imu(UNITY_LINE_TYPE cmock_line, DEV_BMI088_s const* imu, size_t cmock_size)
+{
+  CMOCK_DEV_BMI088_SetGyroBias_CALL_INSTANCE* cmock_call_instance = (CMOCK_DEV_BMI088_SetGyroBias_CALL_INSTANCE*)CMock_Guts_GetAddressFor(CMock_Guts_MemEndOfChain(Mock.DEV_BMI088_SetGyroBias_CallInstance));
+  if (Mock.DEV_BMI088_SetGyroBias_IgnoreBool &&
+      (cmock_call_instance == NULL || cmock_call_instance->ReturnThruPtr_imu_Used))
+  {
+    CMOCK_MEM_INDEX_TYPE cmock_guts_index = CMock_Guts_MemNew(sizeof(CMOCK_DEV_BMI088_SetGyroBias_CALL_INSTANCE));
+    CMOCK_DEV_BMI088_SetGyroBias_CALL_INSTANCE* new_instance = (CMOCK_DEV_BMI088_SetGyroBias_CALL_INSTANCE*)CMock_Guts_GetAddressFor(cmock_guts_index);
+    UNITY_TEST_ASSERT_NOT_NULL(new_instance, cmock_line, CMockStringOutOfMemory);
+    memset(new_instance, 0, sizeof(*new_instance));
+    new_instance->LineNumber = cmock_line;
+    Mock.DEV_BMI088_SetGyroBias_CallInstance = CMock_Guts_MemChain(Mock.DEV_BMI088_SetGyroBias_CallInstance, cmock_guts_index);
+    cmock_call_instance = new_instance;
+  }
+  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringPtrPreExp);
+  cmock_call_instance->ReturnThruPtr_imu_Used = 1;
+  cmock_call_instance->ReturnThruPtr_imu_Val = imu;
+  cmock_call_instance->ReturnThruPtr_imu_Size = cmock_size;
+}
+
+void DEV_BMI088_SetGyroBias_CMockIgnoreArg_imu(UNITY_LINE_TYPE cmock_line)
+{
+  CMOCK_DEV_BMI088_SetGyroBias_CALL_INSTANCE* cmock_call_instance = (CMOCK_DEV_BMI088_SetGyroBias_CALL_INSTANCE*)CMock_Guts_GetAddressFor(CMock_Guts_MemEndOfChain(Mock.DEV_BMI088_SetGyroBias_CallInstance));
+  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringIgnPreExp);
+  cmock_call_instance->IgnoreArg_imu = 1;
+}
+
+void DEV_BMI088_SetGyroBias_CMockIgnoreArg_bias(UNITY_LINE_TYPE cmock_line)
+{
+  CMOCK_DEV_BMI088_SetGyroBias_CALL_INSTANCE* cmock_call_instance = (CMOCK_DEV_BMI088_SetGyroBias_CALL_INSTANCE*)CMock_Guts_GetAddressFor(CMock_Guts_MemEndOfChain(Mock.DEV_BMI088_SetGyroBias_CallInstance));
+  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringIgnPreExp);
+  cmock_call_instance->IgnoreArg_bias = 1;
 }
 
 bool DEV_BMI088_SaveBias(DEV_BMI088_s* imu, Flash_Instance_s* flash, uint32_t off)

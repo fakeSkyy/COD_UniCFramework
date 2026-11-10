@@ -5,6 +5,8 @@
 
 #include "app_imu.h"
 
+#include <math.h>
+#include <stdatomic.h>
 #include <stdbool.h>
 #include <stdint.h>
 
@@ -48,35 +50,12 @@
 #define IMU_ACCEL_LPF_FC_HZ 7.7f
 
 /**
- * @brief Averaged samples per calibration; 3000 at 1 kHz is three seconds.
- *
- * @par What the window buys, measured
- * The bias estimate's standard error falls as 1/sqrt(N), and that error IS the
- * yaw drift: nothing downstream removes it, because the z-axis bias is
- * unobservable once the loop is running (see App_Imu_Yaw). Ten-minute static
- * runs on this board measured 0.0035 deg/s surviving a 2 s window, which matches
- * what the gyro's own noise density predicts for that window -- 0.014
- * deg/s/sqrt(Hz) at the 230 Hz bandwidth the driver configures gives a 1-sigma
- * bias error of 0.0070 deg/s. So the drift was the calibration's uncertainty,
- * not a defect elsewhere, and the window is the only lever on it short of adding
- * a magnetometer.
- *
- *     window   1-sigma bias      expected yaw drift over 10 min
- *      2 s     0.0070 deg/s      4.2 deg
- *      3 s     0.0057 deg/s      3.4 deg     <- here
- *     20 s     0.0022 deg/s      1.3 deg
- *
- * @par Why 3 s and not 20
- * 20 s was tried first and does work, but the whole window is time the vehicle
- * MUST be still -- a robot moved during it has its motion averaged into the bias
- * and the gyro then reports that motion as zero, which is worse than not
- * calibrating. Three seconds is short enough to be a realistic power-on
- * requirement. The arithmetic is not the constraint; the operator is.
- *
- * Raising it later is a one-line change here plus two mirrored constants in the
- * tests, which the build will point at.
+ * @brief Average for about 20 seconds after temperature settles.
+ * The board must remain stationary throughout bring-up. A longer window reduces
+ * noise in the bias estimate; it does not make slow rotation distinguishable
+ * from bias, or give this six-axis estimator an absolute heading reference.
  */
-#define IMU_CALIB_SAMPLES 3000u
+#define IMU_CALIB_SAMPLES 20000u
 
 /**
  * @brief Calibrate the gyro every boot (1), or load the bias from flash (0).
@@ -89,27 +68,27 @@
 #define IMU_CALIB_ON_BOOT 1
 
 /**
- * @brief Bound on the warm-up wait, milliseconds.
+ * @brief Budget for warm-up, averaging and temperature retries, milliseconds.
  *
- * Bounded because a board with a dead heater would otherwise never start. On
- * expiry the calibration proceeds at whatever temperature was reached, which
- * beats not calibrating, and says so in the log.
- *
- * Five minutes, not one: the element's authority is small enough that the last
- * couple of degrees take minutes, and every run that timed out at 60 s did so
- * while the die was still climbing -- a bound that expires mid-ramp measures the
- * bound, not the hardware. The cost is paid on a board whose heater is dead or
- * unpopulated, which then sits here for five minutes before starting; the log
- * line names the temperature reached, so that case is recognisable rather than
- * looking like a hang.
+ * Expiry reports an uncalibrated fault; it must not save a mid-ramp estimate.
+ * Without a heater, stability is checked at ambient temperature instead.
  *
  * Note this is time with no scheduler and no status LED -- see the note on
  * App_Imu_StartTask about bring-up blocking.
  */
 #define IMU_CALIB_WARMUP_TIMEOUT_MS 300000u
 
-/** @brief Margin below setpoint accepted as "at temperature", degrees C. */
+/** @brief Accepted distance from the heater setpoint, degrees C. */
 #define IMU_CALIB_WARMUP_MARGIN_C 0.5f
+
+/** @brief Continuous stable window and allowed peak-to-peak die temperature. */
+#define IMU_CALIB_STABLE_MS 10000u
+#define IMU_CALIB_TEMP_SPAN_C 0.25f
+
+#define IMU_STATIONARY_DWELL_S 2.0f
+#define IMU_STATIONARY_BIAS_TAU_S 30.0f
+#define IMU_STATIONARY_MAX_DT_S 0.005f
+#define IMU_STATIONARY_MAX_RATE 0.15f
 
 /** @brief Flash offset of the stored bias record, bytes into the region. */
 #define IMU_CALIB_STORE_OFFSET 0u
@@ -194,6 +173,67 @@ static UTIL_PID_s      heater_pid;
 static PWM_Instance_s* heater_pwm;
 static unsigned        heater_countdown;
 static float           heater_duty;
+
+/* Bit 0 is permission; the generation preserves off/on transitions between samples. */
+static atomic_uint stationary_request;
+static unsigned    stationary_epoch;
+static float       stationary_elapsed;
+static float       stationary_temp_min;
+static float       stationary_temp_max;
+
+static void stationary_bias_step(float dt)
+{
+    const unsigned request = atomic_load(&stationary_request);
+    if (request != stationary_epoch)
+    {
+        stationary_epoch   = request;
+        stationary_elapsed = 0.0f;
+    }
+
+    const float temp   = imu.temp_c;
+    float       rate2  = 0.0f;
+    float       accel2 = 0.0f;
+    for (unsigned i = 0u; i < 3u; i++)
+    {
+        rate2 += imu.gyro[i] * imu.gyro[i];
+        accel2 += imu.accel[i] * imu.accel[i];
+    }
+    if ((request & 1u) == 0u || !DEV_BMI088_IsCalibrated(&imu) || !isfinite(dt) || dt <= 0.0f ||
+        dt > IMU_STATIONARY_MAX_DT_S || !isfinite(rate2) ||
+        rate2 > IMU_STATIONARY_MAX_RATE * IMU_STATIONARY_MAX_RATE || !isfinite(accel2) ||
+        accel2 < (0.95f * IMU_GRAVITY) * (0.95f * IMU_GRAVITY) ||
+        accel2 > (1.05f * IMU_GRAVITY) * (1.05f * IMU_GRAVITY) || !isfinite(temp) ||
+        temp < IMU_HEATER_TEMP_MIN_C || temp > IMU_HEATER_TEMP_MAX_C ||
+        (heater_pwm != NULL && fabsf(temp - IMU_HEATER_SETPOINT_C) > IMU_CALIB_WARMUP_MARGIN_C))
+    {
+        stationary_elapsed = 0.0f;
+        return;
+    }
+
+    if (stationary_elapsed == 0.0f)
+    {
+        stationary_temp_min = temp;
+        stationary_temp_max = temp;
+    }
+    stationary_temp_min = fminf(stationary_temp_min, temp);
+    stationary_temp_max = fmaxf(stationary_temp_max, temp);
+    if (stationary_temp_max - stationary_temp_min > IMU_CALIB_TEMP_SPAN_C)
+    {
+        stationary_elapsed = 0.0f;
+        return;
+    }
+    if (stationary_elapsed < IMU_STATIONARY_DWELL_S)
+    {
+        stationary_elapsed += dt;
+        return;
+    }
+
+    /* X/Y bias belongs to the AHRS. Only learn the unobserved Z bias here. */
+    const float delta   = dt / (IMU_STATIONARY_BIAS_TAU_S + dt) * imu.gyro[2];
+    const float bias[3] = {imu.gyro_bias[0], imu.gyro_bias[1], imu.gyro_bias[2] + delta};
+    DEV_BMI088_SetGyroBias(&imu, bias);
+    imu.gyro[2] -= delta;
+}
 
 /**
  * @brief Low-pass the accelerometer in place and return the filtered vector.
@@ -322,6 +362,60 @@ static void heater_step(bool temp_valid)
 /*  Bring-up                                                                 */
 /* ========================================================================= */
 
+#if IMU_CALIB_ON_BOOT
+typedef struct
+{
+    float    min_c;
+    float    max_c;
+    uint32_t stable_ms;
+    uint32_t elapsed_ms;
+} CalibTemperature_s;
+
+static bool calibration_temperature(CalibTemperature_s* window, bool sample_ok)
+{
+    const float temp = DEV_BMI088_GetTemperature(&imu);
+    if (!sample_ok || !UTIL_IsFinitef(temp) || temp < IMU_HEATER_TEMP_MIN_C ||
+        temp > IMU_HEATER_TEMP_MAX_C ||
+        (heater_pwm != NULL && UTIL_Absf(temp - IMU_HEATER_SETPOINT_C) > IMU_CALIB_WARMUP_MARGIN_C))
+    {
+        window->stable_ms = 0u;
+        return false;
+    }
+    if (window->stable_ms == 0u)
+    {
+        window->min_c = window->max_c = temp;
+    }
+    if (temp < window->min_c)
+    {
+        window->min_c = temp;
+    }
+    if (temp > window->max_c)
+    {
+        window->max_c = temp;
+    }
+    if (window->max_c - window->min_c > IMU_CALIB_TEMP_SPAN_C)
+    {
+        window->stable_ms = 0u;
+        return false;
+    }
+    window->stable_ms += IMU_PERIOD_MS;
+    return true;
+}
+
+static bool calibration_step(void* arg, bool sample_ok)
+{
+    CalibTemperature_s* window = arg;
+    heater_step(sample_ok);
+    window->elapsed_ms += IMU_PERIOD_MS;
+    if (window->elapsed_ms >= IMU_CALIB_WARMUP_TIMEOUT_MS)
+    {
+        window->stable_ms = 0u;
+        return false;
+    }
+    return calibration_temperature(window, sample_ok);
+}
+#endif
+
 /**
  * @brief Establish a gyro bias: calibrate at temperature, or load the stored one.
  *
@@ -338,48 +432,54 @@ static bool calibrate_or_load(void)
      * drive it here or the die would sit at its self-heating baseline and this
      * wait would always time out. Reads happen at the task rate because the
      * driver only refreshes its temperature every IMU_TEMP_DIVIDER-th one. */
-    uint32_t waited_ms = 0u;
-    float    temp_c    = 0.0f;
+    CalibTemperature_s window = {0};
 
-    while (waited_ms < IMU_CALIB_WARMUP_TIMEOUT_MS)
+    while (window.elapsed_ms < IMU_CALIB_WARMUP_TIMEOUT_MS)
     {
-        if (DEV_BMI088_Read(&imu))
+        while (window.stable_ms < IMU_CALIB_STABLE_MS &&
+               window.elapsed_ms < IMU_CALIB_WARMUP_TIMEOUT_MS)
         {
-            heater_step(true);
+            const bool sample_ok = DEV_BMI088_Read(&imu);
+            (void) calibration_step(&window, sample_ok);
+            PLAT_DWT_Delay_ms(timebase, IMU_PERIOD_MS);
         }
 
-        PLAT_DWT_Delay_ms(timebase, IMU_PERIOD_MS);
-        waited_ms += IMU_PERIOD_MS;
-
-        temp_c = DEV_BMI088_GetTemperature(&imu);
-
-        if (temp_c >= IMU_HEATER_SETPOINT_C - IMU_CALIB_WARMUP_MARGIN_C)
+        if (window.stable_ms < IMU_CALIB_STABLE_MS)
         {
             break;
         }
+
+        const float temp_c = DEV_BMI088_GetTemperature(&imu);
+        UTIL_LOG_I("imu", "calibrating at %d C (x100) after %u ms", (int) (temp_c * 100.0f),
+                   (unsigned) window.elapsed_ms);
+
+        /* Keep regulation active throughout the average. Temperature excursions
+         * and missing samples restart the stable wait, within the same budget. */
+        if (DEV_BMI088_CalibrateGyroWithHook(&imu, IMU_CALIB_SAMPLES, calibration_step, &window))
+        {
+            /* Flash erases can stall the core. Only persist at startup, before
+             * the scheduler and motor control start. */
+            if (flash == NULL || !DEV_BMI088_SaveBias(&imu, flash, IMU_CALIB_STORE_OFFSET))
+            {
+                UTIL_LOG_W("imu", "bias calibrated but not saved");
+            }
+            return true;
+        }
+        if (window.stable_ms != 0u)
+        {
+            /* Temperature stayed stable: the driver's motion/quality check
+             * rejected the average. Do not retry a moving board silently. */
+            return false;
+        }
+        if (window.elapsed_ms >= IMU_CALIB_WARMUP_TIMEOUT_MS)
+        {
+            break;
+        }
+        UTIL_LOG_W("imu", "calibration interrupted; waiting for stable samples");
     }
 
-    UTIL_LOG_I("imu", "calibrating at %d C (x100) after %u ms", (int) (temp_c * 100.0f),
-               (unsigned) waited_ms);
-
-    /* The element keeps regulating through the two-second average. It is holding
-     * the die at setpoint by this point, so what the samples sit on is a settled
-     * temperature rather than a ramp -- and cutting it here would start the die
-     * cooling during the very average meant to characterise it warm. */
-    if (!DEV_BMI088_CalibrateGyro(&imu, IMU_CALIB_SAMPLES))
-    {
-        return false;
-    }
-
-    /* Persisted so IMU_CALIB_ON_BOOT can later be turned off with something
-     * correct to load. Safe here only because the scheduler has not started and
-     * no motor is enabled: this erases a sector, stalling the core for 1-2 s. */
-    if (flash == NULL || !DEV_BMI088_SaveBias(&imu, flash, IMU_CALIB_STORE_OFFSET))
-    {
-        UTIL_LOG_W("imu", "bias calibrated but not saved");
-    }
-
-    return true;
+    UTIL_LOG_W("imu", "temperature did not settle; calibration skipped");
+    return false;
 #else
     /* False covers a blank sector, a bad checksum and an unknown version alike:
      * all three mean there is no bias and the gyro would run on zeros. */
@@ -503,6 +603,7 @@ static void imu_step(void)
 
     if (!DEV_BMI088_Read(&imu))
     {
+        stationary_elapsed = 0.0f;
         fail_streak++;
 
         if (fail_streak == IMU_FAIL_STREAK && !outage_reported)
@@ -529,6 +630,8 @@ static void imu_step(void)
 
     fail_streak     = 0u;
     outage_reported = false;
+
+    stationary_bias_step(dt);
 
     /* The raw gyro: the AHRS subtracts its own bias estimate internally, and the
      * driver's start-up bias is already baked into what this returns. */
@@ -600,5 +703,18 @@ float App_Imu_Temp(void) { return ready ? DEV_BMI088_GetTemperature(&imu) : 0.0f
 float App_Imu_HeaterDuty(void) { return heater_duty; }
 
 bool App_Imu_Calibrated(void) { return ready && DEV_BMI088_IsCalibrated(&imu); }
+
+void App_Imu_SetStationary(bool stationary)
+{
+    unsigned previous = atomic_load(&stationary_request);
+    while (((previous & 1u) != 0u) != stationary)
+    {
+        const unsigned next = ((previous + 2u) & ~1u) | (stationary ? 1u : 0u);
+        if (atomic_compare_exchange_weak(&stationary_request, &previous, next))
+        {
+            break;
+        }
+    }
+}
 
 uint32_t App_Imu_Overruns(void) { return overruns; }
