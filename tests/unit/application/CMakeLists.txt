@@ -15,7 +15,13 @@ cod_add_cmock_runtime(
         ${DEVICE_ALL_DIRS}
         ${UTIL_DIRS}
         ${IMPL_COMMON}
+        ${IMPL_COMMON}/../bsp/stm32h7/adc
+        ${IMPL_COMMON}/../bsp/stm32h7/gpio
+        ${IMPL_COMMON}/../bsp/stm32h7/iic
         ${PLATFORM}/rtos/task
+        ${PLATFORM}/bsp/adc
+        ${PLATFORM}/bsp/gpio
+        ${PLATFORM}/bsp/iic
         ${PLATFORM}/bsp/can
         ${PLATFORM}/bsp/dma_buf
         ${PLATFORM}/bsp/dwt
@@ -136,16 +142,62 @@ add_application_test(test_board_stm32h7
     mock_board_deps.c
     accessors_are_null_before_first_init
     eight_devices_initialize_in_strict_table_order
-    each_null_context_is_first_failure_and_short_circuits
-    each_platform_init_failure_is_first_and_short_circuits
-    reinit_clears_failure_and_rebuilds_all_accessor_state
-    can_rejects_negative_and_count_without_backend_calls
+    context_failure_0
+    platform_failure_0
+    context_failure_1
+    platform_failure_1
+    context_failure_2
+    platform_failure_2
+    context_failure_3
+    platform_failure_3
+    context_failure_4
+    platform_failure_4
+    context_failure_5
+    platform_failure_5
+    context_failure_6
+    platform_failure_6
+    context_failure_7
+    platform_failure_7
+    can_rejects_invalid_config_without_backend_calls
+    can_range_forwarding_boundaries_and_failure
     can1_and_can2_forward_handle_and_ids
     can_null_context_short_circuits_before_ops_and_create
-    can_create_failure_is_returned
-    reinit_destroys_each_previous_context_exactly_once
-    midway_failure_leaves_contexts_that_the_next_call_still_releases
-    third_consecutive_init_frees_nothing_twice)
+    can_create_failure_is_returned)
 target_sources(test_board_stm32h7 PRIVATE host/host_vendor.c)
 target_include_directories(test_board_stm32h7 BEFORE PRIVATE ${APPLICATION_TEST}/host)
+
+# Compile the same board with one appended declaration to exercise the extension workflow.
+add_executable(test_board_extension
+    suites/test_board_stm32h7.c
+    ${APPLICATION}/board/board_stm32h7.c
+    mocks/mock_board_deps.c
+    host/host_vendor.c)
+target_link_libraries(test_board_extension PRIVATE application_test_support m)
+target_include_directories(test_board_extension BEFORE PRIVATE ${APPLICATION_TEST}/host)
+target_compile_definitions(test_board_extension PRIVATE
+    BOARD_TEST_EXTENSION
+    BOARD_PERIPHERALS_FILE="board_peripherals_extra.def")
+cod_add_test(TARGET test_board_extension CASES
+    extra_declaration_creates_accessor_and_initializes
+    extra_declaration_reports_failure
+    LABELS application unit cmock)
+
+add_executable(test_board_all_peripherals
+    suites/test_board_all_peripherals.c
+    ${APPLICATION}/board/board_stm32h7.c
+    mocks/mock_board_deps.c
+    host/host_vendor.c)
+target_link_libraries(test_board_all_peripherals PRIVATE application_test_support m)
+target_include_directories(test_board_all_peripherals BEFORE PRIVATE ${APPLICATION_TEST}/host)
+target_compile_definitions(test_board_all_peripherals PRIVATE
+    BOARD_PERIPHERALS_FILE="board_peripherals_all.def")
+cod_add_test(TARGET test_board_all_peripherals CASES
+    accessors_before_init
+    ordered_binding_and_idempotence
+    context_failure_0 platform_failure_0
+    context_failure_1 platform_failure_1
+    context_failure_2 platform_failure_2
+    context_failure_3 platform_failure_3
+    context_failure_4 platform_failure_4
+    LABELS application unit cmock)
 

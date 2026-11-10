@@ -28,6 +28,239 @@ void mock_board_deps_Verify(void);
 
 
 
+#define IMPL_STM32_ADC_CreateCtx_Ignore() TEST_FAIL_MESSAGE("IMPL_STM32_ADC_CreateCtx requires _IgnoreAndReturn");
+#define IMPL_STM32_ADC_CreateCtx_IgnoreAndReturn(cmock_retval) IMPL_STM32_ADC_CreateCtx_CMockIgnoreAndReturn(__LINE__, cmock_retval)
+void IMPL_STM32_ADC_CreateCtx_CMockIgnoreAndReturn(UNITY_LINE_TYPE cmock_line, void* cmock_to_return);
+#define IMPL_STM32_ADC_CreateCtx_StopIgnore() IMPL_STM32_ADC_CreateCtx_CMockStopIgnore()
+void IMPL_STM32_ADC_CreateCtx_CMockStopIgnore(void);
+#define IMPL_STM32_ADC_CreateCtx_ExpectAnyArgs() TEST_FAIL_MESSAGE("IMPL_STM32_ADC_CreateCtx requires _ExpectAnyArgsAndReturn");
+#define IMPL_STM32_ADC_CreateCtx_ExpectAnyArgsAndReturn(cmock_retval) IMPL_STM32_ADC_CreateCtx_CMockExpectAnyArgsAndReturn(__LINE__, cmock_retval)
+void IMPL_STM32_ADC_CreateCtx_CMockExpectAnyArgsAndReturn(UNITY_LINE_TYPE cmock_line, void* cmock_to_return);
+#define IMPL_STM32_ADC_CreateCtx_Expect(hadc, channel) TEST_FAIL_MESSAGE("IMPL_STM32_ADC_CreateCtx requires _ExpectAndReturn");
+#define IMPL_STM32_ADC_CreateCtx_ExpectAndReturn(hadc, channel, cmock_retval) IMPL_STM32_ADC_CreateCtx_CMockExpectAndReturn(__LINE__, hadc, channel, cmock_retval)
+void IMPL_STM32_ADC_CreateCtx_CMockExpectAndReturn(UNITY_LINE_TYPE cmock_line, ADC_HandleTypeDef* hadc, uint32_t channel, void* cmock_to_return);
+typedef void* (* CMOCK_IMPL_STM32_ADC_CreateCtx_CALLBACK)(ADC_HandleTypeDef* hadc, uint32_t channel, int cmock_num_calls);
+void IMPL_STM32_ADC_CreateCtx_AddCallback(CMOCK_IMPL_STM32_ADC_CreateCtx_CALLBACK Callback);
+void IMPL_STM32_ADC_CreateCtx_Stub(CMOCK_IMPL_STM32_ADC_CreateCtx_CALLBACK Callback);
+#define IMPL_STM32_ADC_CreateCtx_StubWithCallback IMPL_STM32_ADC_CreateCtx_Stub
+int IMPL_STM32_ADC_CreateCtx_CallCount(void);
+#define IMPL_STM32_ADC_CreateCtx_ReturnThruPtr_hadc(hadc) IMPL_STM32_ADC_CreateCtx_CMockReturnMemThruPtr_hadc(__LINE__, hadc, sizeof(ADC_HandleTypeDef))
+#define IMPL_STM32_ADC_CreateCtx_ReturnArrayThruPtr_hadc(hadc, cmock_len) IMPL_STM32_ADC_CreateCtx_CMockReturnMemThruPtr_hadc(__LINE__, hadc, (cmock_len * sizeof(*hadc)))
+#define IMPL_STM32_ADC_CreateCtx_ReturnMemThruPtr_hadc(hadc, cmock_size) IMPL_STM32_ADC_CreateCtx_CMockReturnMemThruPtr_hadc(__LINE__, hadc, (cmock_size))
+void IMPL_STM32_ADC_CreateCtx_CMockReturnMemThruPtr_hadc(UNITY_LINE_TYPE cmock_line, ADC_HandleTypeDef const* hadc, size_t cmock_size);
+#define IMPL_STM32_ADC_CreateCtx_IgnoreArg_hadc() IMPL_STM32_ADC_CreateCtx_CMockIgnoreArg_hadc(__LINE__)
+void IMPL_STM32_ADC_CreateCtx_CMockIgnoreArg_hadc(UNITY_LINE_TYPE cmock_line);
+#define IMPL_STM32_ADC_CreateCtx_IgnoreArg_channel() IMPL_STM32_ADC_CreateCtx_CMockIgnoreArg_channel(__LINE__)
+void IMPL_STM32_ADC_CreateCtx_CMockIgnoreArg_channel(UNITY_LINE_TYPE cmock_line);
+#define IMPL_STM32_ADC_GetOps_Ignore() TEST_FAIL_MESSAGE("IMPL_STM32_ADC_GetOps requires _IgnoreAndReturn");
+#define IMPL_STM32_ADC_GetOps_IgnoreAndReturn(cmock_retval) IMPL_STM32_ADC_GetOps_CMockIgnoreAndReturn(__LINE__, cmock_retval)
+void IMPL_STM32_ADC_GetOps_CMockIgnoreAndReturn(UNITY_LINE_TYPE cmock_line, const ADC_Ops_s* cmock_to_return);
+#define IMPL_STM32_ADC_GetOps_StopIgnore() IMPL_STM32_ADC_GetOps_CMockStopIgnore()
+void IMPL_STM32_ADC_GetOps_CMockStopIgnore(void);
+#define IMPL_STM32_ADC_GetOps_Expect() TEST_FAIL_MESSAGE("IMPL_STM32_ADC_GetOps requires _ExpectAndReturn");
+#define IMPL_STM32_ADC_GetOps_ExpectAndReturn(cmock_retval) IMPL_STM32_ADC_GetOps_CMockExpectAndReturn(__LINE__, cmock_retval)
+void IMPL_STM32_ADC_GetOps_CMockExpectAndReturn(UNITY_LINE_TYPE cmock_line, const ADC_Ops_s* cmock_to_return);
+typedef const ADC_Ops_s* (* CMOCK_IMPL_STM32_ADC_GetOps_CALLBACK)(int cmock_num_calls);
+void IMPL_STM32_ADC_GetOps_AddCallback(CMOCK_IMPL_STM32_ADC_GetOps_CALLBACK Callback);
+void IMPL_STM32_ADC_GetOps_Stub(CMOCK_IMPL_STM32_ADC_GetOps_CALLBACK Callback);
+#define IMPL_STM32_ADC_GetOps_StubWithCallback IMPL_STM32_ADC_GetOps_Stub
+int IMPL_STM32_ADC_GetOps_CallCount(void);
+#define IMPL_STM32_GPIO_CreateCtx_Ignore() TEST_FAIL_MESSAGE("IMPL_STM32_GPIO_CreateCtx requires _IgnoreAndReturn");
+#define IMPL_STM32_GPIO_CreateCtx_IgnoreAndReturn(cmock_retval) IMPL_STM32_GPIO_CreateCtx_CMockIgnoreAndReturn(__LINE__, cmock_retval)
+void IMPL_STM32_GPIO_CreateCtx_CMockIgnoreAndReturn(UNITY_LINE_TYPE cmock_line, void* cmock_to_return);
+#define IMPL_STM32_GPIO_CreateCtx_StopIgnore() IMPL_STM32_GPIO_CreateCtx_CMockStopIgnore()
+void IMPL_STM32_GPIO_CreateCtx_CMockStopIgnore(void);
+#define IMPL_STM32_GPIO_CreateCtx_ExpectAnyArgs() TEST_FAIL_MESSAGE("IMPL_STM32_GPIO_CreateCtx requires _ExpectAnyArgsAndReturn");
+#define IMPL_STM32_GPIO_CreateCtx_ExpectAnyArgsAndReturn(cmock_retval) IMPL_STM32_GPIO_CreateCtx_CMockExpectAnyArgsAndReturn(__LINE__, cmock_retval)
+void IMPL_STM32_GPIO_CreateCtx_CMockExpectAnyArgsAndReturn(UNITY_LINE_TYPE cmock_line, void* cmock_to_return);
+#define IMPL_STM32_GPIO_CreateCtx_Expect(port, pin) TEST_FAIL_MESSAGE("IMPL_STM32_GPIO_CreateCtx requires _ExpectAndReturn");
+#define IMPL_STM32_GPIO_CreateCtx_ExpectAndReturn(port, pin, cmock_retval) IMPL_STM32_GPIO_CreateCtx_CMockExpectAndReturn(__LINE__, port, pin, cmock_retval)
+void IMPL_STM32_GPIO_CreateCtx_CMockExpectAndReturn(UNITY_LINE_TYPE cmock_line, GPIO_TypeDef* port, uint16_t pin, void* cmock_to_return);
+typedef void* (* CMOCK_IMPL_STM32_GPIO_CreateCtx_CALLBACK)(GPIO_TypeDef* port, uint16_t pin, int cmock_num_calls);
+void IMPL_STM32_GPIO_CreateCtx_AddCallback(CMOCK_IMPL_STM32_GPIO_CreateCtx_CALLBACK Callback);
+void IMPL_STM32_GPIO_CreateCtx_Stub(CMOCK_IMPL_STM32_GPIO_CreateCtx_CALLBACK Callback);
+#define IMPL_STM32_GPIO_CreateCtx_StubWithCallback IMPL_STM32_GPIO_CreateCtx_Stub
+int IMPL_STM32_GPIO_CreateCtx_CallCount(void);
+#define IMPL_STM32_GPIO_CreateCtx_ReturnThruPtr_port(port) IMPL_STM32_GPIO_CreateCtx_CMockReturnMemThruPtr_port(__LINE__, port, sizeof(GPIO_TypeDef))
+#define IMPL_STM32_GPIO_CreateCtx_ReturnArrayThruPtr_port(port, cmock_len) IMPL_STM32_GPIO_CreateCtx_CMockReturnMemThruPtr_port(__LINE__, port, (cmock_len * sizeof(*port)))
+#define IMPL_STM32_GPIO_CreateCtx_ReturnMemThruPtr_port(port, cmock_size) IMPL_STM32_GPIO_CreateCtx_CMockReturnMemThruPtr_port(__LINE__, port, (cmock_size))
+void IMPL_STM32_GPIO_CreateCtx_CMockReturnMemThruPtr_port(UNITY_LINE_TYPE cmock_line, GPIO_TypeDef const* port, size_t cmock_size);
+#define IMPL_STM32_GPIO_CreateCtx_IgnoreArg_port() IMPL_STM32_GPIO_CreateCtx_CMockIgnoreArg_port(__LINE__)
+void IMPL_STM32_GPIO_CreateCtx_CMockIgnoreArg_port(UNITY_LINE_TYPE cmock_line);
+#define IMPL_STM32_GPIO_CreateCtx_IgnoreArg_pin() IMPL_STM32_GPIO_CreateCtx_CMockIgnoreArg_pin(__LINE__)
+void IMPL_STM32_GPIO_CreateCtx_CMockIgnoreArg_pin(UNITY_LINE_TYPE cmock_line);
+#define IMPL_STM32_GPIO_GetOps_Ignore() TEST_FAIL_MESSAGE("IMPL_STM32_GPIO_GetOps requires _IgnoreAndReturn");
+#define IMPL_STM32_GPIO_GetOps_IgnoreAndReturn(cmock_retval) IMPL_STM32_GPIO_GetOps_CMockIgnoreAndReturn(__LINE__, cmock_retval)
+void IMPL_STM32_GPIO_GetOps_CMockIgnoreAndReturn(UNITY_LINE_TYPE cmock_line, const GPIO_Ops_s* cmock_to_return);
+#define IMPL_STM32_GPIO_GetOps_StopIgnore() IMPL_STM32_GPIO_GetOps_CMockStopIgnore()
+void IMPL_STM32_GPIO_GetOps_CMockStopIgnore(void);
+#define IMPL_STM32_GPIO_GetOps_Expect() TEST_FAIL_MESSAGE("IMPL_STM32_GPIO_GetOps requires _ExpectAndReturn");
+#define IMPL_STM32_GPIO_GetOps_ExpectAndReturn(cmock_retval) IMPL_STM32_GPIO_GetOps_CMockExpectAndReturn(__LINE__, cmock_retval)
+void IMPL_STM32_GPIO_GetOps_CMockExpectAndReturn(UNITY_LINE_TYPE cmock_line, const GPIO_Ops_s* cmock_to_return);
+typedef const GPIO_Ops_s* (* CMOCK_IMPL_STM32_GPIO_GetOps_CALLBACK)(int cmock_num_calls);
+void IMPL_STM32_GPIO_GetOps_AddCallback(CMOCK_IMPL_STM32_GPIO_GetOps_CALLBACK Callback);
+void IMPL_STM32_GPIO_GetOps_Stub(CMOCK_IMPL_STM32_GPIO_GetOps_CALLBACK Callback);
+#define IMPL_STM32_GPIO_GetOps_StubWithCallback IMPL_STM32_GPIO_GetOps_Stub
+int IMPL_STM32_GPIO_GetOps_CallCount(void);
+#define IMPL_STM32_IIC_CreateCtx_Ignore() TEST_FAIL_MESSAGE("IMPL_STM32_IIC_CreateCtx requires _IgnoreAndReturn");
+#define IMPL_STM32_IIC_CreateCtx_IgnoreAndReturn(cmock_retval) IMPL_STM32_IIC_CreateCtx_CMockIgnoreAndReturn(__LINE__, cmock_retval)
+void IMPL_STM32_IIC_CreateCtx_CMockIgnoreAndReturn(UNITY_LINE_TYPE cmock_line, void* cmock_to_return);
+#define IMPL_STM32_IIC_CreateCtx_StopIgnore() IMPL_STM32_IIC_CreateCtx_CMockStopIgnore()
+void IMPL_STM32_IIC_CreateCtx_CMockStopIgnore(void);
+#define IMPL_STM32_IIC_CreateCtx_ExpectAnyArgs() TEST_FAIL_MESSAGE("IMPL_STM32_IIC_CreateCtx requires _ExpectAnyArgsAndReturn");
+#define IMPL_STM32_IIC_CreateCtx_ExpectAnyArgsAndReturn(cmock_retval) IMPL_STM32_IIC_CreateCtx_CMockExpectAnyArgsAndReturn(__LINE__, cmock_retval)
+void IMPL_STM32_IIC_CreateCtx_CMockExpectAnyArgsAndReturn(UNITY_LINE_TYPE cmock_line, void* cmock_to_return);
+#define IMPL_STM32_IIC_CreateCtx_Expect(hi2c, dev_addr, mode) TEST_FAIL_MESSAGE("IMPL_STM32_IIC_CreateCtx requires _ExpectAndReturn");
+#define IMPL_STM32_IIC_CreateCtx_ExpectAndReturn(hi2c, dev_addr, mode, cmock_retval) IMPL_STM32_IIC_CreateCtx_CMockExpectAndReturn(__LINE__, hi2c, dev_addr, mode, cmock_retval)
+void IMPL_STM32_IIC_CreateCtx_CMockExpectAndReturn(UNITY_LINE_TYPE cmock_line, I2C_HandleTypeDef* hi2c, uint16_t dev_addr, IIC_Xfer_Mode_e mode, void* cmock_to_return);
+typedef void* (* CMOCK_IMPL_STM32_IIC_CreateCtx_CALLBACK)(I2C_HandleTypeDef* hi2c, uint16_t dev_addr, IIC_Xfer_Mode_e mode, int cmock_num_calls);
+void IMPL_STM32_IIC_CreateCtx_AddCallback(CMOCK_IMPL_STM32_IIC_CreateCtx_CALLBACK Callback);
+void IMPL_STM32_IIC_CreateCtx_Stub(CMOCK_IMPL_STM32_IIC_CreateCtx_CALLBACK Callback);
+#define IMPL_STM32_IIC_CreateCtx_StubWithCallback IMPL_STM32_IIC_CreateCtx_Stub
+int IMPL_STM32_IIC_CreateCtx_CallCount(void);
+#define IMPL_STM32_IIC_CreateCtx_ReturnThruPtr_hi2c(hi2c) IMPL_STM32_IIC_CreateCtx_CMockReturnMemThruPtr_hi2c(__LINE__, hi2c, sizeof(I2C_HandleTypeDef))
+#define IMPL_STM32_IIC_CreateCtx_ReturnArrayThruPtr_hi2c(hi2c, cmock_len) IMPL_STM32_IIC_CreateCtx_CMockReturnMemThruPtr_hi2c(__LINE__, hi2c, (cmock_len * sizeof(*hi2c)))
+#define IMPL_STM32_IIC_CreateCtx_ReturnMemThruPtr_hi2c(hi2c, cmock_size) IMPL_STM32_IIC_CreateCtx_CMockReturnMemThruPtr_hi2c(__LINE__, hi2c, (cmock_size))
+void IMPL_STM32_IIC_CreateCtx_CMockReturnMemThruPtr_hi2c(UNITY_LINE_TYPE cmock_line, I2C_HandleTypeDef const* hi2c, size_t cmock_size);
+#define IMPL_STM32_IIC_CreateCtx_IgnoreArg_hi2c() IMPL_STM32_IIC_CreateCtx_CMockIgnoreArg_hi2c(__LINE__)
+void IMPL_STM32_IIC_CreateCtx_CMockIgnoreArg_hi2c(UNITY_LINE_TYPE cmock_line);
+#define IMPL_STM32_IIC_CreateCtx_IgnoreArg_dev_addr() IMPL_STM32_IIC_CreateCtx_CMockIgnoreArg_dev_addr(__LINE__)
+void IMPL_STM32_IIC_CreateCtx_CMockIgnoreArg_dev_addr(UNITY_LINE_TYPE cmock_line);
+#define IMPL_STM32_IIC_CreateCtx_IgnoreArg_mode() IMPL_STM32_IIC_CreateCtx_CMockIgnoreArg_mode(__LINE__)
+void IMPL_STM32_IIC_CreateCtx_CMockIgnoreArg_mode(UNITY_LINE_TYPE cmock_line);
+#define IMPL_STM32_IIC_GetOps_Ignore() TEST_FAIL_MESSAGE("IMPL_STM32_IIC_GetOps requires _IgnoreAndReturn");
+#define IMPL_STM32_IIC_GetOps_IgnoreAndReturn(cmock_retval) IMPL_STM32_IIC_GetOps_CMockIgnoreAndReturn(__LINE__, cmock_retval)
+void IMPL_STM32_IIC_GetOps_CMockIgnoreAndReturn(UNITY_LINE_TYPE cmock_line, const IIC_Ops_s* cmock_to_return);
+#define IMPL_STM32_IIC_GetOps_StopIgnore() IMPL_STM32_IIC_GetOps_CMockStopIgnore()
+void IMPL_STM32_IIC_GetOps_CMockStopIgnore(void);
+#define IMPL_STM32_IIC_GetOps_Expect() TEST_FAIL_MESSAGE("IMPL_STM32_IIC_GetOps requires _ExpectAndReturn");
+#define IMPL_STM32_IIC_GetOps_ExpectAndReturn(cmock_retval) IMPL_STM32_IIC_GetOps_CMockExpectAndReturn(__LINE__, cmock_retval)
+void IMPL_STM32_IIC_GetOps_CMockExpectAndReturn(UNITY_LINE_TYPE cmock_line, const IIC_Ops_s* cmock_to_return);
+typedef const IIC_Ops_s* (* CMOCK_IMPL_STM32_IIC_GetOps_CALLBACK)(int cmock_num_calls);
+void IMPL_STM32_IIC_GetOps_AddCallback(CMOCK_IMPL_STM32_IIC_GetOps_CALLBACK Callback);
+void IMPL_STM32_IIC_GetOps_Stub(CMOCK_IMPL_STM32_IIC_GetOps_CALLBACK Callback);
+#define IMPL_STM32_IIC_GetOps_StubWithCallback IMPL_STM32_IIC_GetOps_Stub
+int IMPL_STM32_IIC_GetOps_CallCount(void);
+#define PLAT_ADC_Init_Ignore() TEST_FAIL_MESSAGE("PLAT_ADC_Init requires _IgnoreAndReturn");
+#define PLAT_ADC_Init_IgnoreAndReturn(cmock_retval) PLAT_ADC_Init_CMockIgnoreAndReturn(__LINE__, cmock_retval)
+void PLAT_ADC_Init_CMockIgnoreAndReturn(UNITY_LINE_TYPE cmock_line, bool cmock_to_return);
+#define PLAT_ADC_Init_StopIgnore() PLAT_ADC_Init_CMockStopIgnore()
+void PLAT_ADC_Init_CMockStopIgnore(void);
+#define PLAT_ADC_Init_ExpectAnyArgs() TEST_FAIL_MESSAGE("PLAT_ADC_Init requires _ExpectAnyArgsAndReturn");
+#define PLAT_ADC_Init_ExpectAnyArgsAndReturn(cmock_retval) PLAT_ADC_Init_CMockExpectAnyArgsAndReturn(__LINE__, cmock_retval)
+void PLAT_ADC_Init_CMockExpectAnyArgsAndReturn(UNITY_LINE_TYPE cmock_line, bool cmock_to_return);
+#define PLAT_ADC_Init_Expect(inst, ops, ctx) TEST_FAIL_MESSAGE("PLAT_ADC_Init requires _ExpectAndReturn");
+#define PLAT_ADC_Init_ExpectAndReturn(inst, ops, ctx, cmock_retval) PLAT_ADC_Init_CMockExpectAndReturn(__LINE__, inst, ops, ctx, cmock_retval)
+void PLAT_ADC_Init_CMockExpectAndReturn(UNITY_LINE_TYPE cmock_line, ADC_Instance_s* inst, const ADC_Ops_s* ops, void* ctx, bool cmock_to_return);
+typedef bool (* CMOCK_PLAT_ADC_Init_CALLBACK)(ADC_Instance_s* inst, const ADC_Ops_s* ops, void* ctx, int cmock_num_calls);
+void PLAT_ADC_Init_AddCallback(CMOCK_PLAT_ADC_Init_CALLBACK Callback);
+void PLAT_ADC_Init_Stub(CMOCK_PLAT_ADC_Init_CALLBACK Callback);
+#define PLAT_ADC_Init_StubWithCallback PLAT_ADC_Init_Stub
+int PLAT_ADC_Init_CallCount(void);
+#define PLAT_ADC_Init_ReturnThruPtr_inst(inst) PLAT_ADC_Init_CMockReturnMemThruPtr_inst(__LINE__, inst, sizeof(ADC_Instance_s))
+#define PLAT_ADC_Init_ReturnArrayThruPtr_inst(inst, cmock_len) PLAT_ADC_Init_CMockReturnMemThruPtr_inst(__LINE__, inst, (cmock_len * sizeof(*inst)))
+#define PLAT_ADC_Init_ReturnMemThruPtr_inst(inst, cmock_size) PLAT_ADC_Init_CMockReturnMemThruPtr_inst(__LINE__, inst, (cmock_size))
+void PLAT_ADC_Init_CMockReturnMemThruPtr_inst(UNITY_LINE_TYPE cmock_line, ADC_Instance_s const* inst, size_t cmock_size);
+#define PLAT_ADC_Init_ReturnThruPtr_ctx(ctx) PLAT_ADC_Init_CMockReturnMemThruPtr_ctx(__LINE__, ctx, sizeof(*ctx))
+#define PLAT_ADC_Init_ReturnArrayThruPtr_ctx(ctx, cmock_len) PLAT_ADC_Init_CMockReturnMemThruPtr_ctx(__LINE__, ctx, (cmock_len * sizeof(*ctx)))
+#define PLAT_ADC_Init_ReturnMemThruPtr_ctx(ctx, cmock_size) PLAT_ADC_Init_CMockReturnMemThruPtr_ctx(__LINE__, ctx, (cmock_size))
+void PLAT_ADC_Init_CMockReturnMemThruPtr_ctx(UNITY_LINE_TYPE cmock_line, void const* ctx, size_t cmock_size);
+#define PLAT_ADC_Init_IgnoreArg_inst() PLAT_ADC_Init_CMockIgnoreArg_inst(__LINE__)
+void PLAT_ADC_Init_CMockIgnoreArg_inst(UNITY_LINE_TYPE cmock_line);
+#define PLAT_ADC_Init_IgnoreArg_ops() PLAT_ADC_Init_CMockIgnoreArg_ops(__LINE__)
+void PLAT_ADC_Init_CMockIgnoreArg_ops(UNITY_LINE_TYPE cmock_line);
+#define PLAT_ADC_Init_IgnoreArg_ctx() PLAT_ADC_Init_CMockIgnoreArg_ctx(__LINE__)
+void PLAT_ADC_Init_CMockIgnoreArg_ctx(UNITY_LINE_TYPE cmock_line);
+#define PLAT_GPIO_Init_Ignore() TEST_FAIL_MESSAGE("PLAT_GPIO_Init requires _IgnoreAndReturn");
+#define PLAT_GPIO_Init_IgnoreAndReturn(cmock_retval) PLAT_GPIO_Init_CMockIgnoreAndReturn(__LINE__, cmock_retval)
+void PLAT_GPIO_Init_CMockIgnoreAndReturn(UNITY_LINE_TYPE cmock_line, bool cmock_to_return);
+#define PLAT_GPIO_Init_StopIgnore() PLAT_GPIO_Init_CMockStopIgnore()
+void PLAT_GPIO_Init_CMockStopIgnore(void);
+#define PLAT_GPIO_Init_ExpectAnyArgs() TEST_FAIL_MESSAGE("PLAT_GPIO_Init requires _ExpectAnyArgsAndReturn");
+#define PLAT_GPIO_Init_ExpectAnyArgsAndReturn(cmock_retval) PLAT_GPIO_Init_CMockExpectAnyArgsAndReturn(__LINE__, cmock_retval)
+void PLAT_GPIO_Init_CMockExpectAnyArgsAndReturn(UNITY_LINE_TYPE cmock_line, bool cmock_to_return);
+#define PLAT_GPIO_Init_Expect(inst, ops, ctx) TEST_FAIL_MESSAGE("PLAT_GPIO_Init requires _ExpectAndReturn");
+#define PLAT_GPIO_Init_ExpectAndReturn(inst, ops, ctx, cmock_retval) PLAT_GPIO_Init_CMockExpectAndReturn(__LINE__, inst, ops, ctx, cmock_retval)
+void PLAT_GPIO_Init_CMockExpectAndReturn(UNITY_LINE_TYPE cmock_line, GPIO_Instance_s* inst, const GPIO_Ops_s* ops, void* ctx, bool cmock_to_return);
+typedef bool (* CMOCK_PLAT_GPIO_Init_CALLBACK)(GPIO_Instance_s* inst, const GPIO_Ops_s* ops, void* ctx, int cmock_num_calls);
+void PLAT_GPIO_Init_AddCallback(CMOCK_PLAT_GPIO_Init_CALLBACK Callback);
+void PLAT_GPIO_Init_Stub(CMOCK_PLAT_GPIO_Init_CALLBACK Callback);
+#define PLAT_GPIO_Init_StubWithCallback PLAT_GPIO_Init_Stub
+int PLAT_GPIO_Init_CallCount(void);
+#define PLAT_GPIO_Init_ReturnThruPtr_inst(inst) PLAT_GPIO_Init_CMockReturnMemThruPtr_inst(__LINE__, inst, sizeof(GPIO_Instance_s))
+#define PLAT_GPIO_Init_ReturnArrayThruPtr_inst(inst, cmock_len) PLAT_GPIO_Init_CMockReturnMemThruPtr_inst(__LINE__, inst, (cmock_len * sizeof(*inst)))
+#define PLAT_GPIO_Init_ReturnMemThruPtr_inst(inst, cmock_size) PLAT_GPIO_Init_CMockReturnMemThruPtr_inst(__LINE__, inst, (cmock_size))
+void PLAT_GPIO_Init_CMockReturnMemThruPtr_inst(UNITY_LINE_TYPE cmock_line, GPIO_Instance_s const* inst, size_t cmock_size);
+#define PLAT_GPIO_Init_ReturnThruPtr_ctx(ctx) PLAT_GPIO_Init_CMockReturnMemThruPtr_ctx(__LINE__, ctx, sizeof(*ctx))
+#define PLAT_GPIO_Init_ReturnArrayThruPtr_ctx(ctx, cmock_len) PLAT_GPIO_Init_CMockReturnMemThruPtr_ctx(__LINE__, ctx, (cmock_len * sizeof(*ctx)))
+#define PLAT_GPIO_Init_ReturnMemThruPtr_ctx(ctx, cmock_size) PLAT_GPIO_Init_CMockReturnMemThruPtr_ctx(__LINE__, ctx, (cmock_size))
+void PLAT_GPIO_Init_CMockReturnMemThruPtr_ctx(UNITY_LINE_TYPE cmock_line, void const* ctx, size_t cmock_size);
+#define PLAT_GPIO_Init_IgnoreArg_inst() PLAT_GPIO_Init_CMockIgnoreArg_inst(__LINE__)
+void PLAT_GPIO_Init_CMockIgnoreArg_inst(UNITY_LINE_TYPE cmock_line);
+#define PLAT_GPIO_Init_IgnoreArg_ops() PLAT_GPIO_Init_CMockIgnoreArg_ops(__LINE__)
+void PLAT_GPIO_Init_CMockIgnoreArg_ops(UNITY_LINE_TYPE cmock_line);
+#define PLAT_GPIO_Init_IgnoreArg_ctx() PLAT_GPIO_Init_CMockIgnoreArg_ctx(__LINE__)
+void PLAT_GPIO_Init_CMockIgnoreArg_ctx(UNITY_LINE_TYPE cmock_line);
+#define PLAT_IIC_Init_Ignore() TEST_FAIL_MESSAGE("PLAT_IIC_Init requires _IgnoreAndReturn");
+#define PLAT_IIC_Init_IgnoreAndReturn(cmock_retval) PLAT_IIC_Init_CMockIgnoreAndReturn(__LINE__, cmock_retval)
+void PLAT_IIC_Init_CMockIgnoreAndReturn(UNITY_LINE_TYPE cmock_line, bool cmock_to_return);
+#define PLAT_IIC_Init_StopIgnore() PLAT_IIC_Init_CMockStopIgnore()
+void PLAT_IIC_Init_CMockStopIgnore(void);
+#define PLAT_IIC_Init_ExpectAnyArgs() TEST_FAIL_MESSAGE("PLAT_IIC_Init requires _ExpectAnyArgsAndReturn");
+#define PLAT_IIC_Init_ExpectAnyArgsAndReturn(cmock_retval) PLAT_IIC_Init_CMockExpectAnyArgsAndReturn(__LINE__, cmock_retval)
+void PLAT_IIC_Init_CMockExpectAnyArgsAndReturn(UNITY_LINE_TYPE cmock_line, bool cmock_to_return);
+#define PLAT_IIC_Init_Expect(inst, ops, ctx) TEST_FAIL_MESSAGE("PLAT_IIC_Init requires _ExpectAndReturn");
+#define PLAT_IIC_Init_ExpectAndReturn(inst, ops, ctx, cmock_retval) PLAT_IIC_Init_CMockExpectAndReturn(__LINE__, inst, ops, ctx, cmock_retval)
+void PLAT_IIC_Init_CMockExpectAndReturn(UNITY_LINE_TYPE cmock_line, IIC_Instance_s* inst, const IIC_Ops_s* ops, void* ctx, bool cmock_to_return);
+typedef bool (* CMOCK_PLAT_IIC_Init_CALLBACK)(IIC_Instance_s* inst, const IIC_Ops_s* ops, void* ctx, int cmock_num_calls);
+void PLAT_IIC_Init_AddCallback(CMOCK_PLAT_IIC_Init_CALLBACK Callback);
+void PLAT_IIC_Init_Stub(CMOCK_PLAT_IIC_Init_CALLBACK Callback);
+#define PLAT_IIC_Init_StubWithCallback PLAT_IIC_Init_Stub
+int PLAT_IIC_Init_CallCount(void);
+#define PLAT_IIC_Init_ReturnThruPtr_inst(inst) PLAT_IIC_Init_CMockReturnMemThruPtr_inst(__LINE__, inst, sizeof(IIC_Instance_s))
+#define PLAT_IIC_Init_ReturnArrayThruPtr_inst(inst, cmock_len) PLAT_IIC_Init_CMockReturnMemThruPtr_inst(__LINE__, inst, (cmock_len * sizeof(*inst)))
+#define PLAT_IIC_Init_ReturnMemThruPtr_inst(inst, cmock_size) PLAT_IIC_Init_CMockReturnMemThruPtr_inst(__LINE__, inst, (cmock_size))
+void PLAT_IIC_Init_CMockReturnMemThruPtr_inst(UNITY_LINE_TYPE cmock_line, IIC_Instance_s const* inst, size_t cmock_size);
+#define PLAT_IIC_Init_ReturnThruPtr_ctx(ctx) PLAT_IIC_Init_CMockReturnMemThruPtr_ctx(__LINE__, ctx, sizeof(*ctx))
+#define PLAT_IIC_Init_ReturnArrayThruPtr_ctx(ctx, cmock_len) PLAT_IIC_Init_CMockReturnMemThruPtr_ctx(__LINE__, ctx, (cmock_len * sizeof(*ctx)))
+#define PLAT_IIC_Init_ReturnMemThruPtr_ctx(ctx, cmock_size) PLAT_IIC_Init_CMockReturnMemThruPtr_ctx(__LINE__, ctx, (cmock_size))
+void PLAT_IIC_Init_CMockReturnMemThruPtr_ctx(UNITY_LINE_TYPE cmock_line, void const* ctx, size_t cmock_size);
+#define PLAT_IIC_Init_IgnoreArg_inst() PLAT_IIC_Init_CMockIgnoreArg_inst(__LINE__)
+void PLAT_IIC_Init_CMockIgnoreArg_inst(UNITY_LINE_TYPE cmock_line);
+#define PLAT_IIC_Init_IgnoreArg_ops() PLAT_IIC_Init_CMockIgnoreArg_ops(__LINE__)
+void PLAT_IIC_Init_CMockIgnoreArg_ops(UNITY_LINE_TYPE cmock_line);
+#define PLAT_IIC_Init_IgnoreArg_ctx() PLAT_IIC_Init_CMockIgnoreArg_ctx(__LINE__)
+void PLAT_IIC_Init_CMockIgnoreArg_ctx(UNITY_LINE_TYPE cmock_line);
+#define PLAT_CAN_Init_Ignore() TEST_FAIL_MESSAGE("PLAT_CAN_Init requires _IgnoreAndReturn");
+#define PLAT_CAN_Init_IgnoreAndReturn(cmock_retval) PLAT_CAN_Init_CMockIgnoreAndReturn(__LINE__, cmock_retval)
+void PLAT_CAN_Init_CMockIgnoreAndReturn(UNITY_LINE_TYPE cmock_line, bool cmock_to_return);
+#define PLAT_CAN_Init_StopIgnore() PLAT_CAN_Init_CMockStopIgnore()
+void PLAT_CAN_Init_CMockStopIgnore(void);
+#define PLAT_CAN_Init_ExpectAnyArgs() TEST_FAIL_MESSAGE("PLAT_CAN_Init requires _ExpectAnyArgsAndReturn");
+#define PLAT_CAN_Init_ExpectAnyArgsAndReturn(cmock_retval) PLAT_CAN_Init_CMockExpectAnyArgsAndReturn(__LINE__, cmock_retval)
+void PLAT_CAN_Init_CMockExpectAnyArgsAndReturn(UNITY_LINE_TYPE cmock_line, bool cmock_to_return);
+#define PLAT_CAN_Init_Expect(inst, ops, ctx) TEST_FAIL_MESSAGE("PLAT_CAN_Init requires _ExpectAndReturn");
+#define PLAT_CAN_Init_ExpectAndReturn(inst, ops, ctx, cmock_retval) PLAT_CAN_Init_CMockExpectAndReturn(__LINE__, inst, ops, ctx, cmock_retval)
+void PLAT_CAN_Init_CMockExpectAndReturn(UNITY_LINE_TYPE cmock_line, CAN_Instance_s* inst, const CAN_Ops_s* ops, void* ctx, bool cmock_to_return);
+typedef bool (* CMOCK_PLAT_CAN_Init_CALLBACK)(CAN_Instance_s* inst, const CAN_Ops_s* ops, void* ctx, int cmock_num_calls);
+void PLAT_CAN_Init_AddCallback(CMOCK_PLAT_CAN_Init_CALLBACK Callback);
+void PLAT_CAN_Init_Stub(CMOCK_PLAT_CAN_Init_CALLBACK Callback);
+#define PLAT_CAN_Init_StubWithCallback PLAT_CAN_Init_Stub
+int PLAT_CAN_Init_CallCount(void);
+#define PLAT_CAN_Init_ReturnThruPtr_inst(inst) PLAT_CAN_Init_CMockReturnMemThruPtr_inst(__LINE__, inst, sizeof(CAN_Instance_s))
+#define PLAT_CAN_Init_ReturnArrayThruPtr_inst(inst, cmock_len) PLAT_CAN_Init_CMockReturnMemThruPtr_inst(__LINE__, inst, (cmock_len * sizeof(*inst)))
+#define PLAT_CAN_Init_ReturnMemThruPtr_inst(inst, cmock_size) PLAT_CAN_Init_CMockReturnMemThruPtr_inst(__LINE__, inst, (cmock_size))
+void PLAT_CAN_Init_CMockReturnMemThruPtr_inst(UNITY_LINE_TYPE cmock_line, CAN_Instance_s const* inst, size_t cmock_size);
+#define PLAT_CAN_Init_ReturnThruPtr_ctx(ctx) PLAT_CAN_Init_CMockReturnMemThruPtr_ctx(__LINE__, ctx, sizeof(*ctx))
+#define PLAT_CAN_Init_ReturnArrayThruPtr_ctx(ctx, cmock_len) PLAT_CAN_Init_CMockReturnMemThruPtr_ctx(__LINE__, ctx, (cmock_len * sizeof(*ctx)))
+#define PLAT_CAN_Init_ReturnMemThruPtr_ctx(ctx, cmock_size) PLAT_CAN_Init_CMockReturnMemThruPtr_ctx(__LINE__, ctx, (cmock_size))
+void PLAT_CAN_Init_CMockReturnMemThruPtr_ctx(UNITY_LINE_TYPE cmock_line, void const* ctx, size_t cmock_size);
+#define PLAT_CAN_Init_IgnoreArg_inst() PLAT_CAN_Init_CMockIgnoreArg_inst(__LINE__)
+void PLAT_CAN_Init_CMockIgnoreArg_inst(UNITY_LINE_TYPE cmock_line);
+#define PLAT_CAN_Init_IgnoreArg_ops() PLAT_CAN_Init_CMockIgnoreArg_ops(__LINE__)
+void PLAT_CAN_Init_CMockIgnoreArg_ops(UNITY_LINE_TYPE cmock_line);
+#define PLAT_CAN_Init_IgnoreArg_ctx() PLAT_CAN_Init_CMockIgnoreArg_ctx(__LINE__)
+void PLAT_CAN_Init_CMockIgnoreArg_ctx(UNITY_LINE_TYPE cmock_line);
 #define IMPL_STM32_DWT_CreateCtx_Ignore() TEST_FAIL_MESSAGE("IMPL_STM32_DWT_CreateCtx requires _IgnoreAndReturn");
 #define IMPL_STM32_DWT_CreateCtx_IgnoreAndReturn(cmock_retval) IMPL_STM32_DWT_CreateCtx_CMockIgnoreAndReturn(__LINE__, cmock_retval)
 void IMPL_STM32_DWT_CreateCtx_CMockIgnoreAndReturn(UNITY_LINE_TYPE cmock_line, void* cmock_to_return);

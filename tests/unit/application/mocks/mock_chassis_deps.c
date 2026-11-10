@@ -9,7 +9,6 @@ static const char* CMockString_App_Imu_Pitch = "App_Imu_Pitch";
 static const char* CMockString_App_Imu_Roll = "App_Imu_Roll";
 static const char* CMockString_App_Imu_Yaw = "App_Imu_Yaw";
 static const char* CMockString_Board_CANCreate = "Board_CANCreate";
-static const char* CMockString_Board_CANCreateRange = "Board_CANCreateRange";
 static const char* CMockString_Board_Timebase = "Board_Timebase";
 static const char* CMockString_DEV_DJIMotor_Attach = "DEV_DJIMotor_Attach";
 static const char* CMockString_DEV_DJIMotor_BusInit = "DEV_DJIMotor_BusInit";
@@ -31,6 +30,7 @@ static const char* CMockString_arg = "arg";
 static const char* CMockString_bus = "bus";
 static const char* CMockString_can = "can";
 static const char* CMockString_cb = "cb";
+static const char* CMockString_config = "config";
 static const char* CMockString_ctrl = "ctrl";
 static const char* CMockString_data = "data";
 static const char* CMockString_dt_s = "dt_s";
@@ -46,9 +46,6 @@ static const char* CMockString_now_ms = "now_ms";
 static const char* CMockString_period_ms = "period_ms";
 static const char* CMockString_prev_tick = "prev_tick";
 static const char* CMockString_priority = "priority";
-static const char* CMockString_rx_id = "rx_id";
-static const char* CMockString_rx_id_first = "rx_id_first";
-static const char* CMockString_rx_id_last = "rx_id_last";
 static const char* CMockString_stack = "stack";
 static const char* CMockString_stack_bytes = "stack_bytes";
 static const char* CMockString_tag = "tag";
@@ -73,31 +70,10 @@ typedef struct _CMOCK_Board_CANCreate_CALL_INSTANCE
   char ExpectAnyArgsBool;
   CAN_Instance_s* ReturnVal;
   int CallOrder;
-  Board_CANBus_e Expected_bus;
-  uint32_t Expected_tx_id;
-  uint32_t Expected_rx_id;
-  char IgnoreArg_bus;
-  char IgnoreArg_tx_id;
-  char IgnoreArg_rx_id;
+  const Board_CAN_Config_s* Expected_config;
+  char IgnoreArg_config;
 
 } CMOCK_Board_CANCreate_CALL_INSTANCE;
-
-typedef struct _CMOCK_Board_CANCreateRange_CALL_INSTANCE
-{
-  UNITY_LINE_TYPE LineNumber;
-  char ExpectAnyArgsBool;
-  CAN_Instance_s* ReturnVal;
-  int CallOrder;
-  Board_CANBus_e Expected_bus;
-  uint32_t Expected_tx_id;
-  uint32_t Expected_rx_id_first;
-  uint32_t Expected_rx_id_last;
-  char IgnoreArg_bus;
-  char IgnoreArg_tx_id;
-  char IgnoreArg_rx_id_first;
-  char IgnoreArg_rx_id_last;
-
-} CMOCK_Board_CANCreateRange_CALL_INSTANCE;
 
 typedef struct _CMOCK_PLAT_CAN_OnReceive_CALL_INSTANCE
 {
@@ -413,12 +389,6 @@ static struct mock_chassis_depsInstance
   CMOCK_Board_CANCreate_CALLBACK Board_CANCreate_CallbackFunctionPointer;
   int Board_CANCreate_CallbackCalls;
   CMOCK_MEM_INDEX_TYPE Board_CANCreate_CallInstance;
-  char Board_CANCreateRange_IgnoreBool;
-  CAN_Instance_s* Board_CANCreateRange_FinalReturn;
-  char Board_CANCreateRange_CallbackBool;
-  CMOCK_Board_CANCreateRange_CALLBACK Board_CANCreateRange_CallbackFunctionPointer;
-  int Board_CANCreateRange_CallbackCalls;
-  CMOCK_MEM_INDEX_TYPE Board_CANCreateRange_CallInstance;
   char PLAT_CAN_OnReceive_IgnoreBool;
   char PLAT_CAN_OnReceive_CallbackBool;
   CMOCK_PLAT_CAN_OnReceive_CALLBACK PLAT_CAN_OnReceive_CallbackFunctionPointer;
@@ -561,19 +531,6 @@ void mock_chassis_deps_Verify(void)
     UNITY_TEST_FAIL(cmock_line, CMockStringCalledLess);
   }
   if (Mock.Board_CANCreate_CallbackFunctionPointer != NULL)
-  {
-    call_instance = CMOCK_GUTS_NONE;
-    (void)call_instance;
-  }
-  call_instance = Mock.Board_CANCreateRange_CallInstance;
-  if (Mock.Board_CANCreateRange_IgnoreBool)
-    call_instance = CMOCK_GUTS_NONE;
-  if (CMOCK_GUTS_NONE != call_instance)
-  {
-    UNITY_SET_DETAIL(CMockString_Board_CANCreateRange);
-    UNITY_TEST_FAIL(cmock_line, CMockStringCalledLess);
-  }
-  if (Mock.Board_CANCreateRange_CallbackFunctionPointer != NULL)
   {
     call_instance = CMOCK_GUTS_NONE;
     (void)call_instance;
@@ -933,7 +890,7 @@ void Board_Timebase_Stub(CMOCK_Board_Timebase_CALLBACK Callback)
   Mock.Board_Timebase_CallbackFunctionPointer = Callback;
 }
 
-CAN_Instance_s* Board_CANCreate(Board_CANBus_e bus, uint32_t tx_id, uint32_t rx_id)
+CAN_Instance_s* Board_CANCreate(const Board_CAN_Config_s* config)
 {
   UNITY_LINE_TYPE cmock_line = TEST_LINE_NUM;
   CMOCK_Board_CANCreate_CALL_INSTANCE* cmock_call_instance;
@@ -951,7 +908,7 @@ CAN_Instance_s* Board_CANCreate(Board_CANBus_e bus, uint32_t tx_id, uint32_t rx_
   if (!Mock.Board_CANCreate_CallbackBool &&
       Mock.Board_CANCreate_CallbackFunctionPointer != NULL)
   {
-    CAN_Instance_s* cmock_cb_ret = Mock.Board_CANCreate_CallbackFunctionPointer(bus, tx_id, rx_id, Mock.Board_CANCreate_CallbackCalls++);
+    CAN_Instance_s* cmock_cb_ret = Mock.Board_CANCreate_CallbackFunctionPointer(config, Mock.Board_CANCreate_CallbackCalls++);
     UNITY_CLR_DETAILS();
     return cmock_cb_ret;
   }
@@ -963,41 +920,26 @@ CAN_Instance_s* Board_CANCreate(Board_CANBus_e bus, uint32_t tx_id, uint32_t rx_
     UNITY_TEST_FAIL(cmock_line, CMockStringCalledLate);
   if (!cmock_call_instance->ExpectAnyArgsBool)
   {
-  if (!cmock_call_instance->IgnoreArg_bus)
+  if (!cmock_call_instance->IgnoreArg_config)
   {
-    UNITY_SET_DETAILS(CMockString_Board_CANCreate,CMockString_bus);
-    UNITY_TEST_ASSERT_EQUAL_MEMORY(&cmock_call_instance->Expected_bus, &bus, sizeof(Board_CANBus_e), cmock_line, CMockStringMismatch);
-  }
-  if (!cmock_call_instance->IgnoreArg_tx_id)
-  {
-    UNITY_SET_DETAILS(CMockString_Board_CANCreate,CMockString_tx_id);
-    UNITY_TEST_ASSERT_EQUAL_HEX32(cmock_call_instance->Expected_tx_id, tx_id, cmock_line, CMockStringMismatch);
-  }
-  if (!cmock_call_instance->IgnoreArg_rx_id)
-  {
-    UNITY_SET_DETAILS(CMockString_Board_CANCreate,CMockString_rx_id);
-    UNITY_TEST_ASSERT_EQUAL_HEX32(cmock_call_instance->Expected_rx_id, rx_id, cmock_line, CMockStringMismatch);
+    UNITY_SET_DETAILS(CMockString_Board_CANCreate,CMockString_config);
+    UNITY_TEST_ASSERT_EQUAL_MEMORY(cmock_call_instance->Expected_config, config, sizeof(const Board_CAN_Config_s), cmock_line, CMockStringMismatch);
   }
   }
   if (Mock.Board_CANCreate_CallbackFunctionPointer != NULL)
   {
     UNITY_SET_DETAIL(CMockString_Board_CANCreate);
-    cmock_call_instance->ReturnVal = Mock.Board_CANCreate_CallbackFunctionPointer(bus, tx_id, rx_id, Mock.Board_CANCreate_CallbackCalls++);
+    cmock_call_instance->ReturnVal = Mock.Board_CANCreate_CallbackFunctionPointer(config, Mock.Board_CANCreate_CallbackCalls++);
   }
   UNITY_CLR_DETAILS();
   return cmock_call_instance->ReturnVal;
 }
 
-void CMockExpectParameters_Board_CANCreate(CMOCK_Board_CANCreate_CALL_INSTANCE* cmock_call_instance, Board_CANBus_e bus, uint32_t tx_id, uint32_t rx_id);
-void CMockExpectParameters_Board_CANCreate(CMOCK_Board_CANCreate_CALL_INSTANCE* cmock_call_instance, Board_CANBus_e bus, uint32_t tx_id, uint32_t rx_id)
+void CMockExpectParameters_Board_CANCreate(CMOCK_Board_CANCreate_CALL_INSTANCE* cmock_call_instance, const Board_CAN_Config_s* config);
+void CMockExpectParameters_Board_CANCreate(CMOCK_Board_CANCreate_CALL_INSTANCE* cmock_call_instance, const Board_CAN_Config_s* config)
 {
-  memcpy((void*)(&cmock_call_instance->Expected_bus), (const void*)(&bus),
-         sizeof(Board_CANBus_e[sizeof(bus) == sizeof(Board_CANBus_e) ? 1 : -1])); /* add Board_CANBus_e to :treat_as_array if this causes an error */
-  cmock_call_instance->IgnoreArg_bus = 0;
-  cmock_call_instance->Expected_tx_id = tx_id;
-  cmock_call_instance->IgnoreArg_tx_id = 0;
-  cmock_call_instance->Expected_rx_id = rx_id;
-  cmock_call_instance->IgnoreArg_rx_id = 0;
+  cmock_call_instance->Expected_config = config;
+  cmock_call_instance->IgnoreArg_config = 0;
 }
 
 void Board_CANCreate_CMockIgnoreAndReturn(UNITY_LINE_TYPE cmock_line, CAN_Instance_s* cmock_to_return)
@@ -1036,7 +978,7 @@ void Board_CANCreate_CMockExpectAnyArgsAndReturn(UNITY_LINE_TYPE cmock_line, CAN
   cmock_call_instance->ExpectAnyArgsBool = (char)1;
 }
 
-void Board_CANCreate_CMockExpectAndReturn(UNITY_LINE_TYPE cmock_line, Board_CANBus_e bus, uint32_t tx_id, uint32_t rx_id, CAN_Instance_s* cmock_to_return)
+void Board_CANCreate_CMockExpectAndReturn(UNITY_LINE_TYPE cmock_line, const Board_CAN_Config_s* config, CAN_Instance_s* cmock_to_return)
 {
   CMOCK_MEM_INDEX_TYPE cmock_guts_index = CMock_Guts_MemNew(sizeof(CMOCK_Board_CANCreate_CALL_INSTANCE));
   CMOCK_Board_CANCreate_CALL_INSTANCE* cmock_call_instance = (CMOCK_Board_CANCreate_CALL_INSTANCE*)CMock_Guts_GetAddressFor(cmock_guts_index);
@@ -1047,7 +989,7 @@ void Board_CANCreate_CMockExpectAndReturn(UNITY_LINE_TYPE cmock_line, Board_CANB
   cmock_call_instance->LineNumber = cmock_line;
   cmock_call_instance->CallOrder = ++GlobalExpectCount;
   cmock_call_instance->ExpectAnyArgsBool = (char)0;
-  CMockExpectParameters_Board_CANCreate(cmock_call_instance, bus, tx_id, rx_id);
+  CMockExpectParameters_Board_CANCreate(cmock_call_instance, config);
   cmock_call_instance->ReturnVal = cmock_to_return;
 }
 
@@ -1072,199 +1014,11 @@ void Board_CANCreate_Stub(CMOCK_Board_CANCreate_CALLBACK Callback)
   Mock.Board_CANCreate_CallbackFunctionPointer = Callback;
 }
 
-void Board_CANCreate_CMockIgnoreArg_bus(UNITY_LINE_TYPE cmock_line)
+void Board_CANCreate_CMockIgnoreArg_config(UNITY_LINE_TYPE cmock_line)
 {
   CMOCK_Board_CANCreate_CALL_INSTANCE* cmock_call_instance = (CMOCK_Board_CANCreate_CALL_INSTANCE*)CMock_Guts_GetAddressFor(CMock_Guts_MemEndOfChain(Mock.Board_CANCreate_CallInstance));
   UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringIgnPreExp);
-  cmock_call_instance->IgnoreArg_bus = 1;
-}
-
-void Board_CANCreate_CMockIgnoreArg_tx_id(UNITY_LINE_TYPE cmock_line)
-{
-  CMOCK_Board_CANCreate_CALL_INSTANCE* cmock_call_instance = (CMOCK_Board_CANCreate_CALL_INSTANCE*)CMock_Guts_GetAddressFor(CMock_Guts_MemEndOfChain(Mock.Board_CANCreate_CallInstance));
-  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringIgnPreExp);
-  cmock_call_instance->IgnoreArg_tx_id = 1;
-}
-
-void Board_CANCreate_CMockIgnoreArg_rx_id(UNITY_LINE_TYPE cmock_line)
-{
-  CMOCK_Board_CANCreate_CALL_INSTANCE* cmock_call_instance = (CMOCK_Board_CANCreate_CALL_INSTANCE*)CMock_Guts_GetAddressFor(CMock_Guts_MemEndOfChain(Mock.Board_CANCreate_CallInstance));
-  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringIgnPreExp);
-  cmock_call_instance->IgnoreArg_rx_id = 1;
-}
-
-CAN_Instance_s* Board_CANCreateRange(Board_CANBus_e bus, uint32_t tx_id, uint32_t rx_id_first, uint32_t rx_id_last)
-{
-  UNITY_LINE_TYPE cmock_line = TEST_LINE_NUM;
-  CMOCK_Board_CANCreateRange_CALL_INSTANCE* cmock_call_instance;
-  UNITY_SET_DETAIL(CMockString_Board_CANCreateRange);
-  cmock_call_instance = (CMOCK_Board_CANCreateRange_CALL_INSTANCE*)CMock_Guts_GetAddressFor(Mock.Board_CANCreateRange_CallInstance);
-  Mock.Board_CANCreateRange_CallInstance = CMock_Guts_MemNext(Mock.Board_CANCreateRange_CallInstance);
-  if (Mock.Board_CANCreateRange_IgnoreBool)
-  {
-    UNITY_CLR_DETAILS();
-    if (cmock_call_instance == NULL)
-      return Mock.Board_CANCreateRange_FinalReturn;
-    Mock.Board_CANCreateRange_FinalReturn = cmock_call_instance->ReturnVal;
-    return cmock_call_instance->ReturnVal;
-  }
-  if (!Mock.Board_CANCreateRange_CallbackBool &&
-      Mock.Board_CANCreateRange_CallbackFunctionPointer != NULL)
-  {
-    CAN_Instance_s* cmock_cb_ret = Mock.Board_CANCreateRange_CallbackFunctionPointer(bus, tx_id, rx_id_first, rx_id_last, Mock.Board_CANCreateRange_CallbackCalls++);
-    UNITY_CLR_DETAILS();
-    return cmock_cb_ret;
-  }
-  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringCalledMore);
-  cmock_line = cmock_call_instance->LineNumber;
-  if (cmock_call_instance->CallOrder > ++GlobalVerifyOrder)
-    UNITY_TEST_FAIL(cmock_line, CMockStringCalledEarly);
-  if (cmock_call_instance->CallOrder < GlobalVerifyOrder)
-    UNITY_TEST_FAIL(cmock_line, CMockStringCalledLate);
-  if (!cmock_call_instance->ExpectAnyArgsBool)
-  {
-  if (!cmock_call_instance->IgnoreArg_bus)
-  {
-    UNITY_SET_DETAILS(CMockString_Board_CANCreateRange,CMockString_bus);
-    UNITY_TEST_ASSERT_EQUAL_MEMORY(&cmock_call_instance->Expected_bus, &bus, sizeof(Board_CANBus_e), cmock_line, CMockStringMismatch);
-  }
-  if (!cmock_call_instance->IgnoreArg_tx_id)
-  {
-    UNITY_SET_DETAILS(CMockString_Board_CANCreateRange,CMockString_tx_id);
-    UNITY_TEST_ASSERT_EQUAL_HEX32(cmock_call_instance->Expected_tx_id, tx_id, cmock_line, CMockStringMismatch);
-  }
-  if (!cmock_call_instance->IgnoreArg_rx_id_first)
-  {
-    UNITY_SET_DETAILS(CMockString_Board_CANCreateRange,CMockString_rx_id_first);
-    UNITY_TEST_ASSERT_EQUAL_HEX32(cmock_call_instance->Expected_rx_id_first, rx_id_first, cmock_line, CMockStringMismatch);
-  }
-  if (!cmock_call_instance->IgnoreArg_rx_id_last)
-  {
-    UNITY_SET_DETAILS(CMockString_Board_CANCreateRange,CMockString_rx_id_last);
-    UNITY_TEST_ASSERT_EQUAL_HEX32(cmock_call_instance->Expected_rx_id_last, rx_id_last, cmock_line, CMockStringMismatch);
-  }
-  }
-  if (Mock.Board_CANCreateRange_CallbackFunctionPointer != NULL)
-  {
-    UNITY_SET_DETAIL(CMockString_Board_CANCreateRange);
-    cmock_call_instance->ReturnVal = Mock.Board_CANCreateRange_CallbackFunctionPointer(bus, tx_id, rx_id_first, rx_id_last, Mock.Board_CANCreateRange_CallbackCalls++);
-  }
-  UNITY_CLR_DETAILS();
-  return cmock_call_instance->ReturnVal;
-}
-
-void CMockExpectParameters_Board_CANCreateRange(CMOCK_Board_CANCreateRange_CALL_INSTANCE* cmock_call_instance, Board_CANBus_e bus, uint32_t tx_id, uint32_t rx_id_first, uint32_t rx_id_last);
-void CMockExpectParameters_Board_CANCreateRange(CMOCK_Board_CANCreateRange_CALL_INSTANCE* cmock_call_instance, Board_CANBus_e bus, uint32_t tx_id, uint32_t rx_id_first, uint32_t rx_id_last)
-{
-  memcpy((void*)(&cmock_call_instance->Expected_bus), (const void*)(&bus),
-         sizeof(Board_CANBus_e[sizeof(bus) == sizeof(Board_CANBus_e) ? 1 : -1])); /* add Board_CANBus_e to :treat_as_array if this causes an error */
-  cmock_call_instance->IgnoreArg_bus = 0;
-  cmock_call_instance->Expected_tx_id = tx_id;
-  cmock_call_instance->IgnoreArg_tx_id = 0;
-  cmock_call_instance->Expected_rx_id_first = rx_id_first;
-  cmock_call_instance->IgnoreArg_rx_id_first = 0;
-  cmock_call_instance->Expected_rx_id_last = rx_id_last;
-  cmock_call_instance->IgnoreArg_rx_id_last = 0;
-}
-
-void Board_CANCreateRange_CMockIgnoreAndReturn(UNITY_LINE_TYPE cmock_line, CAN_Instance_s* cmock_to_return)
-{
-  CMOCK_MEM_INDEX_TYPE cmock_guts_index = CMock_Guts_MemNew(sizeof(CMOCK_Board_CANCreateRange_CALL_INSTANCE));
-  CMOCK_Board_CANCreateRange_CALL_INSTANCE* cmock_call_instance = (CMOCK_Board_CANCreateRange_CALL_INSTANCE*)CMock_Guts_GetAddressFor(cmock_guts_index);
-  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringOutOfMemory);
-  memset(cmock_call_instance, 0, sizeof(*cmock_call_instance));
-  Mock.Board_CANCreateRange_CallInstance = CMock_Guts_MemChain(Mock.Board_CANCreateRange_CallInstance, cmock_guts_index);
-  Mock.Board_CANCreateRange_IgnoreBool = (char)0;
-  cmock_call_instance->LineNumber = cmock_line;
-  cmock_call_instance->ExpectAnyArgsBool = (char)0;
-  cmock_call_instance->ReturnVal = cmock_to_return;
-  Mock.Board_CANCreateRange_IgnoreBool = (char)1;
-}
-
-void Board_CANCreateRange_CMockStopIgnore(void)
-{
-  if(Mock.Board_CANCreateRange_IgnoreBool)
-    Mock.Board_CANCreateRange_CallInstance = CMock_Guts_MemNext(Mock.Board_CANCreateRange_CallInstance);
-  Mock.Board_CANCreateRange_IgnoreBool = (char)0;
-}
-
-void Board_CANCreateRange_CMockExpectAnyArgsAndReturn(UNITY_LINE_TYPE cmock_line, CAN_Instance_s* cmock_to_return)
-{
-  CMOCK_MEM_INDEX_TYPE cmock_guts_index = CMock_Guts_MemNew(sizeof(CMOCK_Board_CANCreateRange_CALL_INSTANCE));
-  CMOCK_Board_CANCreateRange_CALL_INSTANCE* cmock_call_instance = (CMOCK_Board_CANCreateRange_CALL_INSTANCE*)CMock_Guts_GetAddressFor(cmock_guts_index);
-  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringOutOfMemory);
-  memset(cmock_call_instance, 0, sizeof(*cmock_call_instance));
-  Mock.Board_CANCreateRange_CallInstance = CMock_Guts_MemChain(Mock.Board_CANCreateRange_CallInstance, cmock_guts_index);
-  Mock.Board_CANCreateRange_IgnoreBool = (char)0;
-  cmock_call_instance->LineNumber = cmock_line;
-  cmock_call_instance->CallOrder = ++GlobalExpectCount;
-  cmock_call_instance->ExpectAnyArgsBool = (char)0;
-  cmock_call_instance->ReturnVal = cmock_to_return;
-  cmock_call_instance->ExpectAnyArgsBool = (char)1;
-}
-
-void Board_CANCreateRange_CMockExpectAndReturn(UNITY_LINE_TYPE cmock_line, Board_CANBus_e bus, uint32_t tx_id, uint32_t rx_id_first, uint32_t rx_id_last, CAN_Instance_s* cmock_to_return)
-{
-  CMOCK_MEM_INDEX_TYPE cmock_guts_index = CMock_Guts_MemNew(sizeof(CMOCK_Board_CANCreateRange_CALL_INSTANCE));
-  CMOCK_Board_CANCreateRange_CALL_INSTANCE* cmock_call_instance = (CMOCK_Board_CANCreateRange_CALL_INSTANCE*)CMock_Guts_GetAddressFor(cmock_guts_index);
-  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringOutOfMemory);
-  memset(cmock_call_instance, 0, sizeof(*cmock_call_instance));
-  Mock.Board_CANCreateRange_CallInstance = CMock_Guts_MemChain(Mock.Board_CANCreateRange_CallInstance, cmock_guts_index);
-  Mock.Board_CANCreateRange_IgnoreBool = (char)0;
-  cmock_call_instance->LineNumber = cmock_line;
-  cmock_call_instance->CallOrder = ++GlobalExpectCount;
-  cmock_call_instance->ExpectAnyArgsBool = (char)0;
-  CMockExpectParameters_Board_CANCreateRange(cmock_call_instance, bus, tx_id, rx_id_first, rx_id_last);
-  cmock_call_instance->ReturnVal = cmock_to_return;
-}
-
-void Board_CANCreateRange_AddCallback(CMOCK_Board_CANCreateRange_CALLBACK Callback)
-{
-  Mock.Board_CANCreateRange_IgnoreBool = (char)0;
-  Mock.Board_CANCreateRange_CallbackBool = (char)1;
-  Mock.Board_CANCreateRange_CallbackCalls = 0;
-  Mock.Board_CANCreateRange_CallbackFunctionPointer = Callback;
-}
-
-int Board_CANCreateRange_CallCount(void)
-{
-  return Mock.Board_CANCreateRange_CallbackCalls;
-}
-
-void Board_CANCreateRange_Stub(CMOCK_Board_CANCreateRange_CALLBACK Callback)
-{
-  Mock.Board_CANCreateRange_IgnoreBool = (char)0;
-  Mock.Board_CANCreateRange_CallbackBool = (char)0;
-  Mock.Board_CANCreateRange_CallbackCalls = 0;
-  Mock.Board_CANCreateRange_CallbackFunctionPointer = Callback;
-}
-
-void Board_CANCreateRange_CMockIgnoreArg_bus(UNITY_LINE_TYPE cmock_line)
-{
-  CMOCK_Board_CANCreateRange_CALL_INSTANCE* cmock_call_instance = (CMOCK_Board_CANCreateRange_CALL_INSTANCE*)CMock_Guts_GetAddressFor(CMock_Guts_MemEndOfChain(Mock.Board_CANCreateRange_CallInstance));
-  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringIgnPreExp);
-  cmock_call_instance->IgnoreArg_bus = 1;
-}
-
-void Board_CANCreateRange_CMockIgnoreArg_tx_id(UNITY_LINE_TYPE cmock_line)
-{
-  CMOCK_Board_CANCreateRange_CALL_INSTANCE* cmock_call_instance = (CMOCK_Board_CANCreateRange_CALL_INSTANCE*)CMock_Guts_GetAddressFor(CMock_Guts_MemEndOfChain(Mock.Board_CANCreateRange_CallInstance));
-  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringIgnPreExp);
-  cmock_call_instance->IgnoreArg_tx_id = 1;
-}
-
-void Board_CANCreateRange_CMockIgnoreArg_rx_id_first(UNITY_LINE_TYPE cmock_line)
-{
-  CMOCK_Board_CANCreateRange_CALL_INSTANCE* cmock_call_instance = (CMOCK_Board_CANCreateRange_CALL_INSTANCE*)CMock_Guts_GetAddressFor(CMock_Guts_MemEndOfChain(Mock.Board_CANCreateRange_CallInstance));
-  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringIgnPreExp);
-  cmock_call_instance->IgnoreArg_rx_id_first = 1;
-}
-
-void Board_CANCreateRange_CMockIgnoreArg_rx_id_last(UNITY_LINE_TYPE cmock_line)
-{
-  CMOCK_Board_CANCreateRange_CALL_INSTANCE* cmock_call_instance = (CMOCK_Board_CANCreateRange_CALL_INSTANCE*)CMock_Guts_GetAddressFor(CMock_Guts_MemEndOfChain(Mock.Board_CANCreateRange_CallInstance));
-  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringIgnPreExp);
-  cmock_call_instance->IgnoreArg_rx_id_last = 1;
+  cmock_call_instance->IgnoreArg_config = 1;
 }
 
 void PLAT_CAN_OnReceive(CAN_Instance_s* can, PLAT_CAN_RxCallback cb)

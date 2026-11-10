@@ -13,6 +13,16 @@
 typedef struct
 {
     unsigned instance;
+} ADC_HandleTypeDef;
+
+typedef struct
+{
+    unsigned instance;
+} I2C_HandleTypeDef;
+
+typedef struct
+{
+    unsigned instance;
 } FDCAN_HandleTypeDef;
 
 typedef struct

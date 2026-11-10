@@ -173,91 +173,6 @@ static void expect_device(unsigned device, bool ctx_ok, bool init_ok)
     }
 }
 
-/**
- * @brief Expect the reverse-order teardown that opens every Board_Init call.
- *
- * Board_Init tears down before it builds, on every call including the first,
- * so every test that calls it must expect these before its bring-up
- * expectations — under enforce_strict_ordering, a mocked call that runs
- * before its expectation was set up fails the test rather than the call
- * simply going unverified.
- *
- * @param held  How many devices the previous call actually built, i.e. how many
- *              contexts the ledger holds. Only those are released, newest first.
- *              An earlier version of the composition root called every backend's
- *              DestroyCtx unconditionally and relied on each accepting NULL, so
- *              this always expected DEVICE_COUNT calls; the ledger releases
- *              exactly what exists, which means a first Board_Init releases
- *              nothing at all. Passing the real count is what makes these tests
- *              detect a leak rather than tolerate one.
- */
-static void expect_teardown(unsigned held)
-{
-    for (unsigned i = held; i > 0u; i--)
-    {
-        switch (i - 1u)
-        {
-        case DEVICE_TIMEBASE:
-            IMPL_STM32_DWT_DestroyCtx_ExpectAnyArgs();
-            break;
-        case DEVICE_IMU_ACCEL:
-        case DEVICE_IMU_GYRO:
-        case DEVICE_STATUS_LED:
-            IMPL_STM32_SPI_DestroyCtx_ExpectAnyArgs();
-            break;
-        case DEVICE_DEBUG_UART:
-            IMPL_STM32_UART_DestroyCtx_ExpectAnyArgs();
-            break;
-        case DEVICE_BUZZER_PWM:
-            IMPL_STM32_PWM_DestroyCtx_ExpectAnyArgs();
-            break;
-        case DEVICE_IMU_HEATER:
-            IMPL_STM32_PWM_DestroyCtx_ExpectAnyArgs();
-            break;
-        case DEVICE_PARAM_FLASH:
-            IMPL_STM32_FLASH_DestroyCtx_ExpectAnyArgs();
-            break;
-        default:
-            TEST_FAIL_MESSAGE("unknown board device index");
-            break;
-        }
-    }
-}
-
-static void expect_success(unsigned held)
-{
-    expect_teardown(held);
-    for (unsigned i = 0u; i < DEVICE_COUNT; i++)
-    {
-        expect_device(i, true, true);
-    }
-}
-
-static void expect_failure(unsigned failed_device, bool ctx_failure, unsigned held)
-{
-    expect_teardown(held);
-    for (unsigned i = 0u; i <= failed_device; i++)
-    {
-        const bool at_failure = i == failed_device;
-        expect_device(i, !at_failure || !ctx_failure, !at_failure);
-    }
-}
-
-static void assert_accessors_around_failure(unsigned failed_device)
-{
-    for (unsigned i = 0u; i < DEVICE_COUNT; i++)
-    {
-        if (i < failed_device)
-        {
-            TEST_ASSERT_NOT_NULL(accessor(i));
-        }
-        else
-        {
-            TEST_ASSERT_NULL(accessor(i));
-        }
-    }
-}
-
 static void test_accessors_are_null_before_first_init(void)
 {
     for (unsigned i = 0u; i < DEVICE_COUNT; i++)
@@ -269,83 +184,102 @@ static void test_accessors_are_null_before_first_init(void)
 
 static void test_eight_devices_initialize_in_strict_table_order(void)
 {
-    /* First Board_Init in this process, so the ledger is empty and teardown releases
-     * nothing. */
-    expect_success(0u);
-    TEST_ASSERT_TRUE(Board_Init());
-    TEST_ASSERT_NULL(Board_FailedDevice());
-
     for (unsigned i = 0u; i < DEVICE_COUNT; i++)
     {
-        TEST_ASSERT_NOT_NULL(accessor(i));
+        expect_device(i, true, true);
     }
-}
-
-static void test_each_null_context_is_first_failure_and_short_circuits(void)
-{
-    unsigned held = 0u; /* nothing built before the first pass */
-
-    for (unsigned failed = 0u; failed < DEVICE_COUNT; failed++)
-    {
-        expect_failure(failed, true, held);
-        TEST_ASSERT_FALSE(Board_Init());
-        TEST_ASSERT_EQUAL_STRING(device_names[failed], Board_FailedDevice());
-        assert_accessors_around_failure(failed);
-        reset_mocks();
-
-        /* A create that returned NULL stored no context, so this pass leaves only the
-         * devices before the failure in the ledger. */
-        held = failed;
-    }
-}
-
-static void test_each_platform_init_failure_is_first_and_short_circuits(void)
-{
-    unsigned held = 0u;
-
-    for (unsigned failed = 0u; failed < DEVICE_COUNT; failed++)
-    {
-        expect_failure(failed, false, held);
-        TEST_ASSERT_FALSE(Board_Init());
-        TEST_ASSERT_EQUAL_STRING(device_names[failed], Board_FailedDevice());
-        assert_accessors_around_failure(failed);
-        reset_mocks();
-
-        /* Unlike the NULL-create case the refused context WAS stored, so one more
-         * entry is held than in the loop above. Testing both is the point: the two
-         * failure modes leave different amounts to release. */
-        held = failed + 1u;
-    }
-}
-
-static void test_reinit_clears_failure_and_rebuilds_all_accessor_state(void)
-{
-    expect_success(0u);
     TEST_ASSERT_TRUE(Board_Init());
+    TEST_ASSERT_NULL(Board_FailedDevice());
+    void* initial[DEVICE_COUNT];
+    for (unsigned i = 0u; i < DEVICE_COUNT; i++)
+    {
+        initial[i] = accessor(i);
+        TEST_ASSERT_NOT_NULL(initial[i]);
+    }
     reset_mocks();
+    /* No backend calls are expected after the first successful initialization. */
+    TEST_ASSERT_TRUE(Board_Init());
+    TEST_ASSERT_TRUE(Board_Init());
+    for (unsigned i = 0u; i < DEVICE_COUNT; i++)
+    {
+        TEST_ASSERT_EQUAL_PTR(initial[i], accessor(i));
+    }
+}
 
-    /* All eight are up, so the next call releases all eight. */
-    expect_failure(DEVICE_STATUS_LED, true, DEVICE_COUNT);
+static void assert_failure(unsigned failed, bool ctx_failure)
+{
+    for (unsigned i = 0u; i <= failed; i++)
+    {
+        expect_device(i, i != failed || !ctx_failure, i != failed);
+    }
     TEST_ASSERT_FALSE(Board_Init());
-    TEST_ASSERT_EQUAL_STRING("status_led", Board_FailedDevice());
-    assert_accessors_around_failure(DEVICE_STATUS_LED);
+    TEST_ASSERT_EQUAL_STRING(device_names[failed], Board_FailedDevice());
     reset_mocks();
-
-    /* The failed pass built timebase, imu_accel and imu_gyro before status_led's
-     * create returned NULL, so three contexts are held. */
-    expect_success(DEVICE_STATUS_LED);
-    TEST_ASSERT_TRUE(Board_Init());
-    TEST_ASSERT_NULL(Board_FailedDevice());
+    /* Failed initialization is latched until reset, including allocated contexts. */
+    TEST_ASSERT_FALSE(Board_Init());
+    TEST_ASSERT_FALSE(Board_Init());
+    TEST_ASSERT_EQUAL_STRING(device_names[failed], Board_FailedDevice());
     for (unsigned i = 0u; i < DEVICE_COUNT; i++)
     {
-        TEST_ASSERT_NOT_NULL(accessor(i));
+        if (i < failed)
+        {
+            TEST_ASSERT_NOT_NULL(accessor(i));
+        }
+        else
+        {
+            TEST_ASSERT_NULL(accessor(i));
+        }
     }
 }
 
-static void test_can_rejects_negative_and_count_without_backend_calls(void)
+static void test_context_failure_0(void) { assert_failure(0u, true); }
+static void test_platform_failure_0(void) { assert_failure(0u, false); }
+static void test_context_failure_1(void) { assert_failure(1u, true); }
+static void test_platform_failure_1(void) { assert_failure(1u, false); }
+static void test_context_failure_2(void) { assert_failure(2u, true); }
+static void test_platform_failure_2(void) { assert_failure(2u, false); }
+static void test_context_failure_3(void) { assert_failure(3u, true); }
+static void test_platform_failure_3(void) { assert_failure(3u, false); }
+static void test_context_failure_4(void) { assert_failure(4u, true); }
+static void test_platform_failure_4(void) { assert_failure(4u, false); }
+static void test_context_failure_5(void) { assert_failure(5u, true); }
+static void test_platform_failure_5(void) { assert_failure(5u, false); }
+static void test_context_failure_6(void) { assert_failure(6u, true); }
+static void test_platform_failure_6(void) { assert_failure(6u, false); }
+static void test_context_failure_7(void) { assert_failure(7u, true); }
+static void test_platform_failure_7(void) { assert_failure(7u, false); }
+
+static void test_can_rejects_invalid_config_without_backend_calls(void)
 {
-    TEST_ASSERT_NULL(Board_CANCreate((Board_CANBus_e) -1, 0x101u, 0x201u));
-    TEST_ASSERT_NULL(Board_CANCreate(BOARD_CAN_COUNT, 0x102u, 0x202u));
+    TEST_ASSERT_NULL(Board_CANCreate(NULL));
+    const Board_CAN_Config_s invalid[] = {
+        {.bus = (Board_CANBus_e) -1, .tx_id = 0x200u, .rx_id_first = 0x201u, .rx_id_last = 0x201u},
+        {.bus = BOARD_CAN_COUNT, .tx_id = 0x200u, .rx_id_first = 0x201u, .rx_id_last = 0x201u},
+        {.bus = BOARD_CAN1, .tx_id = 0x200u, .rx_id_first = 0x204u, .rx_id_last = 0x201u},
+        {.bus = BOARD_CAN1, .tx_id = 0x800u, .rx_id_first = 0x201u, .rx_id_last = 0x201u},
+        {.bus = BOARD_CAN1, .tx_id = 0x200u, .rx_id_first = 0x800u, .rx_id_last = 0x800u},
+        {.bus = BOARD_CAN1, .tx_id = 0x200u, .rx_id_first = 0x201u, .rx_id_last = 0x800u},
+    };
+    for (unsigned i = 0u; i < sizeof invalid / sizeof invalid[0]; i++)
+    {
+        TEST_ASSERT_NULL(Board_CANCreate(&invalid[i]));
+    }
+}
+
+static void test_can_range_forwarding_boundaries_and_failure(void)
+{
+    const Board_CAN_Config_s range = {
+        .bus         = BOARD_CAN2,
+        .tx_id       = 0x7FFu,
+        .rx_id_first = 0u,
+        .rx_id_last  = 0x7FFu,
+    };
+    IMPL_STM32_CAN_CreateCtxRange_ExpectAndReturn(&hfdcan2, 0x7FFu, 0u, 0x7FFu, &contexts[0]);
+    IMPL_STM32_CAN_GetOps_ExpectAndReturn(&can_ops);
+    PLAT_CAN_Create_ExpectAndReturn(&can_ops, &contexts[0], &can_instances[0]);
+    TEST_ASSERT_EQUAL_PTR(&can_instances[0], Board_CANCreate(&range));
+    IMPL_STM32_CAN_CreateCtxRange_ExpectAndReturn(&hfdcan2, 0x7FFu, 0u, 0x7FFu, NULL);
+    TEST_ASSERT_NULL(Board_CANCreate(&range));
 }
 
 static void test_can1_and_can2_forward_handle_and_ids(void)
@@ -353,18 +287,20 @@ static void test_can1_and_can2_forward_handle_and_ids(void)
     IMPL_STM32_CAN_CreateCtx_ExpectAndReturn(&hfdcan1, 0x111u, 0x211u, &contexts[0]);
     IMPL_STM32_CAN_GetOps_ExpectAndReturn(&can_ops);
     PLAT_CAN_Create_ExpectAndReturn(&can_ops, &contexts[0], &can_instances[0]);
-    TEST_ASSERT_EQUAL_PTR(&can_instances[0], Board_CANCreate(BOARD_CAN1, 0x111u, 0x211u));
+    TEST_ASSERT_EQUAL_PTR(&can_instances[0], Board_CANCreate(&(Board_CAN_Config_s) {
+                                                 BOARD_CAN1, 0x111u, 0x211u, 0x211u}));
 
     IMPL_STM32_CAN_CreateCtx_ExpectAndReturn(&hfdcan2, 0x122u, 0x222u, &contexts[1]);
     IMPL_STM32_CAN_GetOps_ExpectAndReturn(&can_ops);
     PLAT_CAN_Create_ExpectAndReturn(&can_ops, &contexts[1], &can_instances[1]);
-    TEST_ASSERT_EQUAL_PTR(&can_instances[1], Board_CANCreate(BOARD_CAN2, 0x122u, 0x222u));
+    TEST_ASSERT_EQUAL_PTR(&can_instances[1], Board_CANCreate(&(Board_CAN_Config_s) {
+                                                 BOARD_CAN2, 0x122u, 0x222u, 0x222u}));
 }
 
 static void test_can_null_context_short_circuits_before_ops_and_create(void)
 {
     IMPL_STM32_CAN_CreateCtx_ExpectAndReturn(&hfdcan1, 0x123u, 0x321u, NULL);
-    TEST_ASSERT_NULL(Board_CANCreate(BOARD_CAN1, 0x123u, 0x321u));
+    TEST_ASSERT_NULL(Board_CANCreate(&(Board_CAN_Config_s) {BOARD_CAN1, 0x123u, 0x321u, 0x321u}));
 }
 
 static void test_can_create_failure_is_returned(void)
@@ -372,119 +308,76 @@ static void test_can_create_failure_is_returned(void)
     IMPL_STM32_CAN_CreateCtx_ExpectAndReturn(&hfdcan2, 0x124u, 0x421u, &contexts[0]);
     IMPL_STM32_CAN_GetOps_ExpectAndReturn(&can_ops);
     PLAT_CAN_Create_ExpectAndReturn(&can_ops, &contexts[0], NULL);
-    TEST_ASSERT_NULL(Board_CANCreate(BOARD_CAN2, 0x124u, 0x421u));
+    TEST_ASSERT_NULL(Board_CANCreate(&(Board_CAN_Config_s) {BOARD_CAN2, 0x124u, 0x421u, 0x421u}));
 }
 
-static void test_reinit_destroys_each_previous_context_exactly_once(void)
+#ifdef BOARD_TEST_EXTENSION
+static void test_extra_declaration_creates_accessor_and_initializes(void)
 {
-    expect_success(0u);
-    TEST_ASSERT_TRUE(Board_Init());
-    reset_mocks();
-
-    /* Every context CreateCtx handed back on the first call must come back as
-     * the exact pointer DestroyCtx is called with on the second — not just
-     * "some non-NULL pointer" — so this uses the exact-argument expectation
-     * rather than expect_teardown's _ExpectAnyArgs, and checks reverse table
-     * order at the same time via enforce_strict_ordering. */
-    IMPL_STM32_FLASH_DestroyCtx_Expect(&contexts[DEVICE_PARAM_FLASH]);
-    IMPL_STM32_PWM_DestroyCtx_Expect(&contexts[DEVICE_IMU_HEATER]);
-    IMPL_STM32_PWM_DestroyCtx_Expect(&contexts[DEVICE_BUZZER_PWM]);
-    IMPL_STM32_UART_DestroyCtx_Expect(&contexts[DEVICE_DEBUG_UART]);
-    IMPL_STM32_SPI_DestroyCtx_Expect(&contexts[DEVICE_STATUS_LED]);
-    IMPL_STM32_SPI_DestroyCtx_Expect(&contexts[DEVICE_IMU_GYRO]);
-    IMPL_STM32_SPI_DestroyCtx_Expect(&contexts[DEVICE_IMU_ACCEL]);
-    IMPL_STM32_DWT_DestroyCtx_Expect(&contexts[DEVICE_TIMEBASE]);
+    TEST_ASSERT_NULL(Board_ExtraPWM());
     for (unsigned i = 0u; i < DEVICE_COUNT; i++)
     {
         expect_device(i, true, true);
     }
+    unsigned extra_context;
+    IMPL_STM32_PWM_CreateCtx_ExpectAndReturn(&htim12, TIM_CHANNEL_4, &extra_context);
+    IMPL_STM32_PWM_GetOps_ExpectAndReturn(&pwm_ops);
+    PLAT_PWM_Init_ExpectAndReturn(NULL, &pwm_ops, &extra_context, true);
+    PLAT_PWM_Init_IgnoreArg_inst();
     TEST_ASSERT_TRUE(Board_Init());
+    PWM_Instance_s* extra = Board_ExtraPWM();
+    TEST_ASSERT_NOT_NULL(extra);
+    TEST_ASSERT_NULL(Board_FailedDevice());
+    reset_mocks();
+    TEST_ASSERT_TRUE(Board_Init());
+    TEST_ASSERT_EQUAL_PTR(extra, Board_ExtraPWM());
 }
 
-static void test_midway_failure_leaves_contexts_that_the_next_call_still_releases(void)
+static void test_extra_declaration_reports_failure(void)
 {
-    /* status_led (index 3) fails its PLAT_*_Init, so its context exists (ctx_ok) but
-     * its _up flag never gets set — exactly the case teardown must cover: the ledger
-     * records a context the moment CreateCtx returns it, before PLAT_*_Init is even
-     * attempted, so a device that failed to initialise is still released. Devices
-     * after status_led never ran, so they are not in the ledger at all and no
-     * DestroyCtx fires for them — which is the difference from the composition root
-     * this suite used to cover, where all eight fired unconditionally. */
-    expect_failure(DEVICE_STATUS_LED, false, 0u);
+    for (unsigned i = 0u; i < DEVICE_COUNT; i++)
+    {
+        expect_device(i, true, true);
+    }
+    IMPL_STM32_PWM_CreateCtx_ExpectAndReturn(&htim12, TIM_CHANNEL_4, NULL);
     TEST_ASSERT_FALSE(Board_Init());
-    TEST_ASSERT_EQUAL_STRING("status_led", Board_FailedDevice());
+    TEST_ASSERT_EQUAL_STRING("extra_pwm", Board_FailedDevice());
+    TEST_ASSERT_NULL(Board_ExtraPWM());
+    TEST_ASSERT_NOT_NULL(Board_ParamFlash());
     reset_mocks();
-
-    IMPL_STM32_SPI_DestroyCtx_Expect(&contexts[DEVICE_STATUS_LED]);
-    IMPL_STM32_SPI_DestroyCtx_Expect(&contexts[DEVICE_IMU_GYRO]);
-    IMPL_STM32_SPI_DestroyCtx_Expect(&contexts[DEVICE_IMU_ACCEL]);
-    IMPL_STM32_DWT_DestroyCtx_Expect(&contexts[DEVICE_TIMEBASE]);
-    for (unsigned i = 0u; i < DEVICE_COUNT; i++)
-    {
-        expect_device(i, true, true);
-    }
-    TEST_ASSERT_TRUE(Board_Init());
-    TEST_ASSERT_NULL(Board_FailedDevice());
-    for (unsigned i = 0u; i < DEVICE_COUNT; i++)
-    {
-        TEST_ASSERT_NOT_NULL(accessor(i));
-    }
+    TEST_ASSERT_FALSE(Board_Init());
 }
-
-static void test_third_consecutive_init_frees_nothing_twice(void)
-{
-    /* Two prior calls, each rebuilding cleanly, to reach a third with real
-     * state behind it rather than starting from the all-NULL first-call case
-     * every other test exercises. */
-    expect_success(0u);
-    TEST_ASSERT_TRUE(Board_Init());
-    reset_mocks();
-
-    expect_success(DEVICE_COUNT);
-    TEST_ASSERT_TRUE(Board_Init());
-    reset_mocks();
-
-    /* The third call's teardown must destroy exactly what the second call's
-     * bring-up created — the same exact-pointer check as
-     * test_reinit_destroys_each_previous_context_exactly_once — and nothing
-     * more: enforce_strict_ordering fails the test on any extra or
-     * out-of-sequence mock call, which is what would happen if a stale
-     * pointer from the first call had survived un-NULLed and been freed a
-     * second time. */
-    IMPL_STM32_FLASH_DestroyCtx_Expect(&contexts[DEVICE_PARAM_FLASH]);
-    IMPL_STM32_PWM_DestroyCtx_Expect(&contexts[DEVICE_IMU_HEATER]);
-    IMPL_STM32_PWM_DestroyCtx_Expect(&contexts[DEVICE_BUZZER_PWM]);
-    IMPL_STM32_UART_DestroyCtx_Expect(&contexts[DEVICE_DEBUG_UART]);
-    IMPL_STM32_SPI_DestroyCtx_Expect(&contexts[DEVICE_STATUS_LED]);
-    IMPL_STM32_SPI_DestroyCtx_Expect(&contexts[DEVICE_IMU_GYRO]);
-    IMPL_STM32_SPI_DestroyCtx_Expect(&contexts[DEVICE_IMU_ACCEL]);
-    IMPL_STM32_DWT_DestroyCtx_Expect(&contexts[DEVICE_TIMEBASE]);
-    for (unsigned i = 0u; i < DEVICE_COUNT; i++)
-    {
-        expect_device(i, true, true);
-    }
-    TEST_ASSERT_TRUE(Board_Init());
-    TEST_ASSERT_NULL(Board_FailedDevice());
-    for (unsigned i = 0u; i < DEVICE_COUNT; i++)
-    {
-        TEST_ASSERT_NOT_NULL(accessor(i));
-    }
-}
+#endif
 
 int main(int argc, char** argv)
 {
     APP_CASES_BEGIN();
+#ifdef BOARD_TEST_EXTENSION
+    APP_CASE(extra_declaration_creates_accessor_and_initializes);
+    APP_CASE(extra_declaration_reports_failure);
+#endif
     APP_CASE(accessors_are_null_before_first_init);
     APP_CASE(eight_devices_initialize_in_strict_table_order);
-    APP_CASE(each_null_context_is_first_failure_and_short_circuits);
-    APP_CASE(each_platform_init_failure_is_first_and_short_circuits);
-    APP_CASE(reinit_clears_failure_and_rebuilds_all_accessor_state);
-    APP_CASE(can_rejects_negative_and_count_without_backend_calls);
+    APP_CASE(context_failure_0);
+    APP_CASE(platform_failure_0);
+    APP_CASE(context_failure_1);
+    APP_CASE(platform_failure_1);
+    APP_CASE(context_failure_2);
+    APP_CASE(platform_failure_2);
+    APP_CASE(context_failure_3);
+    APP_CASE(platform_failure_3);
+    APP_CASE(context_failure_4);
+    APP_CASE(platform_failure_4);
+    APP_CASE(context_failure_5);
+    APP_CASE(platform_failure_5);
+    APP_CASE(context_failure_6);
+    APP_CASE(platform_failure_6);
+    APP_CASE(context_failure_7);
+    APP_CASE(platform_failure_7);
+    APP_CASE(can_rejects_invalid_config_without_backend_calls);
+    APP_CASE(can_range_forwarding_boundaries_and_failure);
     APP_CASE(can1_and_can2_forward_handle_and_ids);
     APP_CASE(can_null_context_short_circuits_before_ops_and_create);
     APP_CASE(can_create_failure_is_returned);
-    APP_CASE(reinit_destroys_each_previous_context_exactly_once);
-    APP_CASE(midway_failure_leaves_contexts_that_the_next_call_still_releases);
-    APP_CASE(third_consecutive_init_frees_nothing_twice);
     APP_CASES_END();
 }

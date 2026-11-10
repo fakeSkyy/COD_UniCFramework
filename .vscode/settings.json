@@ -27,11 +27,14 @@
 	],
 	"commentTranslate.hover.enabled": true,
 	"files.associations": {
-		// 曾经还有一条 "*.def": "c",为 board_devices.def(X 宏设备表)而加。那个文件
-		// 已删除,整棵树不再有任何 .def 文件。
+		"board_peripherals*.def": "c",
 		"*.h": "c"
 	},
-	"commentTranslate.source": "Bing",
+	"[c]": {
+		"editor.snippetSuggestions": "top",
+		"editor.tabCompletion": "onlySnippets"
+	},
+	"commentTranslate.source": "Google",
 	// clangd 的依据是 compile_commands.json,CMake 每次 configure 自动写出
 	// (CMAKE_EXPORT_COMPILE_COMMANDS),无需手动运行。本工程没有
 	// c_cpp_properties.json:clangd 从不读它,而多留一份手写的 include 清单只会与

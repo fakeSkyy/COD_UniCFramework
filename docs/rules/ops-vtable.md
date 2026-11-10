@@ -362,7 +362,30 @@ TEST_ASSERT_EQUAL_UINT16(3u, PLAT_UART_Receive(&uart, data, 8u, 21u));
 
 组合根也是这么测的:`test_board_stm32h7.c` 声明六张空 ops 表(八个设备只用到六个类)和
 一个 `unsigned contexts[DEVICE_COUNT]` 当假 context,验证 bring-up 顺序、失败时停在第一个
-出错的设备、以及反序 teardown。
+出错的设备、以及重复调用不再创建或注册实例。固定外设集中声明在
+`01_application/board/board_peripherals.def` 中，
+`Board_Init()` 只在单线程启动阶段执行首次初始化，并缓存成功或失败结果；失败后需复位。
+平台实例静态存储，后端 context 仍在启动时分配并保留至复位，不做反序 teardown。
+
+板级私有 `init_spi`、`init_pwm` 等函数接收有类型的实例和配置，负责
+`CreateCtx -> GetOps -> PLAT_*_Init` 的绑定。清单通过三次宏展开分别生成公开声明、
+私有配置/存储/访问器，以及 `Board_Init()` 中按清单顺序执行的调用和失败检查。
+新增已有类型的实例只需追加一条记录，无需修改头文件或初始化函数；
+`test_board_extension` 验证这个扩展流程。新增外设类型仍需补对应的类型配置和绑定函数。
+当前已覆盖 ADC、GPIO、IIC、CAN、DWT、SPI、UART、PWM、Flash 九类 BSP；
+`test_board_all_peripherals` 验证新增类型和两种 CAN 接收配置的绑定及失败路径。
+SPI 总线仲裁仍由后端按硬件句柄共享；
+平台初始化负责安装回调转接，不能仅用静态赋值替代。集成测试验证 context 对应关系和
+回调路由，并确认重复初始化保留应用回调。
+
+应用创建的 CAN 节点提供 `Board_CAN_Config_s`，调用 `Board_CANCreate(&config)`。
+固定 CAN 节点也可使用清单中的 `init_can`，两条路径共享配置验证和 context 创建；
+同一接收 ID 不得重复声明，现有底盘仍由应用创建节点。
+`rx_id_first == rx_id_last` 表示单 ID，递增端点表示闭区间；空配置、非法总线、
+超过 11 位的 ID 和倒序范围在创建后端 context 前拒绝。配置只在调用期间使用，
+可放在栈上。硬件句柄映射仍由板级管理，电机 ID 和反馈范围仍属于应用。
+旧的三参数 `Board_CANCreate` 和 `Board_CANCreateRange` 调用需迁移到此配置接口；
+创建后仍须先注册回调，再调用 `PLAT_CAN_Start`。
 
 ## 十一、加一个后端要做什么
 

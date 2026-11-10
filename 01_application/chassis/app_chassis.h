@@ -21,7 +21,7 @@
  * claiming the whole 0x201..0x204 feedback range, so every wheel's reply arrives
  * through a single callback. That costs two of FDCAN1's eight filter elements and
  * leaves six, because a range is one element regardless of how many identifiers it
- * spans — see Board_CANCreateRange.
+ * spans — see Board_CANCreate and Board_CAN_Config_s.
  *
  * A failure here means a node could not be created or could not join the bus; the task
  * is then not created at all, which leaves the motors unpowered rather than commanded

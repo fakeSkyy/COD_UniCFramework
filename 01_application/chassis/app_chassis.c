@@ -136,7 +136,13 @@ static bool chassis_init(void)
 
     /* The transmit node first, because DEV_DJIMotor_BusInit needs it before any motor
      * can be attached. */
-    CAN_Instance_s* tx = Board_CANCreate(BOARD_CAN1, CHASSIS_TX_ID, CHASSIS_TX_NODE_RX_ID);
+    static const Board_CAN_Config_s tx_config = {
+        .bus         = BOARD_CAN1,
+        .tx_id       = CHASSIS_TX_ID,
+        .rx_id_first = CHASSIS_TX_NODE_RX_ID,
+        .rx_id_last  = CHASSIS_TX_NODE_RX_ID,
+    };
+    CAN_Instance_s* tx = Board_CANCreate(&tx_config);
 
     if (tx == NULL)
     {
@@ -181,7 +187,13 @@ static bool chassis_init(void)
         return false;
     }
 
-    rx_node = Board_CANCreateRange(BOARD_CAN1, CHASSIS_TX_ID, fb_first, fb_last);
+    const Board_CAN_Config_s rx_config = {
+        .bus         = BOARD_CAN1,
+        .tx_id       = CHASSIS_TX_ID,
+        .rx_id_first = fb_first,
+        .rx_id_last  = fb_last,
+    };
+    rx_node = Board_CANCreate(&rx_config);
 
     if (rx_node == NULL)
     {

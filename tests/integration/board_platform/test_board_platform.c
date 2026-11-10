@@ -16,8 +16,17 @@
 
 #include "support/alloc/host_alloc_tracker.h"
 
-static int      contexts[9];
-static unsigned spi_attaches, uart_attaches, can_attaches;
+static int              contexts[9];
+static unsigned         spi_attaches, uart_attaches, can_attaches;
+static IMPL_SPI_TxCb    spi_tx_callbacks[3];
+static void*            spi_callback_args[3];
+static IMPL_UART_TxCb   uart_tx_callback;
+static void*            uart_callback_arg;
+static SPI_Instance_s*  completed_spi;
+static UART_Instance_s* completed_uart;
+
+static void     on_spi_tx(SPI_Instance_s* spi) { completed_spi = spi; }
+static void     on_uart_tx(UART_Instance_s* uart) { completed_uart = uart; }
 static uint32_t dwt_cycle(void* c)
 {
     (void) c;
@@ -93,11 +102,14 @@ static bool spi_txrxa(void* c, const uint8_t* t, uint8_t* r, uint16_t l)
 }
 static void spi_attach(void* c, IMPL_SPI_TxCb t, IMPL_SPI_RxCb r, IMPL_SPI_ErrCb e, void* a)
 {
-    (void) c;
-    (void) t;
-    (void) r;
-    (void) e;
-    (void) a;
+    TEST_ASSERT_LESS_THAN_UINT(3u, spi_attaches);
+    TEST_ASSERT_EQUAL_PTR(&contexts[spi_attaches + 1u], c);
+    TEST_ASSERT_NOT_NULL(t);
+    TEST_ASSERT_NOT_NULL(r);
+    TEST_ASSERT_NOT_NULL(e);
+    TEST_ASSERT_NOT_NULL(a);
+    spi_tx_callbacks[spi_attaches]  = t;
+    spi_callback_args[spi_attaches] = a;
     spi_attaches++;
 }
 static bool spi_sel(void* c)
@@ -137,11 +149,13 @@ static bool uart_txa(void* c, const uint8_t* d, uint16_t l)
 }
 static void uart_attach(void* c, IMPL_UART_RxCb r, IMPL_UART_TxCb t, IMPL_UART_ErrCb e, void* a)
 {
-    (void) c;
-    (void) r;
-    (void) t;
-    (void) e;
-    (void) a;
+    TEST_ASSERT_EQUAL_PTR(&contexts[4], c);
+    TEST_ASSERT_NOT_NULL(r);
+    TEST_ASSERT_NOT_NULL(t);
+    TEST_ASSERT_NOT_NULL(e);
+    TEST_ASSERT_NOT_NULL(a);
+    uart_tx_callback  = t;
+    uart_callback_arg = a;
     uart_attaches++;
 }
 static bool uart_start(void* c, uint8_t* b, uint16_t s)
@@ -292,19 +306,7 @@ void tearDown(void)
     mock_board_backend_contract_Verify();
     mock_board_backend_contract_Destroy();
 }
-/**
- * @brief Expect the reverse-order teardown that opens every Board_Init call.
- *
- * Board_Init tears down before it builds, on every call including the first,
- * so both tests below must expect these before their bring-up expectations —
- * enforce_strict_ordering fails the test otherwise.
- *
- * Nothing is expected for the first Board_Init: the composition root records each
- * context in a teardown ledger as it is created, so a first call has nothing to
- * release and calls no DestroyCtx at all. An earlier version called every backend's
- * DestroyCtx unconditionally against a never-populated context, which is why this
- * used to expect eight calls with NULL.
- */
+/* Expected backend parameters; real platform code binds the resulting contexts. */
 static void expect_all(void)
 {
     IMPL_STM32_DWT_CreateCtx_ExpectAndReturn(SystemCoreClock, &contexts[0]);
@@ -343,38 +345,65 @@ static void test_real_platform_init_order_accessors_and_can_factory(void)
     TEST_ASSERT_EQUAL_UINT(1u, uart_attaches);
     IMPL_STM32_CAN_CreateCtx_ExpectAndReturn(&hfdcan2, 0x200u, 0x205u, &contexts[8]);
     IMPL_STM32_CAN_GetOps_ExpectAndReturn(&can_ops);
-    CAN_Instance_s* can = Board_CANCreate(BOARD_CAN2, 0x200u, 0x205u);
+    const Board_CAN_Config_s config = {
+        .bus         = BOARD_CAN2,
+        .tx_id       = 0x200u,
+        .rx_id_first = 0x205u,
+        .rx_id_last  = 0x205u,
+    };
+    CAN_Instance_s* can = Board_CANCreate(&config);
     TEST_ASSERT_NOT_NULL(can);
     TEST_ASSERT_EQUAL_UINT(1u, can_attaches);
 }
-static void test_first_context_error_short_circuits_remaining_definitions(void)
+static void test_repeated_init_preserves_real_platform_bindings(void)
 {
-    /* This runs second in the same process, so the composition root's static state
-     * still holds what the previous test built — its teardown must release
-     * those exact pointers, not NULL, mirroring test_reinit_destroys_each_
-     * previous_context_exactly_once in the unit suite. */
-    IMPL_STM32_FLASH_DestroyCtx_Expect(&contexts[7]);
-    IMPL_STM32_PWM_DestroyCtx_Expect(&contexts[6]);
-    IMPL_STM32_PWM_DestroyCtx_Expect(&contexts[5]);
-    IMPL_STM32_UART_DestroyCtx_Expect(&contexts[4]);
-    IMPL_STM32_SPI_DestroyCtx_Expect(&contexts[3]);
-    IMPL_STM32_SPI_DestroyCtx_Expect(&contexts[2]);
-    IMPL_STM32_SPI_DestroyCtx_Expect(&contexts[1]);
-    IMPL_STM32_DWT_DestroyCtx_Expect(&contexts[0]);
-    IMPL_STM32_DWT_CreateCtx_ExpectAndReturn(SystemCoreClock, &contexts[0]);
-    IMPL_STM32_DWT_GetOps_ExpectAndReturn(&dwt_ops);
-    IMPL_STM32_SPI_CreateCtx_ExpectAndReturn(&hspi2, ACCEL_CS_GPIO_Port, ACCEL_CS_Pin, SPI_XFER_IT,
-                                             NULL);
-    TEST_ASSERT_FALSE(Board_Init());
-    TEST_ASSERT_EQUAL_STRING("imu_accel", Board_FailedDevice());
-    TEST_ASSERT_NOT_NULL(Board_Timebase());
-    TEST_ASSERT_NULL(Board_ImuAccel());
-    TEST_ASSERT_NULL(Board_DebugUart());
+    SPI_Instance_s*  accel = Board_ImuAccel();
+    UART_Instance_s* uart  = Board_DebugUart();
+    TEST_ASSERT_TRUE(Board_Init());
+    TEST_ASSERT_NULL(Board_FailedDevice());
+    TEST_ASSERT_EQUAL_PTR(accel, Board_ImuAccel());
+    TEST_ASSERT_EQUAL_PTR(uart, Board_DebugUart());
+    TEST_ASSERT_EQUAL_UINT(0u, spi_attaches);
+    TEST_ASSERT_EQUAL_UINT(0u, uart_attaches);
+}
+
+static void test_bound_contexts_and_callback_routes(void)
+{
+    SPI_Instance_s* devices[] = {Board_ImuAccel(), Board_ImuGyro(), Board_StatusLed()};
+    for (unsigned i = 0u; i < 3u; i++)
+    {
+        TEST_ASSERT_EQUAL_PTR(&spi_ops, devices[i]->ops);
+        TEST_ASSERT_EQUAL_PTR(&contexts[i + 1u], devices[i]->ctx);
+        TEST_ASSERT_EQUAL_PTR(devices[i], spi_callback_args[i]);
+        PLAT_SPI_OnSendComplete(devices[i], on_spi_tx);
+    }
+    UART_Instance_s* uart = Board_DebugUart();
+    TEST_ASSERT_EQUAL_PTR(&uart_ops, uart->ops);
+    TEST_ASSERT_EQUAL_PTR(&contexts[4], uart->ctx);
+    TEST_ASSERT_EQUAL_PTR(uart, uart_callback_arg);
+    PLAT_UART_OnSendComplete(uart, on_uart_tx);
+    TEST_ASSERT_EQUAL_PTR(&contexts[0], Board_Timebase()->ctx);
+    TEST_ASSERT_EQUAL_PTR(&contexts[5], Board_BuzzerPWM()->ctx);
+    TEST_ASSERT_EQUAL_PTR(&contexts[6], Board_ImuHeater()->ctx);
+    TEST_ASSERT_EQUAL_PTR(&contexts[7], Board_ParamFlash()->ctx);
+
+    /* Repeated initialization must preserve installed application callbacks. */
+    TEST_ASSERT_TRUE(Board_Init());
+    for (unsigned i = 0u; i < 3u; i++)
+    {
+        completed_spi = NULL;
+        spi_tx_callbacks[i](spi_callback_args[i]);
+        TEST_ASSERT_EQUAL_PTR(devices[i], completed_spi);
+    }
+    completed_uart = NULL;
+    uart_tx_callback(uart_callback_arg);
+    TEST_ASSERT_EQUAL_PTR(uart, completed_uart);
 }
 int main(void)
 {
     UNITY_BEGIN();
     RUN_TEST(test_real_platform_init_order_accessors_and_can_factory);
-    RUN_TEST(test_first_context_error_short_circuits_remaining_definitions);
+    RUN_TEST(test_repeated_init_preserves_real_platform_bindings);
+    RUN_TEST(test_bound_contexts_and_callback_routes);
     return UNITY_END();
 }

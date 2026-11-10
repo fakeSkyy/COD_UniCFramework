@@ -11,29 +11,12 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-/**
- * @brief Handle types, forward-declared rather than included.
- *
- * Every accessor below returns a pointer, and a pointer needs only the type's
- * name. Including the plat_*.h headers to obtain those names would drag the whole
- * platform layer — and, through it, the impl ops contracts — into every
- * translation unit that includes board.h, so touching plat_flash.h would rebuild
- * files that never mention flash. A caller that actually calls PLAT_* functions
- * includes the header it needs, which it would be doing anyway.
- *
- * Repeating a typedef is valid C11 and the toolchain accepts it without warning,
- * so a caller that includes both this and the real header is fine.
- *
- * Only the classes the board actually uses are here. There is no GPIO entry
- * because no peripheral on this board is a bare GPIO — both BMI088 chip selects
- * belong to the SPI backend, which drives them as part of every transfer.
- */
-typedef struct PWM_Instance_s   PWM_Instance_s;
-typedef struct DWT_Instance_s   DWT_Instance_s;
-typedef struct Flash_Instance_s Flash_Instance_s;
-typedef struct SPI_Instance_s   SPI_Instance_s;
-typedef struct CAN_Instance_s   CAN_Instance_s;
-typedef struct UART_Instance_s  UART_Instance_s;
+typedef struct CAN_Instance_s CAN_Instance_s;
+
+/* Every translation unit must use the same board declaration list. */
+#ifndef BOARD_PERIPHERALS_FILE
+#define BOARD_PERIPHERALS_FILE "board_peripherals.def"
+#endif
 
 /**
  * @brief Which CAN peripheral a node belongs to.
@@ -58,23 +41,16 @@ typedef enum
 /**
  * @brief Initialize the board: bring up every peripheral instance.
  *
- * Normally called once during startup, after the CubeMX MX_*_Init() functions.
- * Re-entrant by design: a second call first releases every context the previous
- * call built — in the reverse of bring-up order — then rebuilds from scratch,
- * so repeated calls (as bring-up tests do) do not leak one allocation per
- * peripheral per call.
+ * Call during single-threaded startup, after the CubeMX MX_*_Init() functions.
+ * The first attempt is latched: subsequent calls return the same result without
+ * allocating, registering, releasing or reinitializing any device. This function
+ * is not thread-safe and must not be called concurrently or from an interrupt.
+ * Contexts and successful instances live until reset. After failure, reset the
+ * system before trying again; no rollback or runtime destruction is performed.
+ * Fixed CAN nodes are bound but not started: register application callbacks,
+ * then call PLAT_CAN_Start on their accessors before using the bus.
  *
- * What a second call does NOT release is the bus/routing state a backend
- * publishes on the underlying vendor handle — e.g. the SPI and I2C backends'
- * shared bus-arbitration record, or a UART/ADC/CAN interrupt-routing table
- * entry. That state deliberately outlives the context: each backend's
- * bus-acquire step is idempotent per handle, so re-creating a device on the
- * same handle finds the existing record rather than accumulating a new one,
- * and some of it (the registries with no Remove) has no way to be retracted
- * even if this wanted to. Only the per-device context is ever this call's to
- * free — see each backend's IMPL_*_DestroyCtx.
- *
- * Peripherals come up in the order they are written in board_<chip>.c, and the
+ * Peripherals come up in declaration-list order, and the
  * first failure stops the rest — so a later entry may rely on an earlier one.
  *
  * @return true when every peripheral came up. On false the accessors for anything
@@ -90,7 +66,7 @@ bool Board_Init(void);
  * @brief Which peripheral failed to come up.
  *
  * @return Storage name of the first failure exactly as written in
- *         board_<chip>.c, or NULL when Board_Init succeeded. The string is
+ *         board_peripherals.def, or NULL when Board_Init succeeded. The string is
  *         static.
  */
 const char* Board_FailedDevice(void);
@@ -99,44 +75,35 @@ const char* Board_FailedDevice(void);
 /*  Accessors                                                                */
 /* ========================================================================= */
 
-/* ----- EDIT HERE (4/4): the accessor prototype --------------------------- *
- * One line per device, matching the Getter name in board_<chip>.c's device table
- * exactly — that file makes a mismatch a named compile error rather than a link
- * failure. A new peripheral class also needs its typedef added above.
- *
- * This is the fourth and last of the four edit sites; the other three are in
- * board_<chip>.c, listed at the top of that file.
- * ------------------------------------------------------------------------- */
+/* Configuration arguments are unused here: HAL names stay opaque. */
+#define BOARD_DEVICE(Class, name, Getter, bind, ...)                                               \
+    typedef struct Class##_Instance_s Class##_Instance_s;                                          \
+    /** @brief Return the peripheral after successful initialization, otherwise NULL. */           \
+    Class##_Instance_s* Board_##Getter(void);
+#include BOARD_PERIPHERALS_FILE
+#undef BOARD_DEVICE
 
-/* One per peripheral this board has. Each returns NULL until its device has come
- * up, so a caller that ignored Board_Init's return value gets a NULL it can test
- * rather than a zeroed instance the platform layer would dereference.
+/**
+ * @brief Vendor-neutral CAN node configuration, consumed during creation.
  *
- * These names are the board's vendor-neutral interface: nothing above this header
- * learns which chip implements them, which is what lets board_stm32f4.c be swapped
- * in for board_stm32h7.c by changing one CMake source-list entry.
- *
- * What each one is, and why its arguments are what they are, is documented at its
- * bring-up call in board_<chip>.c. */
-
-DWT_Instance_s*   Board_Timebase(void);
-SPI_Instance_s*   Board_ImuAccel(void);
-SPI_Instance_s*   Board_ImuGyro(void);
-SPI_Instance_s*   Board_StatusLed(void);
-UART_Instance_s*  Board_DebugUart(void);
-PWM_Instance_s*   Board_BuzzerPWM(void);
-PWM_Instance_s*   Board_ImuHeater(void);
-Flash_Instance_s* Board_ParamFlash(void);
+ * All identifiers are standard 11-bit IDs. Equal receive endpoints select one
+ * identifier; otherwise the inclusive range is claimed by one node.
+ */
+typedef struct
+{
+    Board_CANBus_e bus;
+    uint32_t       tx_id;
+    uint32_t       rx_id_first;
+    uint32_t       rx_id_last;
+} Board_CAN_Config_s;
 
 /**
  * @brief Create one CAN node on a board bus.
  *
- * @par Why this is a factory and not an accessor
- * The other peripherals are fixed board features, so Board_Init can bring them up
- * and hand back one handle each. A CAN node is not: what a node describes is a
- * (bus, transmit id, receive id) triple — one motor, one sensor — and how many of
- * those exist is a property of the robot, not of the board. Board_Init cannot know
- * them, so this stays a factory the application calls once per device.
+ * Application-owned nodes use this factory when their IDs/count belong to robot
+ * configuration. Fixed nodes may instead use a CAN entry in board_peripherals.def
+ * and its generated accessor. Both paths share validation and backend routing;
+ * do not register the same receive ID through both paths.
  *
  * The node does not join the bus yet. Register a receive callback with
  * PLAT_CAN_OnReceive first, then call PLAT_CAN_Start: a frame admitted before
@@ -148,41 +115,13 @@ Flash_Instance_s* Board_ParamFlash(void);
  * transmit-failure counters the only signal that the bus is oversubscribed —
  * budget the traffic and watch those counters rather than assuming delivery.
  *
- * @param bus    Which peripheral, from Board_CANBus_e.
- * @param tx_id  Identifier this node transmits under when using PLAT_CAN_Send.
- *               Both motor drivers use PLAT_CAN_SendTo with an explicit identifier
- *               instead, so for them this value is unused; pass the control-frame
- *               identifier anyway so a bus trace stays readable.
- * @param rx_id  Identifier routed to this node. Must be unique on the bus.
- * @return Vendor-neutral CAN handle, or NULL if @p bus is not a valid selector, an
- *         identifier exceeds 11 bits, @p rx_id is already claimed on that bus, or
- *         allocation failed. Check it — a NULL here means the device it was meant
- *         for will never receive anything.
+ * @param config Node bus and identifiers. Not retained; stack storage is valid.
+ *               Use equal receive endpoints for a single ID. A range's callback
+ *               must dispatch on the received ID; no other node may claim an ID
+ *               already owned by this node.
+ * @return Vendor-neutral handle, or NULL for a NULL configuration, invalid bus,
+ *         IDs exceeding 11 bits, an inverted/occupied range or allocation failure.
  */
-CAN_Instance_s* Board_CANCreate(Board_CANBus_e bus, uint32_t tx_id, uint32_t rx_id);
-
-/**
- * @brief Create one CAN node that receives a contiguous range of identifiers.
- *
- * Same as Board_CANCreate, but the node is addressed by every identifier from
- * @p rx_id_first to @p rx_id_last inclusive. Use it when several devices report under
- * consecutive identifiers and one callback can serve them all — four DJI wheels on
- * 0x201..0x204 become one node instead of four.
- *
- * The receive callback must then dispatch on the identifier it is handed, since every
- * frame in the span arrives through this one node. The range is claimed as a unit: no
- * later node can take a single identifier out of it.
- *
- * @param bus           Which peripheral, from Board_CANBus_e.
- * @param tx_id         Identifier this node transmits under with PLAT_CAN_Send.
- * @param rx_id_first   First identifier routed here.
- * @param rx_id_last    Last identifier, inclusive. Passing the same value as
- *                      @p rx_id_first is identical to Board_CANCreate.
- * @return Vendor-neutral CAN handle, or NULL if @p bus is not a valid selector, an
- *         identifier exceeds 11 bits, the range is inverted, any identifier in it is
- *         already claimed on that bus, or allocation failed.
- */
-CAN_Instance_s* Board_CANCreateRange(Board_CANBus_e bus, uint32_t tx_id, uint32_t rx_id_first,
-                                     uint32_t rx_id_last);
+CAN_Instance_s* Board_CANCreate(const Board_CAN_Config_s* config);
 
 #endif /* BOARD_H */

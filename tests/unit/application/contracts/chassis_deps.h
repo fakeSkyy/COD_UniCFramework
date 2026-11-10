@@ -19,9 +19,7 @@
 #include "util_log.h"
 
 DWT_Instance_s* Board_Timebase(void);
-CAN_Instance_s* Board_CANCreate(Board_CANBus_e bus, uint32_t tx_id, uint32_t rx_id);
-CAN_Instance_s* Board_CANCreateRange(Board_CANBus_e bus, uint32_t tx_id, uint32_t rx_id_first,
-                                     uint32_t rx_id_last);
+CAN_Instance_s* Board_CANCreate(const Board_CAN_Config_s* config);
 
 void     PLAT_CAN_OnReceive(CAN_Instance_s* can, PLAT_CAN_RxCallback cb);
 bool     PLAT_CAN_Start(CAN_Instance_s* can);

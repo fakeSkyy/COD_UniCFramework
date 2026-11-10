@@ -49,44 +49,16 @@ void Board_CANCreate_CMockStopIgnore(void);
 #define Board_CANCreate_ExpectAnyArgs() TEST_FAIL_MESSAGE("Board_CANCreate requires _ExpectAnyArgsAndReturn");
 #define Board_CANCreate_ExpectAnyArgsAndReturn(cmock_retval) Board_CANCreate_CMockExpectAnyArgsAndReturn(__LINE__, cmock_retval)
 void Board_CANCreate_CMockExpectAnyArgsAndReturn(UNITY_LINE_TYPE cmock_line, CAN_Instance_s* cmock_to_return);
-#define Board_CANCreate_Expect(bus, tx_id, rx_id) TEST_FAIL_MESSAGE("Board_CANCreate requires _ExpectAndReturn");
-#define Board_CANCreate_ExpectAndReturn(bus, tx_id, rx_id, cmock_retval) Board_CANCreate_CMockExpectAndReturn(__LINE__, bus, tx_id, rx_id, cmock_retval)
-void Board_CANCreate_CMockExpectAndReturn(UNITY_LINE_TYPE cmock_line, Board_CANBus_e bus, uint32_t tx_id, uint32_t rx_id, CAN_Instance_s* cmock_to_return);
-typedef CAN_Instance_s* (* CMOCK_Board_CANCreate_CALLBACK)(Board_CANBus_e bus, uint32_t tx_id, uint32_t rx_id, int cmock_num_calls);
+#define Board_CANCreate_Expect(config) TEST_FAIL_MESSAGE("Board_CANCreate requires _ExpectAndReturn");
+#define Board_CANCreate_ExpectAndReturn(config, cmock_retval) Board_CANCreate_CMockExpectAndReturn(__LINE__, config, cmock_retval)
+void Board_CANCreate_CMockExpectAndReturn(UNITY_LINE_TYPE cmock_line, const Board_CAN_Config_s* config, CAN_Instance_s* cmock_to_return);
+typedef CAN_Instance_s* (* CMOCK_Board_CANCreate_CALLBACK)(const Board_CAN_Config_s* config, int cmock_num_calls);
 void Board_CANCreate_AddCallback(CMOCK_Board_CANCreate_CALLBACK Callback);
 void Board_CANCreate_Stub(CMOCK_Board_CANCreate_CALLBACK Callback);
 #define Board_CANCreate_StubWithCallback Board_CANCreate_Stub
 int Board_CANCreate_CallCount(void);
-#define Board_CANCreate_IgnoreArg_bus() Board_CANCreate_CMockIgnoreArg_bus(__LINE__)
-void Board_CANCreate_CMockIgnoreArg_bus(UNITY_LINE_TYPE cmock_line);
-#define Board_CANCreate_IgnoreArg_tx_id() Board_CANCreate_CMockIgnoreArg_tx_id(__LINE__)
-void Board_CANCreate_CMockIgnoreArg_tx_id(UNITY_LINE_TYPE cmock_line);
-#define Board_CANCreate_IgnoreArg_rx_id() Board_CANCreate_CMockIgnoreArg_rx_id(__LINE__)
-void Board_CANCreate_CMockIgnoreArg_rx_id(UNITY_LINE_TYPE cmock_line);
-#define Board_CANCreateRange_Ignore() TEST_FAIL_MESSAGE("Board_CANCreateRange requires _IgnoreAndReturn");
-#define Board_CANCreateRange_IgnoreAndReturn(cmock_retval) Board_CANCreateRange_CMockIgnoreAndReturn(__LINE__, cmock_retval)
-void Board_CANCreateRange_CMockIgnoreAndReturn(UNITY_LINE_TYPE cmock_line, CAN_Instance_s* cmock_to_return);
-#define Board_CANCreateRange_StopIgnore() Board_CANCreateRange_CMockStopIgnore()
-void Board_CANCreateRange_CMockStopIgnore(void);
-#define Board_CANCreateRange_ExpectAnyArgs() TEST_FAIL_MESSAGE("Board_CANCreateRange requires _ExpectAnyArgsAndReturn");
-#define Board_CANCreateRange_ExpectAnyArgsAndReturn(cmock_retval) Board_CANCreateRange_CMockExpectAnyArgsAndReturn(__LINE__, cmock_retval)
-void Board_CANCreateRange_CMockExpectAnyArgsAndReturn(UNITY_LINE_TYPE cmock_line, CAN_Instance_s* cmock_to_return);
-#define Board_CANCreateRange_Expect(bus, tx_id, rx_id_first, rx_id_last) TEST_FAIL_MESSAGE("Board_CANCreateRange requires _ExpectAndReturn");
-#define Board_CANCreateRange_ExpectAndReturn(bus, tx_id, rx_id_first, rx_id_last, cmock_retval) Board_CANCreateRange_CMockExpectAndReturn(__LINE__, bus, tx_id, rx_id_first, rx_id_last, cmock_retval)
-void Board_CANCreateRange_CMockExpectAndReturn(UNITY_LINE_TYPE cmock_line, Board_CANBus_e bus, uint32_t tx_id, uint32_t rx_id_first, uint32_t rx_id_last, CAN_Instance_s* cmock_to_return);
-typedef CAN_Instance_s* (* CMOCK_Board_CANCreateRange_CALLBACK)(Board_CANBus_e bus, uint32_t tx_id, uint32_t rx_id_first, uint32_t rx_id_last, int cmock_num_calls);
-void Board_CANCreateRange_AddCallback(CMOCK_Board_CANCreateRange_CALLBACK Callback);
-void Board_CANCreateRange_Stub(CMOCK_Board_CANCreateRange_CALLBACK Callback);
-#define Board_CANCreateRange_StubWithCallback Board_CANCreateRange_Stub
-int Board_CANCreateRange_CallCount(void);
-#define Board_CANCreateRange_IgnoreArg_bus() Board_CANCreateRange_CMockIgnoreArg_bus(__LINE__)
-void Board_CANCreateRange_CMockIgnoreArg_bus(UNITY_LINE_TYPE cmock_line);
-#define Board_CANCreateRange_IgnoreArg_tx_id() Board_CANCreateRange_CMockIgnoreArg_tx_id(__LINE__)
-void Board_CANCreateRange_CMockIgnoreArg_tx_id(UNITY_LINE_TYPE cmock_line);
-#define Board_CANCreateRange_IgnoreArg_rx_id_first() Board_CANCreateRange_CMockIgnoreArg_rx_id_first(__LINE__)
-void Board_CANCreateRange_CMockIgnoreArg_rx_id_first(UNITY_LINE_TYPE cmock_line);
-#define Board_CANCreateRange_IgnoreArg_rx_id_last() Board_CANCreateRange_CMockIgnoreArg_rx_id_last(__LINE__)
-void Board_CANCreateRange_CMockIgnoreArg_rx_id_last(UNITY_LINE_TYPE cmock_line);
+#define Board_CANCreate_IgnoreArg_config() Board_CANCreate_CMockIgnoreArg_config(__LINE__)
+void Board_CANCreate_CMockIgnoreArg_config(UNITY_LINE_TYPE cmock_line);
 #define PLAT_CAN_OnReceive_IgnoreAndReturn(cmock_retval) TEST_FAIL_MESSAGE("PLAT_CAN_OnReceive requires _Ignore (not AndReturn)");
 #define PLAT_CAN_OnReceive_Ignore() PLAT_CAN_OnReceive_CMockIgnore()
 void PLAT_CAN_OnReceive_CMockIgnore(void);

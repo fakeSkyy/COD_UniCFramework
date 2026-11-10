@@ -5,6 +5,8 @@
 #include "cmock.h"
 #include "mock_board_deps.h"
 
+static const char* CMockString_IMPL_STM32_ADC_CreateCtx = "IMPL_STM32_ADC_CreateCtx";
+static const char* CMockString_IMPL_STM32_ADC_GetOps = "IMPL_STM32_ADC_GetOps";
 static const char* CMockString_IMPL_STM32_CAN_CreateCtx = "IMPL_STM32_CAN_CreateCtx";
 static const char* CMockString_IMPL_STM32_CAN_CreateCtxRange = "IMPL_STM32_CAN_CreateCtxRange";
 static const char* CMockString_IMPL_STM32_CAN_DestroyCtx = "IMPL_STM32_CAN_DestroyCtx";
@@ -15,6 +17,10 @@ static const char* CMockString_IMPL_STM32_DWT_GetOps = "IMPL_STM32_DWT_GetOps";
 static const char* CMockString_IMPL_STM32_FLASH_CreateCtx = "IMPL_STM32_FLASH_CreateCtx";
 static const char* CMockString_IMPL_STM32_FLASH_DestroyCtx = "IMPL_STM32_FLASH_DestroyCtx";
 static const char* CMockString_IMPL_STM32_FLASH_GetOps = "IMPL_STM32_FLASH_GetOps";
+static const char* CMockString_IMPL_STM32_GPIO_CreateCtx = "IMPL_STM32_GPIO_CreateCtx";
+static const char* CMockString_IMPL_STM32_GPIO_GetOps = "IMPL_STM32_GPIO_GetOps";
+static const char* CMockString_IMPL_STM32_IIC_CreateCtx = "IMPL_STM32_IIC_CreateCtx";
+static const char* CMockString_IMPL_STM32_IIC_GetOps = "IMPL_STM32_IIC_GetOps";
 static const char* CMockString_IMPL_STM32_PWM_CreateCtx = "IMPL_STM32_PWM_CreateCtx";
 static const char* CMockString_IMPL_STM32_PWM_DestroyCtx = "IMPL_STM32_PWM_DestroyCtx";
 static const char* CMockString_IMPL_STM32_PWM_GetOps = "IMPL_STM32_PWM_GetOps";
@@ -24,9 +30,13 @@ static const char* CMockString_IMPL_STM32_SPI_GetOps = "IMPL_STM32_SPI_GetOps";
 static const char* CMockString_IMPL_STM32_UART_CreateCtx = "IMPL_STM32_UART_CreateCtx";
 static const char* CMockString_IMPL_STM32_UART_DestroyCtx = "IMPL_STM32_UART_DestroyCtx";
 static const char* CMockString_IMPL_STM32_UART_GetOps = "IMPL_STM32_UART_GetOps";
+static const char* CMockString_PLAT_ADC_Init = "PLAT_ADC_Init";
 static const char* CMockString_PLAT_CAN_Create = "PLAT_CAN_Create";
+static const char* CMockString_PLAT_CAN_Init = "PLAT_CAN_Init";
 static const char* CMockString_PLAT_DWT_Init = "PLAT_DWT_Init";
 static const char* CMockString_PLAT_Flash_Init = "PLAT_Flash_Init";
+static const char* CMockString_PLAT_GPIO_Init = "PLAT_GPIO_Init";
+static const char* CMockString_PLAT_IIC_Init = "PLAT_IIC_Init";
 static const char* CMockString_PLAT_PWM_Init = "PLAT_PWM_Init";
 static const char* CMockString_PLAT_SPI_Init = "PLAT_SPI_Init";
 static const char* CMockString_PLAT_UART_Init = "PLAT_UART_Init";
@@ -35,19 +45,185 @@ static const char* CMockString_cpu_freq_hz = "cpu_freq_hz";
 static const char* CMockString_cs_pin = "cs_pin";
 static const char* CMockString_cs_port = "cs_port";
 static const char* CMockString_ctx = "ctx";
+static const char* CMockString_dev_addr = "dev_addr";
 static const char* CMockString_first_sector = "first_sector";
+static const char* CMockString_hadc = "hadc";
 static const char* CMockString_hfdcan = "hfdcan";
+static const char* CMockString_hi2c = "hi2c";
 static const char* CMockString_hspi = "hspi";
 static const char* CMockString_htim = "htim";
 static const char* CMockString_huart = "huart";
 static const char* CMockString_inst = "inst";
 static const char* CMockString_mode = "mode";
 static const char* CMockString_ops = "ops";
+static const char* CMockString_pin = "pin";
+static const char* CMockString_port = "port";
 static const char* CMockString_rx_id = "rx_id";
 static const char* CMockString_rx_id_first = "rx_id_first";
 static const char* CMockString_rx_id_last = "rx_id_last";
 static const char* CMockString_sector_count = "sector_count";
 static const char* CMockString_tx_id = "tx_id";
+
+typedef struct _CMOCK_IMPL_STM32_ADC_CreateCtx_CALL_INSTANCE
+{
+  UNITY_LINE_TYPE LineNumber;
+  char ExpectAnyArgsBool;
+  void* ReturnVal;
+  int CallOrder;
+  ADC_HandleTypeDef* Expected_hadc;
+  uint32_t Expected_channel;
+  char ReturnThruPtr_hadc_Used;
+  ADC_HandleTypeDef const* ReturnThruPtr_hadc_Val;
+  size_t ReturnThruPtr_hadc_Size;
+  char IgnoreArg_hadc;
+  char IgnoreArg_channel;
+
+} CMOCK_IMPL_STM32_ADC_CreateCtx_CALL_INSTANCE;
+
+typedef struct _CMOCK_IMPL_STM32_ADC_GetOps_CALL_INSTANCE
+{
+  UNITY_LINE_TYPE LineNumber;
+  char ExpectAnyArgsBool;
+  const ADC_Ops_s* ReturnVal;
+  int CallOrder;
+
+} CMOCK_IMPL_STM32_ADC_GetOps_CALL_INSTANCE;
+
+typedef struct _CMOCK_IMPL_STM32_GPIO_CreateCtx_CALL_INSTANCE
+{
+  UNITY_LINE_TYPE LineNumber;
+  char ExpectAnyArgsBool;
+  void* ReturnVal;
+  int CallOrder;
+  GPIO_TypeDef* Expected_port;
+  uint16_t Expected_pin;
+  char ReturnThruPtr_port_Used;
+  GPIO_TypeDef const* ReturnThruPtr_port_Val;
+  size_t ReturnThruPtr_port_Size;
+  char IgnoreArg_port;
+  char IgnoreArg_pin;
+
+} CMOCK_IMPL_STM32_GPIO_CreateCtx_CALL_INSTANCE;
+
+typedef struct _CMOCK_IMPL_STM32_GPIO_GetOps_CALL_INSTANCE
+{
+  UNITY_LINE_TYPE LineNumber;
+  char ExpectAnyArgsBool;
+  const GPIO_Ops_s* ReturnVal;
+  int CallOrder;
+
+} CMOCK_IMPL_STM32_GPIO_GetOps_CALL_INSTANCE;
+
+typedef struct _CMOCK_IMPL_STM32_IIC_CreateCtx_CALL_INSTANCE
+{
+  UNITY_LINE_TYPE LineNumber;
+  char ExpectAnyArgsBool;
+  void* ReturnVal;
+  int CallOrder;
+  I2C_HandleTypeDef* Expected_hi2c;
+  uint16_t Expected_dev_addr;
+  IIC_Xfer_Mode_e Expected_mode;
+  char ReturnThruPtr_hi2c_Used;
+  I2C_HandleTypeDef const* ReturnThruPtr_hi2c_Val;
+  size_t ReturnThruPtr_hi2c_Size;
+  char IgnoreArg_hi2c;
+  char IgnoreArg_dev_addr;
+  char IgnoreArg_mode;
+
+} CMOCK_IMPL_STM32_IIC_CreateCtx_CALL_INSTANCE;
+
+typedef struct _CMOCK_IMPL_STM32_IIC_GetOps_CALL_INSTANCE
+{
+  UNITY_LINE_TYPE LineNumber;
+  char ExpectAnyArgsBool;
+  const IIC_Ops_s* ReturnVal;
+  int CallOrder;
+
+} CMOCK_IMPL_STM32_IIC_GetOps_CALL_INSTANCE;
+
+typedef struct _CMOCK_PLAT_ADC_Init_CALL_INSTANCE
+{
+  UNITY_LINE_TYPE LineNumber;
+  char ExpectAnyArgsBool;
+  bool ReturnVal;
+  int CallOrder;
+  ADC_Instance_s* Expected_inst;
+  const ADC_Ops_s* Expected_ops;
+  void* Expected_ctx;
+  char ReturnThruPtr_inst_Used;
+  ADC_Instance_s const* ReturnThruPtr_inst_Val;
+  size_t ReturnThruPtr_inst_Size;
+  char ReturnThruPtr_ctx_Used;
+  void const* ReturnThruPtr_ctx_Val;
+  size_t ReturnThruPtr_ctx_Size;
+  char IgnoreArg_inst;
+  char IgnoreArg_ops;
+  char IgnoreArg_ctx;
+
+} CMOCK_PLAT_ADC_Init_CALL_INSTANCE;
+
+typedef struct _CMOCK_PLAT_GPIO_Init_CALL_INSTANCE
+{
+  UNITY_LINE_TYPE LineNumber;
+  char ExpectAnyArgsBool;
+  bool ReturnVal;
+  int CallOrder;
+  GPIO_Instance_s* Expected_inst;
+  const GPIO_Ops_s* Expected_ops;
+  void* Expected_ctx;
+  char ReturnThruPtr_inst_Used;
+  GPIO_Instance_s const* ReturnThruPtr_inst_Val;
+  size_t ReturnThruPtr_inst_Size;
+  char ReturnThruPtr_ctx_Used;
+  void const* ReturnThruPtr_ctx_Val;
+  size_t ReturnThruPtr_ctx_Size;
+  char IgnoreArg_inst;
+  char IgnoreArg_ops;
+  char IgnoreArg_ctx;
+
+} CMOCK_PLAT_GPIO_Init_CALL_INSTANCE;
+
+typedef struct _CMOCK_PLAT_IIC_Init_CALL_INSTANCE
+{
+  UNITY_LINE_TYPE LineNumber;
+  char ExpectAnyArgsBool;
+  bool ReturnVal;
+  int CallOrder;
+  IIC_Instance_s* Expected_inst;
+  const IIC_Ops_s* Expected_ops;
+  void* Expected_ctx;
+  char ReturnThruPtr_inst_Used;
+  IIC_Instance_s const* ReturnThruPtr_inst_Val;
+  size_t ReturnThruPtr_inst_Size;
+  char ReturnThruPtr_ctx_Used;
+  void const* ReturnThruPtr_ctx_Val;
+  size_t ReturnThruPtr_ctx_Size;
+  char IgnoreArg_inst;
+  char IgnoreArg_ops;
+  char IgnoreArg_ctx;
+
+} CMOCK_PLAT_IIC_Init_CALL_INSTANCE;
+
+typedef struct _CMOCK_PLAT_CAN_Init_CALL_INSTANCE
+{
+  UNITY_LINE_TYPE LineNumber;
+  char ExpectAnyArgsBool;
+  bool ReturnVal;
+  int CallOrder;
+  CAN_Instance_s* Expected_inst;
+  const CAN_Ops_s* Expected_ops;
+  void* Expected_ctx;
+  char ReturnThruPtr_inst_Used;
+  CAN_Instance_s const* ReturnThruPtr_inst_Val;
+  size_t ReturnThruPtr_inst_Size;
+  char ReturnThruPtr_ctx_Used;
+  void const* ReturnThruPtr_ctx_Val;
+  size_t ReturnThruPtr_ctx_Size;
+  char IgnoreArg_inst;
+  char IgnoreArg_ops;
+  char IgnoreArg_ctx;
+
+} CMOCK_PLAT_CAN_Init_CALL_INSTANCE;
 
 typedef struct _CMOCK_IMPL_STM32_DWT_CreateCtx_CALL_INSTANCE
 {
@@ -421,6 +597,66 @@ typedef struct _CMOCK_PLAT_CAN_Create_CALL_INSTANCE
 
 static struct mock_board_depsInstance
 {
+  char IMPL_STM32_ADC_CreateCtx_IgnoreBool;
+  void* IMPL_STM32_ADC_CreateCtx_FinalReturn;
+  char IMPL_STM32_ADC_CreateCtx_CallbackBool;
+  CMOCK_IMPL_STM32_ADC_CreateCtx_CALLBACK IMPL_STM32_ADC_CreateCtx_CallbackFunctionPointer;
+  int IMPL_STM32_ADC_CreateCtx_CallbackCalls;
+  CMOCK_MEM_INDEX_TYPE IMPL_STM32_ADC_CreateCtx_CallInstance;
+  char IMPL_STM32_ADC_GetOps_IgnoreBool;
+  const ADC_Ops_s* IMPL_STM32_ADC_GetOps_FinalReturn;
+  char IMPL_STM32_ADC_GetOps_CallbackBool;
+  CMOCK_IMPL_STM32_ADC_GetOps_CALLBACK IMPL_STM32_ADC_GetOps_CallbackFunctionPointer;
+  int IMPL_STM32_ADC_GetOps_CallbackCalls;
+  CMOCK_MEM_INDEX_TYPE IMPL_STM32_ADC_GetOps_CallInstance;
+  char IMPL_STM32_GPIO_CreateCtx_IgnoreBool;
+  void* IMPL_STM32_GPIO_CreateCtx_FinalReturn;
+  char IMPL_STM32_GPIO_CreateCtx_CallbackBool;
+  CMOCK_IMPL_STM32_GPIO_CreateCtx_CALLBACK IMPL_STM32_GPIO_CreateCtx_CallbackFunctionPointer;
+  int IMPL_STM32_GPIO_CreateCtx_CallbackCalls;
+  CMOCK_MEM_INDEX_TYPE IMPL_STM32_GPIO_CreateCtx_CallInstance;
+  char IMPL_STM32_GPIO_GetOps_IgnoreBool;
+  const GPIO_Ops_s* IMPL_STM32_GPIO_GetOps_FinalReturn;
+  char IMPL_STM32_GPIO_GetOps_CallbackBool;
+  CMOCK_IMPL_STM32_GPIO_GetOps_CALLBACK IMPL_STM32_GPIO_GetOps_CallbackFunctionPointer;
+  int IMPL_STM32_GPIO_GetOps_CallbackCalls;
+  CMOCK_MEM_INDEX_TYPE IMPL_STM32_GPIO_GetOps_CallInstance;
+  char IMPL_STM32_IIC_CreateCtx_IgnoreBool;
+  void* IMPL_STM32_IIC_CreateCtx_FinalReturn;
+  char IMPL_STM32_IIC_CreateCtx_CallbackBool;
+  CMOCK_IMPL_STM32_IIC_CreateCtx_CALLBACK IMPL_STM32_IIC_CreateCtx_CallbackFunctionPointer;
+  int IMPL_STM32_IIC_CreateCtx_CallbackCalls;
+  CMOCK_MEM_INDEX_TYPE IMPL_STM32_IIC_CreateCtx_CallInstance;
+  char IMPL_STM32_IIC_GetOps_IgnoreBool;
+  const IIC_Ops_s* IMPL_STM32_IIC_GetOps_FinalReturn;
+  char IMPL_STM32_IIC_GetOps_CallbackBool;
+  CMOCK_IMPL_STM32_IIC_GetOps_CALLBACK IMPL_STM32_IIC_GetOps_CallbackFunctionPointer;
+  int IMPL_STM32_IIC_GetOps_CallbackCalls;
+  CMOCK_MEM_INDEX_TYPE IMPL_STM32_IIC_GetOps_CallInstance;
+  char PLAT_ADC_Init_IgnoreBool;
+  bool PLAT_ADC_Init_FinalReturn;
+  char PLAT_ADC_Init_CallbackBool;
+  CMOCK_PLAT_ADC_Init_CALLBACK PLAT_ADC_Init_CallbackFunctionPointer;
+  int PLAT_ADC_Init_CallbackCalls;
+  CMOCK_MEM_INDEX_TYPE PLAT_ADC_Init_CallInstance;
+  char PLAT_GPIO_Init_IgnoreBool;
+  bool PLAT_GPIO_Init_FinalReturn;
+  char PLAT_GPIO_Init_CallbackBool;
+  CMOCK_PLAT_GPIO_Init_CALLBACK PLAT_GPIO_Init_CallbackFunctionPointer;
+  int PLAT_GPIO_Init_CallbackCalls;
+  CMOCK_MEM_INDEX_TYPE PLAT_GPIO_Init_CallInstance;
+  char PLAT_IIC_Init_IgnoreBool;
+  bool PLAT_IIC_Init_FinalReturn;
+  char PLAT_IIC_Init_CallbackBool;
+  CMOCK_PLAT_IIC_Init_CALLBACK PLAT_IIC_Init_CallbackFunctionPointer;
+  int PLAT_IIC_Init_CallbackCalls;
+  CMOCK_MEM_INDEX_TYPE PLAT_IIC_Init_CallInstance;
+  char PLAT_CAN_Init_IgnoreBool;
+  bool PLAT_CAN_Init_FinalReturn;
+  char PLAT_CAN_Init_CallbackBool;
+  CMOCK_PLAT_CAN_Init_CALLBACK PLAT_CAN_Init_CallbackFunctionPointer;
+  int PLAT_CAN_Init_CallbackCalls;
+  CMOCK_MEM_INDEX_TYPE PLAT_CAN_Init_CallInstance;
   char IMPL_STM32_DWT_CreateCtx_IgnoreBool;
   void* IMPL_STM32_DWT_CreateCtx_FinalReturn;
   char IMPL_STM32_DWT_CreateCtx_CallbackBool;
@@ -574,6 +810,136 @@ void mock_board_deps_Verify(void)
 {
   UNITY_LINE_TYPE cmock_line = TEST_LINE_NUM;
   CMOCK_MEM_INDEX_TYPE call_instance;
+  call_instance = Mock.IMPL_STM32_ADC_CreateCtx_CallInstance;
+  if (Mock.IMPL_STM32_ADC_CreateCtx_IgnoreBool)
+    call_instance = CMOCK_GUTS_NONE;
+  if (CMOCK_GUTS_NONE != call_instance)
+  {
+    UNITY_SET_DETAIL(CMockString_IMPL_STM32_ADC_CreateCtx);
+    UNITY_TEST_FAIL(cmock_line, CMockStringCalledLess);
+  }
+  if (Mock.IMPL_STM32_ADC_CreateCtx_CallbackFunctionPointer != NULL)
+  {
+    call_instance = CMOCK_GUTS_NONE;
+    (void)call_instance;
+  }
+  call_instance = Mock.IMPL_STM32_ADC_GetOps_CallInstance;
+  if (Mock.IMPL_STM32_ADC_GetOps_IgnoreBool)
+    call_instance = CMOCK_GUTS_NONE;
+  if (CMOCK_GUTS_NONE != call_instance)
+  {
+    UNITY_SET_DETAIL(CMockString_IMPL_STM32_ADC_GetOps);
+    UNITY_TEST_FAIL(cmock_line, CMockStringCalledLess);
+  }
+  if (Mock.IMPL_STM32_ADC_GetOps_CallbackFunctionPointer != NULL)
+  {
+    call_instance = CMOCK_GUTS_NONE;
+    (void)call_instance;
+  }
+  call_instance = Mock.IMPL_STM32_GPIO_CreateCtx_CallInstance;
+  if (Mock.IMPL_STM32_GPIO_CreateCtx_IgnoreBool)
+    call_instance = CMOCK_GUTS_NONE;
+  if (CMOCK_GUTS_NONE != call_instance)
+  {
+    UNITY_SET_DETAIL(CMockString_IMPL_STM32_GPIO_CreateCtx);
+    UNITY_TEST_FAIL(cmock_line, CMockStringCalledLess);
+  }
+  if (Mock.IMPL_STM32_GPIO_CreateCtx_CallbackFunctionPointer != NULL)
+  {
+    call_instance = CMOCK_GUTS_NONE;
+    (void)call_instance;
+  }
+  call_instance = Mock.IMPL_STM32_GPIO_GetOps_CallInstance;
+  if (Mock.IMPL_STM32_GPIO_GetOps_IgnoreBool)
+    call_instance = CMOCK_GUTS_NONE;
+  if (CMOCK_GUTS_NONE != call_instance)
+  {
+    UNITY_SET_DETAIL(CMockString_IMPL_STM32_GPIO_GetOps);
+    UNITY_TEST_FAIL(cmock_line, CMockStringCalledLess);
+  }
+  if (Mock.IMPL_STM32_GPIO_GetOps_CallbackFunctionPointer != NULL)
+  {
+    call_instance = CMOCK_GUTS_NONE;
+    (void)call_instance;
+  }
+  call_instance = Mock.IMPL_STM32_IIC_CreateCtx_CallInstance;
+  if (Mock.IMPL_STM32_IIC_CreateCtx_IgnoreBool)
+    call_instance = CMOCK_GUTS_NONE;
+  if (CMOCK_GUTS_NONE != call_instance)
+  {
+    UNITY_SET_DETAIL(CMockString_IMPL_STM32_IIC_CreateCtx);
+    UNITY_TEST_FAIL(cmock_line, CMockStringCalledLess);
+  }
+  if (Mock.IMPL_STM32_IIC_CreateCtx_CallbackFunctionPointer != NULL)
+  {
+    call_instance = CMOCK_GUTS_NONE;
+    (void)call_instance;
+  }
+  call_instance = Mock.IMPL_STM32_IIC_GetOps_CallInstance;
+  if (Mock.IMPL_STM32_IIC_GetOps_IgnoreBool)
+    call_instance = CMOCK_GUTS_NONE;
+  if (CMOCK_GUTS_NONE != call_instance)
+  {
+    UNITY_SET_DETAIL(CMockString_IMPL_STM32_IIC_GetOps);
+    UNITY_TEST_FAIL(cmock_line, CMockStringCalledLess);
+  }
+  if (Mock.IMPL_STM32_IIC_GetOps_CallbackFunctionPointer != NULL)
+  {
+    call_instance = CMOCK_GUTS_NONE;
+    (void)call_instance;
+  }
+  call_instance = Mock.PLAT_ADC_Init_CallInstance;
+  if (Mock.PLAT_ADC_Init_IgnoreBool)
+    call_instance = CMOCK_GUTS_NONE;
+  if (CMOCK_GUTS_NONE != call_instance)
+  {
+    UNITY_SET_DETAIL(CMockString_PLAT_ADC_Init);
+    UNITY_TEST_FAIL(cmock_line, CMockStringCalledLess);
+  }
+  if (Mock.PLAT_ADC_Init_CallbackFunctionPointer != NULL)
+  {
+    call_instance = CMOCK_GUTS_NONE;
+    (void)call_instance;
+  }
+  call_instance = Mock.PLAT_GPIO_Init_CallInstance;
+  if (Mock.PLAT_GPIO_Init_IgnoreBool)
+    call_instance = CMOCK_GUTS_NONE;
+  if (CMOCK_GUTS_NONE != call_instance)
+  {
+    UNITY_SET_DETAIL(CMockString_PLAT_GPIO_Init);
+    UNITY_TEST_FAIL(cmock_line, CMockStringCalledLess);
+  }
+  if (Mock.PLAT_GPIO_Init_CallbackFunctionPointer != NULL)
+  {
+    call_instance = CMOCK_GUTS_NONE;
+    (void)call_instance;
+  }
+  call_instance = Mock.PLAT_IIC_Init_CallInstance;
+  if (Mock.PLAT_IIC_Init_IgnoreBool)
+    call_instance = CMOCK_GUTS_NONE;
+  if (CMOCK_GUTS_NONE != call_instance)
+  {
+    UNITY_SET_DETAIL(CMockString_PLAT_IIC_Init);
+    UNITY_TEST_FAIL(cmock_line, CMockStringCalledLess);
+  }
+  if (Mock.PLAT_IIC_Init_CallbackFunctionPointer != NULL)
+  {
+    call_instance = CMOCK_GUTS_NONE;
+    (void)call_instance;
+  }
+  call_instance = Mock.PLAT_CAN_Init_CallInstance;
+  if (Mock.PLAT_CAN_Init_IgnoreBool)
+    call_instance = CMOCK_GUTS_NONE;
+  if (CMOCK_GUTS_NONE != call_instance)
+  {
+    UNITY_SET_DETAIL(CMockString_PLAT_CAN_Init);
+    UNITY_TEST_FAIL(cmock_line, CMockStringCalledLess);
+  }
+  if (Mock.PLAT_CAN_Init_CallbackFunctionPointer != NULL)
+  {
+    call_instance = CMOCK_GUTS_NONE;
+    (void)call_instance;
+  }
   call_instance = Mock.IMPL_STM32_DWT_CreateCtx_CallInstance;
   if (Mock.IMPL_STM32_DWT_CreateCtx_IgnoreBool)
     call_instance = CMOCK_GUTS_NONE;
@@ -912,6 +1278,1767 @@ void mock_board_deps_Destroy(void)
   memset(&Mock, 0, sizeof(Mock));
   GlobalExpectCount = 0;
   GlobalVerifyOrder = 0;
+}
+
+void* IMPL_STM32_ADC_CreateCtx(ADC_HandleTypeDef* hadc, uint32_t channel)
+{
+  UNITY_LINE_TYPE cmock_line = TEST_LINE_NUM;
+  CMOCK_IMPL_STM32_ADC_CreateCtx_CALL_INSTANCE* cmock_call_instance;
+  UNITY_SET_DETAIL(CMockString_IMPL_STM32_ADC_CreateCtx);
+  cmock_call_instance = (CMOCK_IMPL_STM32_ADC_CreateCtx_CALL_INSTANCE*)CMock_Guts_GetAddressFor(Mock.IMPL_STM32_ADC_CreateCtx_CallInstance);
+  Mock.IMPL_STM32_ADC_CreateCtx_CallInstance = CMock_Guts_MemNext(Mock.IMPL_STM32_ADC_CreateCtx_CallInstance);
+  if (Mock.IMPL_STM32_ADC_CreateCtx_IgnoreBool && cmock_call_instance != NULL &&
+      cmock_call_instance->ReturnThruPtr_hadc_Used)
+  {
+    UNITY_TEST_ASSERT_NOT_NULL(hadc, cmock_line, CMockStringPtrIsNULL);
+    CMOCK_MEMCPY((void*)hadc, (const void*)cmock_call_instance->ReturnThruPtr_hadc_Val,
+      cmock_call_instance->ReturnThruPtr_hadc_Size);
+  }
+  if (Mock.IMPL_STM32_ADC_CreateCtx_IgnoreBool)
+  {
+    UNITY_CLR_DETAILS();
+    if (cmock_call_instance == NULL)
+      return Mock.IMPL_STM32_ADC_CreateCtx_FinalReturn;
+    Mock.IMPL_STM32_ADC_CreateCtx_FinalReturn = cmock_call_instance->ReturnVal;
+    return cmock_call_instance->ReturnVal;
+  }
+  if (!Mock.IMPL_STM32_ADC_CreateCtx_CallbackBool &&
+      Mock.IMPL_STM32_ADC_CreateCtx_CallbackFunctionPointer != NULL)
+  {
+    void* cmock_cb_ret = Mock.IMPL_STM32_ADC_CreateCtx_CallbackFunctionPointer(hadc, channel, Mock.IMPL_STM32_ADC_CreateCtx_CallbackCalls++);
+    UNITY_CLR_DETAILS();
+    return cmock_cb_ret;
+  }
+  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringCalledMore);
+  cmock_line = cmock_call_instance->LineNumber;
+  if (cmock_call_instance->CallOrder > ++GlobalVerifyOrder)
+    UNITY_TEST_FAIL(cmock_line, CMockStringCalledEarly);
+  if (cmock_call_instance->CallOrder < GlobalVerifyOrder)
+    UNITY_TEST_FAIL(cmock_line, CMockStringCalledLate);
+  if (!cmock_call_instance->ExpectAnyArgsBool)
+  {
+  if (!cmock_call_instance->IgnoreArg_hadc)
+  {
+    UNITY_SET_DETAILS(CMockString_IMPL_STM32_ADC_CreateCtx,CMockString_hadc);
+    UNITY_TEST_ASSERT_EQUAL_MEMORY(cmock_call_instance->Expected_hadc, hadc, sizeof(ADC_HandleTypeDef), cmock_line, CMockStringMismatch);
+  }
+  if (!cmock_call_instance->IgnoreArg_channel)
+  {
+    UNITY_SET_DETAILS(CMockString_IMPL_STM32_ADC_CreateCtx,CMockString_channel);
+    UNITY_TEST_ASSERT_EQUAL_HEX32(cmock_call_instance->Expected_channel, channel, cmock_line, CMockStringMismatch);
+  }
+  }
+  if (Mock.IMPL_STM32_ADC_CreateCtx_CallbackFunctionPointer != NULL)
+  {
+    UNITY_SET_DETAIL(CMockString_IMPL_STM32_ADC_CreateCtx);
+    cmock_call_instance->ReturnVal = Mock.IMPL_STM32_ADC_CreateCtx_CallbackFunctionPointer(hadc, channel, Mock.IMPL_STM32_ADC_CreateCtx_CallbackCalls++);
+  }
+  if (cmock_call_instance->ReturnThruPtr_hadc_Used)
+  {
+    UNITY_TEST_ASSERT_NOT_NULL(hadc, cmock_line, CMockStringPtrIsNULL);
+    CMOCK_MEMCPY((void*)hadc, (const void*)cmock_call_instance->ReturnThruPtr_hadc_Val,
+      cmock_call_instance->ReturnThruPtr_hadc_Size);
+  }
+  UNITY_CLR_DETAILS();
+  return cmock_call_instance->ReturnVal;
+}
+
+void CMockExpectParameters_IMPL_STM32_ADC_CreateCtx(CMOCK_IMPL_STM32_ADC_CreateCtx_CALL_INSTANCE* cmock_call_instance, ADC_HandleTypeDef* hadc, uint32_t channel);
+void CMockExpectParameters_IMPL_STM32_ADC_CreateCtx(CMOCK_IMPL_STM32_ADC_CreateCtx_CALL_INSTANCE* cmock_call_instance, ADC_HandleTypeDef* hadc, uint32_t channel)
+{
+  cmock_call_instance->Expected_hadc = hadc;
+  cmock_call_instance->IgnoreArg_hadc = 0;
+  cmock_call_instance->ReturnThruPtr_hadc_Used = 0;
+  cmock_call_instance->Expected_channel = channel;
+  cmock_call_instance->IgnoreArg_channel = 0;
+}
+
+void IMPL_STM32_ADC_CreateCtx_CMockIgnoreAndReturn(UNITY_LINE_TYPE cmock_line, void* cmock_to_return)
+{
+  CMOCK_MEM_INDEX_TYPE cmock_guts_index = CMock_Guts_MemNew(sizeof(CMOCK_IMPL_STM32_ADC_CreateCtx_CALL_INSTANCE));
+  CMOCK_IMPL_STM32_ADC_CreateCtx_CALL_INSTANCE* cmock_call_instance = (CMOCK_IMPL_STM32_ADC_CreateCtx_CALL_INSTANCE*)CMock_Guts_GetAddressFor(cmock_guts_index);
+  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringOutOfMemory);
+  memset(cmock_call_instance, 0, sizeof(*cmock_call_instance));
+  Mock.IMPL_STM32_ADC_CreateCtx_CallInstance = CMock_Guts_MemChain(Mock.IMPL_STM32_ADC_CreateCtx_CallInstance, cmock_guts_index);
+  Mock.IMPL_STM32_ADC_CreateCtx_IgnoreBool = (char)0;
+  cmock_call_instance->LineNumber = cmock_line;
+  cmock_call_instance->ExpectAnyArgsBool = (char)0;
+  cmock_call_instance->ReturnVal = cmock_to_return;
+  Mock.IMPL_STM32_ADC_CreateCtx_IgnoreBool = (char)1;
+}
+
+void IMPL_STM32_ADC_CreateCtx_CMockStopIgnore(void)
+{
+  if(Mock.IMPL_STM32_ADC_CreateCtx_IgnoreBool)
+    Mock.IMPL_STM32_ADC_CreateCtx_CallInstance = CMock_Guts_MemNext(Mock.IMPL_STM32_ADC_CreateCtx_CallInstance);
+  Mock.IMPL_STM32_ADC_CreateCtx_IgnoreBool = (char)0;
+}
+
+void IMPL_STM32_ADC_CreateCtx_CMockExpectAnyArgsAndReturn(UNITY_LINE_TYPE cmock_line, void* cmock_to_return)
+{
+  CMOCK_MEM_INDEX_TYPE cmock_guts_index = CMock_Guts_MemNew(sizeof(CMOCK_IMPL_STM32_ADC_CreateCtx_CALL_INSTANCE));
+  CMOCK_IMPL_STM32_ADC_CreateCtx_CALL_INSTANCE* cmock_call_instance = (CMOCK_IMPL_STM32_ADC_CreateCtx_CALL_INSTANCE*)CMock_Guts_GetAddressFor(cmock_guts_index);
+  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringOutOfMemory);
+  memset(cmock_call_instance, 0, sizeof(*cmock_call_instance));
+  Mock.IMPL_STM32_ADC_CreateCtx_CallInstance = CMock_Guts_MemChain(Mock.IMPL_STM32_ADC_CreateCtx_CallInstance, cmock_guts_index);
+  Mock.IMPL_STM32_ADC_CreateCtx_IgnoreBool = (char)0;
+  cmock_call_instance->LineNumber = cmock_line;
+  cmock_call_instance->CallOrder = ++GlobalExpectCount;
+  cmock_call_instance->ExpectAnyArgsBool = (char)0;
+  cmock_call_instance->ReturnVal = cmock_to_return;
+  cmock_call_instance->ExpectAnyArgsBool = (char)1;
+}
+
+void IMPL_STM32_ADC_CreateCtx_CMockExpectAndReturn(UNITY_LINE_TYPE cmock_line, ADC_HandleTypeDef* hadc, uint32_t channel, void* cmock_to_return)
+{
+  CMOCK_MEM_INDEX_TYPE cmock_guts_index = CMock_Guts_MemNew(sizeof(CMOCK_IMPL_STM32_ADC_CreateCtx_CALL_INSTANCE));
+  CMOCK_IMPL_STM32_ADC_CreateCtx_CALL_INSTANCE* cmock_call_instance = (CMOCK_IMPL_STM32_ADC_CreateCtx_CALL_INSTANCE*)CMock_Guts_GetAddressFor(cmock_guts_index);
+  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringOutOfMemory);
+  memset(cmock_call_instance, 0, sizeof(*cmock_call_instance));
+  Mock.IMPL_STM32_ADC_CreateCtx_CallInstance = CMock_Guts_MemChain(Mock.IMPL_STM32_ADC_CreateCtx_CallInstance, cmock_guts_index);
+  Mock.IMPL_STM32_ADC_CreateCtx_IgnoreBool = (char)0;
+  cmock_call_instance->LineNumber = cmock_line;
+  cmock_call_instance->CallOrder = ++GlobalExpectCount;
+  cmock_call_instance->ExpectAnyArgsBool = (char)0;
+  CMockExpectParameters_IMPL_STM32_ADC_CreateCtx(cmock_call_instance, hadc, channel);
+  cmock_call_instance->ReturnVal = cmock_to_return;
+}
+
+void IMPL_STM32_ADC_CreateCtx_AddCallback(CMOCK_IMPL_STM32_ADC_CreateCtx_CALLBACK Callback)
+{
+  Mock.IMPL_STM32_ADC_CreateCtx_IgnoreBool = (char)0;
+  Mock.IMPL_STM32_ADC_CreateCtx_CallbackBool = (char)1;
+  Mock.IMPL_STM32_ADC_CreateCtx_CallbackCalls = 0;
+  Mock.IMPL_STM32_ADC_CreateCtx_CallbackFunctionPointer = Callback;
+}
+
+int IMPL_STM32_ADC_CreateCtx_CallCount(void)
+{
+  return Mock.IMPL_STM32_ADC_CreateCtx_CallbackCalls;
+}
+
+void IMPL_STM32_ADC_CreateCtx_Stub(CMOCK_IMPL_STM32_ADC_CreateCtx_CALLBACK Callback)
+{
+  Mock.IMPL_STM32_ADC_CreateCtx_IgnoreBool = (char)0;
+  Mock.IMPL_STM32_ADC_CreateCtx_CallbackBool = (char)0;
+  Mock.IMPL_STM32_ADC_CreateCtx_CallbackCalls = 0;
+  Mock.IMPL_STM32_ADC_CreateCtx_CallbackFunctionPointer = Callback;
+}
+
+void IMPL_STM32_ADC_CreateCtx_CMockReturnMemThruPtr_hadc(UNITY_LINE_TYPE cmock_line, ADC_HandleTypeDef const* hadc, size_t cmock_size)
+{
+  CMOCK_IMPL_STM32_ADC_CreateCtx_CALL_INSTANCE* cmock_call_instance = (CMOCK_IMPL_STM32_ADC_CreateCtx_CALL_INSTANCE*)CMock_Guts_GetAddressFor(CMock_Guts_MemEndOfChain(Mock.IMPL_STM32_ADC_CreateCtx_CallInstance));
+  if (Mock.IMPL_STM32_ADC_CreateCtx_IgnoreBool &&
+      (cmock_call_instance == NULL || cmock_call_instance->ReturnThruPtr_hadc_Used))
+  {
+    CMOCK_MEM_INDEX_TYPE cmock_guts_index = CMock_Guts_MemNew(sizeof(CMOCK_IMPL_STM32_ADC_CreateCtx_CALL_INSTANCE));
+    CMOCK_IMPL_STM32_ADC_CreateCtx_CALL_INSTANCE* new_instance = (CMOCK_IMPL_STM32_ADC_CreateCtx_CALL_INSTANCE*)CMock_Guts_GetAddressFor(cmock_guts_index);
+    UNITY_TEST_ASSERT_NOT_NULL(new_instance, cmock_line, CMockStringOutOfMemory);
+    memset(new_instance, 0, sizeof(*new_instance));
+    new_instance->LineNumber = cmock_line;
+    if (cmock_call_instance != NULL)
+      new_instance->ReturnVal = cmock_call_instance->ReturnVal;
+    Mock.IMPL_STM32_ADC_CreateCtx_CallInstance = CMock_Guts_MemChain(Mock.IMPL_STM32_ADC_CreateCtx_CallInstance, cmock_guts_index);
+    cmock_call_instance = new_instance;
+  }
+  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringPtrPreExp);
+  cmock_call_instance->ReturnThruPtr_hadc_Used = 1;
+  cmock_call_instance->ReturnThruPtr_hadc_Val = hadc;
+  cmock_call_instance->ReturnThruPtr_hadc_Size = cmock_size;
+}
+
+void IMPL_STM32_ADC_CreateCtx_CMockIgnoreArg_hadc(UNITY_LINE_TYPE cmock_line)
+{
+  CMOCK_IMPL_STM32_ADC_CreateCtx_CALL_INSTANCE* cmock_call_instance = (CMOCK_IMPL_STM32_ADC_CreateCtx_CALL_INSTANCE*)CMock_Guts_GetAddressFor(CMock_Guts_MemEndOfChain(Mock.IMPL_STM32_ADC_CreateCtx_CallInstance));
+  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringIgnPreExp);
+  cmock_call_instance->IgnoreArg_hadc = 1;
+}
+
+void IMPL_STM32_ADC_CreateCtx_CMockIgnoreArg_channel(UNITY_LINE_TYPE cmock_line)
+{
+  CMOCK_IMPL_STM32_ADC_CreateCtx_CALL_INSTANCE* cmock_call_instance = (CMOCK_IMPL_STM32_ADC_CreateCtx_CALL_INSTANCE*)CMock_Guts_GetAddressFor(CMock_Guts_MemEndOfChain(Mock.IMPL_STM32_ADC_CreateCtx_CallInstance));
+  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringIgnPreExp);
+  cmock_call_instance->IgnoreArg_channel = 1;
+}
+
+const ADC_Ops_s* IMPL_STM32_ADC_GetOps(void)
+{
+  UNITY_LINE_TYPE cmock_line = TEST_LINE_NUM;
+  CMOCK_IMPL_STM32_ADC_GetOps_CALL_INSTANCE* cmock_call_instance;
+  UNITY_SET_DETAIL(CMockString_IMPL_STM32_ADC_GetOps);
+  cmock_call_instance = (CMOCK_IMPL_STM32_ADC_GetOps_CALL_INSTANCE*)CMock_Guts_GetAddressFor(Mock.IMPL_STM32_ADC_GetOps_CallInstance);
+  Mock.IMPL_STM32_ADC_GetOps_CallInstance = CMock_Guts_MemNext(Mock.IMPL_STM32_ADC_GetOps_CallInstance);
+  if (Mock.IMPL_STM32_ADC_GetOps_IgnoreBool)
+  {
+    UNITY_CLR_DETAILS();
+    if (cmock_call_instance == NULL)
+      return Mock.IMPL_STM32_ADC_GetOps_FinalReturn;
+    Mock.IMPL_STM32_ADC_GetOps_FinalReturn = cmock_call_instance->ReturnVal;
+    return cmock_call_instance->ReturnVal;
+  }
+  if (!Mock.IMPL_STM32_ADC_GetOps_CallbackBool &&
+      Mock.IMPL_STM32_ADC_GetOps_CallbackFunctionPointer != NULL)
+  {
+    const ADC_Ops_s* cmock_cb_ret = Mock.IMPL_STM32_ADC_GetOps_CallbackFunctionPointer(Mock.IMPL_STM32_ADC_GetOps_CallbackCalls++);
+    UNITY_CLR_DETAILS();
+    return cmock_cb_ret;
+  }
+  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringCalledMore);
+  cmock_line = cmock_call_instance->LineNumber;
+  if (cmock_call_instance->CallOrder > ++GlobalVerifyOrder)
+    UNITY_TEST_FAIL(cmock_line, CMockStringCalledEarly);
+  if (cmock_call_instance->CallOrder < GlobalVerifyOrder)
+    UNITY_TEST_FAIL(cmock_line, CMockStringCalledLate);
+  if (Mock.IMPL_STM32_ADC_GetOps_CallbackFunctionPointer != NULL)
+  {
+    UNITY_SET_DETAIL(CMockString_IMPL_STM32_ADC_GetOps);
+    cmock_call_instance->ReturnVal = Mock.IMPL_STM32_ADC_GetOps_CallbackFunctionPointer(Mock.IMPL_STM32_ADC_GetOps_CallbackCalls++);
+  }
+  UNITY_CLR_DETAILS();
+  return cmock_call_instance->ReturnVal;
+}
+
+void IMPL_STM32_ADC_GetOps_CMockIgnoreAndReturn(UNITY_LINE_TYPE cmock_line, const ADC_Ops_s* cmock_to_return)
+{
+  CMOCK_MEM_INDEX_TYPE cmock_guts_index = CMock_Guts_MemNew(sizeof(CMOCK_IMPL_STM32_ADC_GetOps_CALL_INSTANCE));
+  CMOCK_IMPL_STM32_ADC_GetOps_CALL_INSTANCE* cmock_call_instance = (CMOCK_IMPL_STM32_ADC_GetOps_CALL_INSTANCE*)CMock_Guts_GetAddressFor(cmock_guts_index);
+  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringOutOfMemory);
+  memset(cmock_call_instance, 0, sizeof(*cmock_call_instance));
+  Mock.IMPL_STM32_ADC_GetOps_CallInstance = CMock_Guts_MemChain(Mock.IMPL_STM32_ADC_GetOps_CallInstance, cmock_guts_index);
+  Mock.IMPL_STM32_ADC_GetOps_IgnoreBool = (char)0;
+  cmock_call_instance->LineNumber = cmock_line;
+  cmock_call_instance->ExpectAnyArgsBool = (char)0;
+  cmock_call_instance->ReturnVal = cmock_to_return;
+  Mock.IMPL_STM32_ADC_GetOps_IgnoreBool = (char)1;
+}
+
+void IMPL_STM32_ADC_GetOps_CMockStopIgnore(void)
+{
+  if(Mock.IMPL_STM32_ADC_GetOps_IgnoreBool)
+    Mock.IMPL_STM32_ADC_GetOps_CallInstance = CMock_Guts_MemNext(Mock.IMPL_STM32_ADC_GetOps_CallInstance);
+  Mock.IMPL_STM32_ADC_GetOps_IgnoreBool = (char)0;
+}
+
+void IMPL_STM32_ADC_GetOps_CMockExpectAndReturn(UNITY_LINE_TYPE cmock_line, const ADC_Ops_s* cmock_to_return)
+{
+  CMOCK_MEM_INDEX_TYPE cmock_guts_index = CMock_Guts_MemNew(sizeof(CMOCK_IMPL_STM32_ADC_GetOps_CALL_INSTANCE));
+  CMOCK_IMPL_STM32_ADC_GetOps_CALL_INSTANCE* cmock_call_instance = (CMOCK_IMPL_STM32_ADC_GetOps_CALL_INSTANCE*)CMock_Guts_GetAddressFor(cmock_guts_index);
+  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringOutOfMemory);
+  memset(cmock_call_instance, 0, sizeof(*cmock_call_instance));
+  Mock.IMPL_STM32_ADC_GetOps_CallInstance = CMock_Guts_MemChain(Mock.IMPL_STM32_ADC_GetOps_CallInstance, cmock_guts_index);
+  Mock.IMPL_STM32_ADC_GetOps_IgnoreBool = (char)0;
+  cmock_call_instance->LineNumber = cmock_line;
+  cmock_call_instance->CallOrder = ++GlobalExpectCount;
+  cmock_call_instance->ExpectAnyArgsBool = (char)0;
+  cmock_call_instance->ReturnVal = cmock_to_return;
+}
+
+void IMPL_STM32_ADC_GetOps_AddCallback(CMOCK_IMPL_STM32_ADC_GetOps_CALLBACK Callback)
+{
+  Mock.IMPL_STM32_ADC_GetOps_IgnoreBool = (char)0;
+  Mock.IMPL_STM32_ADC_GetOps_CallbackBool = (char)1;
+  Mock.IMPL_STM32_ADC_GetOps_CallbackCalls = 0;
+  Mock.IMPL_STM32_ADC_GetOps_CallbackFunctionPointer = Callback;
+}
+
+int IMPL_STM32_ADC_GetOps_CallCount(void)
+{
+  return Mock.IMPL_STM32_ADC_GetOps_CallbackCalls;
+}
+
+void IMPL_STM32_ADC_GetOps_Stub(CMOCK_IMPL_STM32_ADC_GetOps_CALLBACK Callback)
+{
+  Mock.IMPL_STM32_ADC_GetOps_IgnoreBool = (char)0;
+  Mock.IMPL_STM32_ADC_GetOps_CallbackBool = (char)0;
+  Mock.IMPL_STM32_ADC_GetOps_CallbackCalls = 0;
+  Mock.IMPL_STM32_ADC_GetOps_CallbackFunctionPointer = Callback;
+}
+
+void* IMPL_STM32_GPIO_CreateCtx(GPIO_TypeDef* port, uint16_t pin)
+{
+  UNITY_LINE_TYPE cmock_line = TEST_LINE_NUM;
+  CMOCK_IMPL_STM32_GPIO_CreateCtx_CALL_INSTANCE* cmock_call_instance;
+  UNITY_SET_DETAIL(CMockString_IMPL_STM32_GPIO_CreateCtx);
+  cmock_call_instance = (CMOCK_IMPL_STM32_GPIO_CreateCtx_CALL_INSTANCE*)CMock_Guts_GetAddressFor(Mock.IMPL_STM32_GPIO_CreateCtx_CallInstance);
+  Mock.IMPL_STM32_GPIO_CreateCtx_CallInstance = CMock_Guts_MemNext(Mock.IMPL_STM32_GPIO_CreateCtx_CallInstance);
+  if (Mock.IMPL_STM32_GPIO_CreateCtx_IgnoreBool && cmock_call_instance != NULL &&
+      cmock_call_instance->ReturnThruPtr_port_Used)
+  {
+    UNITY_TEST_ASSERT_NOT_NULL(port, cmock_line, CMockStringPtrIsNULL);
+    CMOCK_MEMCPY((void*)port, (const void*)cmock_call_instance->ReturnThruPtr_port_Val,
+      cmock_call_instance->ReturnThruPtr_port_Size);
+  }
+  if (Mock.IMPL_STM32_GPIO_CreateCtx_IgnoreBool)
+  {
+    UNITY_CLR_DETAILS();
+    if (cmock_call_instance == NULL)
+      return Mock.IMPL_STM32_GPIO_CreateCtx_FinalReturn;
+    Mock.IMPL_STM32_GPIO_CreateCtx_FinalReturn = cmock_call_instance->ReturnVal;
+    return cmock_call_instance->ReturnVal;
+  }
+  if (!Mock.IMPL_STM32_GPIO_CreateCtx_CallbackBool &&
+      Mock.IMPL_STM32_GPIO_CreateCtx_CallbackFunctionPointer != NULL)
+  {
+    void* cmock_cb_ret = Mock.IMPL_STM32_GPIO_CreateCtx_CallbackFunctionPointer(port, pin, Mock.IMPL_STM32_GPIO_CreateCtx_CallbackCalls++);
+    UNITY_CLR_DETAILS();
+    return cmock_cb_ret;
+  }
+  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringCalledMore);
+  cmock_line = cmock_call_instance->LineNumber;
+  if (cmock_call_instance->CallOrder > ++GlobalVerifyOrder)
+    UNITY_TEST_FAIL(cmock_line, CMockStringCalledEarly);
+  if (cmock_call_instance->CallOrder < GlobalVerifyOrder)
+    UNITY_TEST_FAIL(cmock_line, CMockStringCalledLate);
+  if (!cmock_call_instance->ExpectAnyArgsBool)
+  {
+  if (!cmock_call_instance->IgnoreArg_port)
+  {
+    UNITY_SET_DETAILS(CMockString_IMPL_STM32_GPIO_CreateCtx,CMockString_port);
+    UNITY_TEST_ASSERT_EQUAL_MEMORY(cmock_call_instance->Expected_port, port, sizeof(GPIO_TypeDef), cmock_line, CMockStringMismatch);
+  }
+  if (!cmock_call_instance->IgnoreArg_pin)
+  {
+    UNITY_SET_DETAILS(CMockString_IMPL_STM32_GPIO_CreateCtx,CMockString_pin);
+    UNITY_TEST_ASSERT_EQUAL_HEX16(cmock_call_instance->Expected_pin, pin, cmock_line, CMockStringMismatch);
+  }
+  }
+  if (Mock.IMPL_STM32_GPIO_CreateCtx_CallbackFunctionPointer != NULL)
+  {
+    UNITY_SET_DETAIL(CMockString_IMPL_STM32_GPIO_CreateCtx);
+    cmock_call_instance->ReturnVal = Mock.IMPL_STM32_GPIO_CreateCtx_CallbackFunctionPointer(port, pin, Mock.IMPL_STM32_GPIO_CreateCtx_CallbackCalls++);
+  }
+  if (cmock_call_instance->ReturnThruPtr_port_Used)
+  {
+    UNITY_TEST_ASSERT_NOT_NULL(port, cmock_line, CMockStringPtrIsNULL);
+    CMOCK_MEMCPY((void*)port, (const void*)cmock_call_instance->ReturnThruPtr_port_Val,
+      cmock_call_instance->ReturnThruPtr_port_Size);
+  }
+  UNITY_CLR_DETAILS();
+  return cmock_call_instance->ReturnVal;
+}
+
+void CMockExpectParameters_IMPL_STM32_GPIO_CreateCtx(CMOCK_IMPL_STM32_GPIO_CreateCtx_CALL_INSTANCE* cmock_call_instance, GPIO_TypeDef* port, uint16_t pin);
+void CMockExpectParameters_IMPL_STM32_GPIO_CreateCtx(CMOCK_IMPL_STM32_GPIO_CreateCtx_CALL_INSTANCE* cmock_call_instance, GPIO_TypeDef* port, uint16_t pin)
+{
+  cmock_call_instance->Expected_port = port;
+  cmock_call_instance->IgnoreArg_port = 0;
+  cmock_call_instance->ReturnThruPtr_port_Used = 0;
+  cmock_call_instance->Expected_pin = pin;
+  cmock_call_instance->IgnoreArg_pin = 0;
+}
+
+void IMPL_STM32_GPIO_CreateCtx_CMockIgnoreAndReturn(UNITY_LINE_TYPE cmock_line, void* cmock_to_return)
+{
+  CMOCK_MEM_INDEX_TYPE cmock_guts_index = CMock_Guts_MemNew(sizeof(CMOCK_IMPL_STM32_GPIO_CreateCtx_CALL_INSTANCE));
+  CMOCK_IMPL_STM32_GPIO_CreateCtx_CALL_INSTANCE* cmock_call_instance = (CMOCK_IMPL_STM32_GPIO_CreateCtx_CALL_INSTANCE*)CMock_Guts_GetAddressFor(cmock_guts_index);
+  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringOutOfMemory);
+  memset(cmock_call_instance, 0, sizeof(*cmock_call_instance));
+  Mock.IMPL_STM32_GPIO_CreateCtx_CallInstance = CMock_Guts_MemChain(Mock.IMPL_STM32_GPIO_CreateCtx_CallInstance, cmock_guts_index);
+  Mock.IMPL_STM32_GPIO_CreateCtx_IgnoreBool = (char)0;
+  cmock_call_instance->LineNumber = cmock_line;
+  cmock_call_instance->ExpectAnyArgsBool = (char)0;
+  cmock_call_instance->ReturnVal = cmock_to_return;
+  Mock.IMPL_STM32_GPIO_CreateCtx_IgnoreBool = (char)1;
+}
+
+void IMPL_STM32_GPIO_CreateCtx_CMockStopIgnore(void)
+{
+  if(Mock.IMPL_STM32_GPIO_CreateCtx_IgnoreBool)
+    Mock.IMPL_STM32_GPIO_CreateCtx_CallInstance = CMock_Guts_MemNext(Mock.IMPL_STM32_GPIO_CreateCtx_CallInstance);
+  Mock.IMPL_STM32_GPIO_CreateCtx_IgnoreBool = (char)0;
+}
+
+void IMPL_STM32_GPIO_CreateCtx_CMockExpectAnyArgsAndReturn(UNITY_LINE_TYPE cmock_line, void* cmock_to_return)
+{
+  CMOCK_MEM_INDEX_TYPE cmock_guts_index = CMock_Guts_MemNew(sizeof(CMOCK_IMPL_STM32_GPIO_CreateCtx_CALL_INSTANCE));
+  CMOCK_IMPL_STM32_GPIO_CreateCtx_CALL_INSTANCE* cmock_call_instance = (CMOCK_IMPL_STM32_GPIO_CreateCtx_CALL_INSTANCE*)CMock_Guts_GetAddressFor(cmock_guts_index);
+  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringOutOfMemory);
+  memset(cmock_call_instance, 0, sizeof(*cmock_call_instance));
+  Mock.IMPL_STM32_GPIO_CreateCtx_CallInstance = CMock_Guts_MemChain(Mock.IMPL_STM32_GPIO_CreateCtx_CallInstance, cmock_guts_index);
+  Mock.IMPL_STM32_GPIO_CreateCtx_IgnoreBool = (char)0;
+  cmock_call_instance->LineNumber = cmock_line;
+  cmock_call_instance->CallOrder = ++GlobalExpectCount;
+  cmock_call_instance->ExpectAnyArgsBool = (char)0;
+  cmock_call_instance->ReturnVal = cmock_to_return;
+  cmock_call_instance->ExpectAnyArgsBool = (char)1;
+}
+
+void IMPL_STM32_GPIO_CreateCtx_CMockExpectAndReturn(UNITY_LINE_TYPE cmock_line, GPIO_TypeDef* port, uint16_t pin, void* cmock_to_return)
+{
+  CMOCK_MEM_INDEX_TYPE cmock_guts_index = CMock_Guts_MemNew(sizeof(CMOCK_IMPL_STM32_GPIO_CreateCtx_CALL_INSTANCE));
+  CMOCK_IMPL_STM32_GPIO_CreateCtx_CALL_INSTANCE* cmock_call_instance = (CMOCK_IMPL_STM32_GPIO_CreateCtx_CALL_INSTANCE*)CMock_Guts_GetAddressFor(cmock_guts_index);
+  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringOutOfMemory);
+  memset(cmock_call_instance, 0, sizeof(*cmock_call_instance));
+  Mock.IMPL_STM32_GPIO_CreateCtx_CallInstance = CMock_Guts_MemChain(Mock.IMPL_STM32_GPIO_CreateCtx_CallInstance, cmock_guts_index);
+  Mock.IMPL_STM32_GPIO_CreateCtx_IgnoreBool = (char)0;
+  cmock_call_instance->LineNumber = cmock_line;
+  cmock_call_instance->CallOrder = ++GlobalExpectCount;
+  cmock_call_instance->ExpectAnyArgsBool = (char)0;
+  CMockExpectParameters_IMPL_STM32_GPIO_CreateCtx(cmock_call_instance, port, pin);
+  cmock_call_instance->ReturnVal = cmock_to_return;
+}
+
+void IMPL_STM32_GPIO_CreateCtx_AddCallback(CMOCK_IMPL_STM32_GPIO_CreateCtx_CALLBACK Callback)
+{
+  Mock.IMPL_STM32_GPIO_CreateCtx_IgnoreBool = (char)0;
+  Mock.IMPL_STM32_GPIO_CreateCtx_CallbackBool = (char)1;
+  Mock.IMPL_STM32_GPIO_CreateCtx_CallbackCalls = 0;
+  Mock.IMPL_STM32_GPIO_CreateCtx_CallbackFunctionPointer = Callback;
+}
+
+int IMPL_STM32_GPIO_CreateCtx_CallCount(void)
+{
+  return Mock.IMPL_STM32_GPIO_CreateCtx_CallbackCalls;
+}
+
+void IMPL_STM32_GPIO_CreateCtx_Stub(CMOCK_IMPL_STM32_GPIO_CreateCtx_CALLBACK Callback)
+{
+  Mock.IMPL_STM32_GPIO_CreateCtx_IgnoreBool = (char)0;
+  Mock.IMPL_STM32_GPIO_CreateCtx_CallbackBool = (char)0;
+  Mock.IMPL_STM32_GPIO_CreateCtx_CallbackCalls = 0;
+  Mock.IMPL_STM32_GPIO_CreateCtx_CallbackFunctionPointer = Callback;
+}
+
+void IMPL_STM32_GPIO_CreateCtx_CMockReturnMemThruPtr_port(UNITY_LINE_TYPE cmock_line, GPIO_TypeDef const* port, size_t cmock_size)
+{
+  CMOCK_IMPL_STM32_GPIO_CreateCtx_CALL_INSTANCE* cmock_call_instance = (CMOCK_IMPL_STM32_GPIO_CreateCtx_CALL_INSTANCE*)CMock_Guts_GetAddressFor(CMock_Guts_MemEndOfChain(Mock.IMPL_STM32_GPIO_CreateCtx_CallInstance));
+  if (Mock.IMPL_STM32_GPIO_CreateCtx_IgnoreBool &&
+      (cmock_call_instance == NULL || cmock_call_instance->ReturnThruPtr_port_Used))
+  {
+    CMOCK_MEM_INDEX_TYPE cmock_guts_index = CMock_Guts_MemNew(sizeof(CMOCK_IMPL_STM32_GPIO_CreateCtx_CALL_INSTANCE));
+    CMOCK_IMPL_STM32_GPIO_CreateCtx_CALL_INSTANCE* new_instance = (CMOCK_IMPL_STM32_GPIO_CreateCtx_CALL_INSTANCE*)CMock_Guts_GetAddressFor(cmock_guts_index);
+    UNITY_TEST_ASSERT_NOT_NULL(new_instance, cmock_line, CMockStringOutOfMemory);
+    memset(new_instance, 0, sizeof(*new_instance));
+    new_instance->LineNumber = cmock_line;
+    if (cmock_call_instance != NULL)
+      new_instance->ReturnVal = cmock_call_instance->ReturnVal;
+    Mock.IMPL_STM32_GPIO_CreateCtx_CallInstance = CMock_Guts_MemChain(Mock.IMPL_STM32_GPIO_CreateCtx_CallInstance, cmock_guts_index);
+    cmock_call_instance = new_instance;
+  }
+  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringPtrPreExp);
+  cmock_call_instance->ReturnThruPtr_port_Used = 1;
+  cmock_call_instance->ReturnThruPtr_port_Val = port;
+  cmock_call_instance->ReturnThruPtr_port_Size = cmock_size;
+}
+
+void IMPL_STM32_GPIO_CreateCtx_CMockIgnoreArg_port(UNITY_LINE_TYPE cmock_line)
+{
+  CMOCK_IMPL_STM32_GPIO_CreateCtx_CALL_INSTANCE* cmock_call_instance = (CMOCK_IMPL_STM32_GPIO_CreateCtx_CALL_INSTANCE*)CMock_Guts_GetAddressFor(CMock_Guts_MemEndOfChain(Mock.IMPL_STM32_GPIO_CreateCtx_CallInstance));
+  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringIgnPreExp);
+  cmock_call_instance->IgnoreArg_port = 1;
+}
+
+void IMPL_STM32_GPIO_CreateCtx_CMockIgnoreArg_pin(UNITY_LINE_TYPE cmock_line)
+{
+  CMOCK_IMPL_STM32_GPIO_CreateCtx_CALL_INSTANCE* cmock_call_instance = (CMOCK_IMPL_STM32_GPIO_CreateCtx_CALL_INSTANCE*)CMock_Guts_GetAddressFor(CMock_Guts_MemEndOfChain(Mock.IMPL_STM32_GPIO_CreateCtx_CallInstance));
+  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringIgnPreExp);
+  cmock_call_instance->IgnoreArg_pin = 1;
+}
+
+const GPIO_Ops_s* IMPL_STM32_GPIO_GetOps(void)
+{
+  UNITY_LINE_TYPE cmock_line = TEST_LINE_NUM;
+  CMOCK_IMPL_STM32_GPIO_GetOps_CALL_INSTANCE* cmock_call_instance;
+  UNITY_SET_DETAIL(CMockString_IMPL_STM32_GPIO_GetOps);
+  cmock_call_instance = (CMOCK_IMPL_STM32_GPIO_GetOps_CALL_INSTANCE*)CMock_Guts_GetAddressFor(Mock.IMPL_STM32_GPIO_GetOps_CallInstance);
+  Mock.IMPL_STM32_GPIO_GetOps_CallInstance = CMock_Guts_MemNext(Mock.IMPL_STM32_GPIO_GetOps_CallInstance);
+  if (Mock.IMPL_STM32_GPIO_GetOps_IgnoreBool)
+  {
+    UNITY_CLR_DETAILS();
+    if (cmock_call_instance == NULL)
+      return Mock.IMPL_STM32_GPIO_GetOps_FinalReturn;
+    Mock.IMPL_STM32_GPIO_GetOps_FinalReturn = cmock_call_instance->ReturnVal;
+    return cmock_call_instance->ReturnVal;
+  }
+  if (!Mock.IMPL_STM32_GPIO_GetOps_CallbackBool &&
+      Mock.IMPL_STM32_GPIO_GetOps_CallbackFunctionPointer != NULL)
+  {
+    const GPIO_Ops_s* cmock_cb_ret = Mock.IMPL_STM32_GPIO_GetOps_CallbackFunctionPointer(Mock.IMPL_STM32_GPIO_GetOps_CallbackCalls++);
+    UNITY_CLR_DETAILS();
+    return cmock_cb_ret;
+  }
+  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringCalledMore);
+  cmock_line = cmock_call_instance->LineNumber;
+  if (cmock_call_instance->CallOrder > ++GlobalVerifyOrder)
+    UNITY_TEST_FAIL(cmock_line, CMockStringCalledEarly);
+  if (cmock_call_instance->CallOrder < GlobalVerifyOrder)
+    UNITY_TEST_FAIL(cmock_line, CMockStringCalledLate);
+  if (Mock.IMPL_STM32_GPIO_GetOps_CallbackFunctionPointer != NULL)
+  {
+    UNITY_SET_DETAIL(CMockString_IMPL_STM32_GPIO_GetOps);
+    cmock_call_instance->ReturnVal = Mock.IMPL_STM32_GPIO_GetOps_CallbackFunctionPointer(Mock.IMPL_STM32_GPIO_GetOps_CallbackCalls++);
+  }
+  UNITY_CLR_DETAILS();
+  return cmock_call_instance->ReturnVal;
+}
+
+void IMPL_STM32_GPIO_GetOps_CMockIgnoreAndReturn(UNITY_LINE_TYPE cmock_line, const GPIO_Ops_s* cmock_to_return)
+{
+  CMOCK_MEM_INDEX_TYPE cmock_guts_index = CMock_Guts_MemNew(sizeof(CMOCK_IMPL_STM32_GPIO_GetOps_CALL_INSTANCE));
+  CMOCK_IMPL_STM32_GPIO_GetOps_CALL_INSTANCE* cmock_call_instance = (CMOCK_IMPL_STM32_GPIO_GetOps_CALL_INSTANCE*)CMock_Guts_GetAddressFor(cmock_guts_index);
+  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringOutOfMemory);
+  memset(cmock_call_instance, 0, sizeof(*cmock_call_instance));
+  Mock.IMPL_STM32_GPIO_GetOps_CallInstance = CMock_Guts_MemChain(Mock.IMPL_STM32_GPIO_GetOps_CallInstance, cmock_guts_index);
+  Mock.IMPL_STM32_GPIO_GetOps_IgnoreBool = (char)0;
+  cmock_call_instance->LineNumber = cmock_line;
+  cmock_call_instance->ExpectAnyArgsBool = (char)0;
+  cmock_call_instance->ReturnVal = cmock_to_return;
+  Mock.IMPL_STM32_GPIO_GetOps_IgnoreBool = (char)1;
+}
+
+void IMPL_STM32_GPIO_GetOps_CMockStopIgnore(void)
+{
+  if(Mock.IMPL_STM32_GPIO_GetOps_IgnoreBool)
+    Mock.IMPL_STM32_GPIO_GetOps_CallInstance = CMock_Guts_MemNext(Mock.IMPL_STM32_GPIO_GetOps_CallInstance);
+  Mock.IMPL_STM32_GPIO_GetOps_IgnoreBool = (char)0;
+}
+
+void IMPL_STM32_GPIO_GetOps_CMockExpectAndReturn(UNITY_LINE_TYPE cmock_line, const GPIO_Ops_s* cmock_to_return)
+{
+  CMOCK_MEM_INDEX_TYPE cmock_guts_index = CMock_Guts_MemNew(sizeof(CMOCK_IMPL_STM32_GPIO_GetOps_CALL_INSTANCE));
+  CMOCK_IMPL_STM32_GPIO_GetOps_CALL_INSTANCE* cmock_call_instance = (CMOCK_IMPL_STM32_GPIO_GetOps_CALL_INSTANCE*)CMock_Guts_GetAddressFor(cmock_guts_index);
+  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringOutOfMemory);
+  memset(cmock_call_instance, 0, sizeof(*cmock_call_instance));
+  Mock.IMPL_STM32_GPIO_GetOps_CallInstance = CMock_Guts_MemChain(Mock.IMPL_STM32_GPIO_GetOps_CallInstance, cmock_guts_index);
+  Mock.IMPL_STM32_GPIO_GetOps_IgnoreBool = (char)0;
+  cmock_call_instance->LineNumber = cmock_line;
+  cmock_call_instance->CallOrder = ++GlobalExpectCount;
+  cmock_call_instance->ExpectAnyArgsBool = (char)0;
+  cmock_call_instance->ReturnVal = cmock_to_return;
+}
+
+void IMPL_STM32_GPIO_GetOps_AddCallback(CMOCK_IMPL_STM32_GPIO_GetOps_CALLBACK Callback)
+{
+  Mock.IMPL_STM32_GPIO_GetOps_IgnoreBool = (char)0;
+  Mock.IMPL_STM32_GPIO_GetOps_CallbackBool = (char)1;
+  Mock.IMPL_STM32_GPIO_GetOps_CallbackCalls = 0;
+  Mock.IMPL_STM32_GPIO_GetOps_CallbackFunctionPointer = Callback;
+}
+
+int IMPL_STM32_GPIO_GetOps_CallCount(void)
+{
+  return Mock.IMPL_STM32_GPIO_GetOps_CallbackCalls;
+}
+
+void IMPL_STM32_GPIO_GetOps_Stub(CMOCK_IMPL_STM32_GPIO_GetOps_CALLBACK Callback)
+{
+  Mock.IMPL_STM32_GPIO_GetOps_IgnoreBool = (char)0;
+  Mock.IMPL_STM32_GPIO_GetOps_CallbackBool = (char)0;
+  Mock.IMPL_STM32_GPIO_GetOps_CallbackCalls = 0;
+  Mock.IMPL_STM32_GPIO_GetOps_CallbackFunctionPointer = Callback;
+}
+
+void* IMPL_STM32_IIC_CreateCtx(I2C_HandleTypeDef* hi2c, uint16_t dev_addr, IIC_Xfer_Mode_e mode)
+{
+  UNITY_LINE_TYPE cmock_line = TEST_LINE_NUM;
+  CMOCK_IMPL_STM32_IIC_CreateCtx_CALL_INSTANCE* cmock_call_instance;
+  UNITY_SET_DETAIL(CMockString_IMPL_STM32_IIC_CreateCtx);
+  cmock_call_instance = (CMOCK_IMPL_STM32_IIC_CreateCtx_CALL_INSTANCE*)CMock_Guts_GetAddressFor(Mock.IMPL_STM32_IIC_CreateCtx_CallInstance);
+  Mock.IMPL_STM32_IIC_CreateCtx_CallInstance = CMock_Guts_MemNext(Mock.IMPL_STM32_IIC_CreateCtx_CallInstance);
+  if (Mock.IMPL_STM32_IIC_CreateCtx_IgnoreBool && cmock_call_instance != NULL &&
+      cmock_call_instance->ReturnThruPtr_hi2c_Used)
+  {
+    UNITY_TEST_ASSERT_NOT_NULL(hi2c, cmock_line, CMockStringPtrIsNULL);
+    CMOCK_MEMCPY((void*)hi2c, (const void*)cmock_call_instance->ReturnThruPtr_hi2c_Val,
+      cmock_call_instance->ReturnThruPtr_hi2c_Size);
+  }
+  if (Mock.IMPL_STM32_IIC_CreateCtx_IgnoreBool)
+  {
+    UNITY_CLR_DETAILS();
+    if (cmock_call_instance == NULL)
+      return Mock.IMPL_STM32_IIC_CreateCtx_FinalReturn;
+    Mock.IMPL_STM32_IIC_CreateCtx_FinalReturn = cmock_call_instance->ReturnVal;
+    return cmock_call_instance->ReturnVal;
+  }
+  if (!Mock.IMPL_STM32_IIC_CreateCtx_CallbackBool &&
+      Mock.IMPL_STM32_IIC_CreateCtx_CallbackFunctionPointer != NULL)
+  {
+    void* cmock_cb_ret = Mock.IMPL_STM32_IIC_CreateCtx_CallbackFunctionPointer(hi2c, dev_addr, mode, Mock.IMPL_STM32_IIC_CreateCtx_CallbackCalls++);
+    UNITY_CLR_DETAILS();
+    return cmock_cb_ret;
+  }
+  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringCalledMore);
+  cmock_line = cmock_call_instance->LineNumber;
+  if (cmock_call_instance->CallOrder > ++GlobalVerifyOrder)
+    UNITY_TEST_FAIL(cmock_line, CMockStringCalledEarly);
+  if (cmock_call_instance->CallOrder < GlobalVerifyOrder)
+    UNITY_TEST_FAIL(cmock_line, CMockStringCalledLate);
+  if (!cmock_call_instance->ExpectAnyArgsBool)
+  {
+  if (!cmock_call_instance->IgnoreArg_hi2c)
+  {
+    UNITY_SET_DETAILS(CMockString_IMPL_STM32_IIC_CreateCtx,CMockString_hi2c);
+    UNITY_TEST_ASSERT_EQUAL_MEMORY(cmock_call_instance->Expected_hi2c, hi2c, sizeof(I2C_HandleTypeDef), cmock_line, CMockStringMismatch);
+  }
+  if (!cmock_call_instance->IgnoreArg_dev_addr)
+  {
+    UNITY_SET_DETAILS(CMockString_IMPL_STM32_IIC_CreateCtx,CMockString_dev_addr);
+    UNITY_TEST_ASSERT_EQUAL_HEX16(cmock_call_instance->Expected_dev_addr, dev_addr, cmock_line, CMockStringMismatch);
+  }
+  if (!cmock_call_instance->IgnoreArg_mode)
+  {
+    UNITY_SET_DETAILS(CMockString_IMPL_STM32_IIC_CreateCtx,CMockString_mode);
+    UNITY_TEST_ASSERT_EQUAL_MEMORY(&cmock_call_instance->Expected_mode, &mode, sizeof(IIC_Xfer_Mode_e), cmock_line, CMockStringMismatch);
+  }
+  }
+  if (Mock.IMPL_STM32_IIC_CreateCtx_CallbackFunctionPointer != NULL)
+  {
+    UNITY_SET_DETAIL(CMockString_IMPL_STM32_IIC_CreateCtx);
+    cmock_call_instance->ReturnVal = Mock.IMPL_STM32_IIC_CreateCtx_CallbackFunctionPointer(hi2c, dev_addr, mode, Mock.IMPL_STM32_IIC_CreateCtx_CallbackCalls++);
+  }
+  if (cmock_call_instance->ReturnThruPtr_hi2c_Used)
+  {
+    UNITY_TEST_ASSERT_NOT_NULL(hi2c, cmock_line, CMockStringPtrIsNULL);
+    CMOCK_MEMCPY((void*)hi2c, (const void*)cmock_call_instance->ReturnThruPtr_hi2c_Val,
+      cmock_call_instance->ReturnThruPtr_hi2c_Size);
+  }
+  UNITY_CLR_DETAILS();
+  return cmock_call_instance->ReturnVal;
+}
+
+void CMockExpectParameters_IMPL_STM32_IIC_CreateCtx(CMOCK_IMPL_STM32_IIC_CreateCtx_CALL_INSTANCE* cmock_call_instance, I2C_HandleTypeDef* hi2c, uint16_t dev_addr, IIC_Xfer_Mode_e mode);
+void CMockExpectParameters_IMPL_STM32_IIC_CreateCtx(CMOCK_IMPL_STM32_IIC_CreateCtx_CALL_INSTANCE* cmock_call_instance, I2C_HandleTypeDef* hi2c, uint16_t dev_addr, IIC_Xfer_Mode_e mode)
+{
+  cmock_call_instance->Expected_hi2c = hi2c;
+  cmock_call_instance->IgnoreArg_hi2c = 0;
+  cmock_call_instance->ReturnThruPtr_hi2c_Used = 0;
+  cmock_call_instance->Expected_dev_addr = dev_addr;
+  cmock_call_instance->IgnoreArg_dev_addr = 0;
+  memcpy((void*)(&cmock_call_instance->Expected_mode), (const void*)(&mode),
+         sizeof(IIC_Xfer_Mode_e[sizeof(mode) == sizeof(IIC_Xfer_Mode_e) ? 1 : -1])); /* add IIC_Xfer_Mode_e to :treat_as_array if this causes an error */
+  cmock_call_instance->IgnoreArg_mode = 0;
+}
+
+void IMPL_STM32_IIC_CreateCtx_CMockIgnoreAndReturn(UNITY_LINE_TYPE cmock_line, void* cmock_to_return)
+{
+  CMOCK_MEM_INDEX_TYPE cmock_guts_index = CMock_Guts_MemNew(sizeof(CMOCK_IMPL_STM32_IIC_CreateCtx_CALL_INSTANCE));
+  CMOCK_IMPL_STM32_IIC_CreateCtx_CALL_INSTANCE* cmock_call_instance = (CMOCK_IMPL_STM32_IIC_CreateCtx_CALL_INSTANCE*)CMock_Guts_GetAddressFor(cmock_guts_index);
+  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringOutOfMemory);
+  memset(cmock_call_instance, 0, sizeof(*cmock_call_instance));
+  Mock.IMPL_STM32_IIC_CreateCtx_CallInstance = CMock_Guts_MemChain(Mock.IMPL_STM32_IIC_CreateCtx_CallInstance, cmock_guts_index);
+  Mock.IMPL_STM32_IIC_CreateCtx_IgnoreBool = (char)0;
+  cmock_call_instance->LineNumber = cmock_line;
+  cmock_call_instance->ExpectAnyArgsBool = (char)0;
+  cmock_call_instance->ReturnVal = cmock_to_return;
+  Mock.IMPL_STM32_IIC_CreateCtx_IgnoreBool = (char)1;
+}
+
+void IMPL_STM32_IIC_CreateCtx_CMockStopIgnore(void)
+{
+  if(Mock.IMPL_STM32_IIC_CreateCtx_IgnoreBool)
+    Mock.IMPL_STM32_IIC_CreateCtx_CallInstance = CMock_Guts_MemNext(Mock.IMPL_STM32_IIC_CreateCtx_CallInstance);
+  Mock.IMPL_STM32_IIC_CreateCtx_IgnoreBool = (char)0;
+}
+
+void IMPL_STM32_IIC_CreateCtx_CMockExpectAnyArgsAndReturn(UNITY_LINE_TYPE cmock_line, void* cmock_to_return)
+{
+  CMOCK_MEM_INDEX_TYPE cmock_guts_index = CMock_Guts_MemNew(sizeof(CMOCK_IMPL_STM32_IIC_CreateCtx_CALL_INSTANCE));
+  CMOCK_IMPL_STM32_IIC_CreateCtx_CALL_INSTANCE* cmock_call_instance = (CMOCK_IMPL_STM32_IIC_CreateCtx_CALL_INSTANCE*)CMock_Guts_GetAddressFor(cmock_guts_index);
+  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringOutOfMemory);
+  memset(cmock_call_instance, 0, sizeof(*cmock_call_instance));
+  Mock.IMPL_STM32_IIC_CreateCtx_CallInstance = CMock_Guts_MemChain(Mock.IMPL_STM32_IIC_CreateCtx_CallInstance, cmock_guts_index);
+  Mock.IMPL_STM32_IIC_CreateCtx_IgnoreBool = (char)0;
+  cmock_call_instance->LineNumber = cmock_line;
+  cmock_call_instance->CallOrder = ++GlobalExpectCount;
+  cmock_call_instance->ExpectAnyArgsBool = (char)0;
+  cmock_call_instance->ReturnVal = cmock_to_return;
+  cmock_call_instance->ExpectAnyArgsBool = (char)1;
+}
+
+void IMPL_STM32_IIC_CreateCtx_CMockExpectAndReturn(UNITY_LINE_TYPE cmock_line, I2C_HandleTypeDef* hi2c, uint16_t dev_addr, IIC_Xfer_Mode_e mode, void* cmock_to_return)
+{
+  CMOCK_MEM_INDEX_TYPE cmock_guts_index = CMock_Guts_MemNew(sizeof(CMOCK_IMPL_STM32_IIC_CreateCtx_CALL_INSTANCE));
+  CMOCK_IMPL_STM32_IIC_CreateCtx_CALL_INSTANCE* cmock_call_instance = (CMOCK_IMPL_STM32_IIC_CreateCtx_CALL_INSTANCE*)CMock_Guts_GetAddressFor(cmock_guts_index);
+  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringOutOfMemory);
+  memset(cmock_call_instance, 0, sizeof(*cmock_call_instance));
+  Mock.IMPL_STM32_IIC_CreateCtx_CallInstance = CMock_Guts_MemChain(Mock.IMPL_STM32_IIC_CreateCtx_CallInstance, cmock_guts_index);
+  Mock.IMPL_STM32_IIC_CreateCtx_IgnoreBool = (char)0;
+  cmock_call_instance->LineNumber = cmock_line;
+  cmock_call_instance->CallOrder = ++GlobalExpectCount;
+  cmock_call_instance->ExpectAnyArgsBool = (char)0;
+  CMockExpectParameters_IMPL_STM32_IIC_CreateCtx(cmock_call_instance, hi2c, dev_addr, mode);
+  cmock_call_instance->ReturnVal = cmock_to_return;
+}
+
+void IMPL_STM32_IIC_CreateCtx_AddCallback(CMOCK_IMPL_STM32_IIC_CreateCtx_CALLBACK Callback)
+{
+  Mock.IMPL_STM32_IIC_CreateCtx_IgnoreBool = (char)0;
+  Mock.IMPL_STM32_IIC_CreateCtx_CallbackBool = (char)1;
+  Mock.IMPL_STM32_IIC_CreateCtx_CallbackCalls = 0;
+  Mock.IMPL_STM32_IIC_CreateCtx_CallbackFunctionPointer = Callback;
+}
+
+int IMPL_STM32_IIC_CreateCtx_CallCount(void)
+{
+  return Mock.IMPL_STM32_IIC_CreateCtx_CallbackCalls;
+}
+
+void IMPL_STM32_IIC_CreateCtx_Stub(CMOCK_IMPL_STM32_IIC_CreateCtx_CALLBACK Callback)
+{
+  Mock.IMPL_STM32_IIC_CreateCtx_IgnoreBool = (char)0;
+  Mock.IMPL_STM32_IIC_CreateCtx_CallbackBool = (char)0;
+  Mock.IMPL_STM32_IIC_CreateCtx_CallbackCalls = 0;
+  Mock.IMPL_STM32_IIC_CreateCtx_CallbackFunctionPointer = Callback;
+}
+
+void IMPL_STM32_IIC_CreateCtx_CMockReturnMemThruPtr_hi2c(UNITY_LINE_TYPE cmock_line, I2C_HandleTypeDef const* hi2c, size_t cmock_size)
+{
+  CMOCK_IMPL_STM32_IIC_CreateCtx_CALL_INSTANCE* cmock_call_instance = (CMOCK_IMPL_STM32_IIC_CreateCtx_CALL_INSTANCE*)CMock_Guts_GetAddressFor(CMock_Guts_MemEndOfChain(Mock.IMPL_STM32_IIC_CreateCtx_CallInstance));
+  if (Mock.IMPL_STM32_IIC_CreateCtx_IgnoreBool &&
+      (cmock_call_instance == NULL || cmock_call_instance->ReturnThruPtr_hi2c_Used))
+  {
+    CMOCK_MEM_INDEX_TYPE cmock_guts_index = CMock_Guts_MemNew(sizeof(CMOCK_IMPL_STM32_IIC_CreateCtx_CALL_INSTANCE));
+    CMOCK_IMPL_STM32_IIC_CreateCtx_CALL_INSTANCE* new_instance = (CMOCK_IMPL_STM32_IIC_CreateCtx_CALL_INSTANCE*)CMock_Guts_GetAddressFor(cmock_guts_index);
+    UNITY_TEST_ASSERT_NOT_NULL(new_instance, cmock_line, CMockStringOutOfMemory);
+    memset(new_instance, 0, sizeof(*new_instance));
+    new_instance->LineNumber = cmock_line;
+    if (cmock_call_instance != NULL)
+      new_instance->ReturnVal = cmock_call_instance->ReturnVal;
+    Mock.IMPL_STM32_IIC_CreateCtx_CallInstance = CMock_Guts_MemChain(Mock.IMPL_STM32_IIC_CreateCtx_CallInstance, cmock_guts_index);
+    cmock_call_instance = new_instance;
+  }
+  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringPtrPreExp);
+  cmock_call_instance->ReturnThruPtr_hi2c_Used = 1;
+  cmock_call_instance->ReturnThruPtr_hi2c_Val = hi2c;
+  cmock_call_instance->ReturnThruPtr_hi2c_Size = cmock_size;
+}
+
+void IMPL_STM32_IIC_CreateCtx_CMockIgnoreArg_hi2c(UNITY_LINE_TYPE cmock_line)
+{
+  CMOCK_IMPL_STM32_IIC_CreateCtx_CALL_INSTANCE* cmock_call_instance = (CMOCK_IMPL_STM32_IIC_CreateCtx_CALL_INSTANCE*)CMock_Guts_GetAddressFor(CMock_Guts_MemEndOfChain(Mock.IMPL_STM32_IIC_CreateCtx_CallInstance));
+  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringIgnPreExp);
+  cmock_call_instance->IgnoreArg_hi2c = 1;
+}
+
+void IMPL_STM32_IIC_CreateCtx_CMockIgnoreArg_dev_addr(UNITY_LINE_TYPE cmock_line)
+{
+  CMOCK_IMPL_STM32_IIC_CreateCtx_CALL_INSTANCE* cmock_call_instance = (CMOCK_IMPL_STM32_IIC_CreateCtx_CALL_INSTANCE*)CMock_Guts_GetAddressFor(CMock_Guts_MemEndOfChain(Mock.IMPL_STM32_IIC_CreateCtx_CallInstance));
+  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringIgnPreExp);
+  cmock_call_instance->IgnoreArg_dev_addr = 1;
+}
+
+void IMPL_STM32_IIC_CreateCtx_CMockIgnoreArg_mode(UNITY_LINE_TYPE cmock_line)
+{
+  CMOCK_IMPL_STM32_IIC_CreateCtx_CALL_INSTANCE* cmock_call_instance = (CMOCK_IMPL_STM32_IIC_CreateCtx_CALL_INSTANCE*)CMock_Guts_GetAddressFor(CMock_Guts_MemEndOfChain(Mock.IMPL_STM32_IIC_CreateCtx_CallInstance));
+  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringIgnPreExp);
+  cmock_call_instance->IgnoreArg_mode = 1;
+}
+
+const IIC_Ops_s* IMPL_STM32_IIC_GetOps(void)
+{
+  UNITY_LINE_TYPE cmock_line = TEST_LINE_NUM;
+  CMOCK_IMPL_STM32_IIC_GetOps_CALL_INSTANCE* cmock_call_instance;
+  UNITY_SET_DETAIL(CMockString_IMPL_STM32_IIC_GetOps);
+  cmock_call_instance = (CMOCK_IMPL_STM32_IIC_GetOps_CALL_INSTANCE*)CMock_Guts_GetAddressFor(Mock.IMPL_STM32_IIC_GetOps_CallInstance);
+  Mock.IMPL_STM32_IIC_GetOps_CallInstance = CMock_Guts_MemNext(Mock.IMPL_STM32_IIC_GetOps_CallInstance);
+  if (Mock.IMPL_STM32_IIC_GetOps_IgnoreBool)
+  {
+    UNITY_CLR_DETAILS();
+    if (cmock_call_instance == NULL)
+      return Mock.IMPL_STM32_IIC_GetOps_FinalReturn;
+    Mock.IMPL_STM32_IIC_GetOps_FinalReturn = cmock_call_instance->ReturnVal;
+    return cmock_call_instance->ReturnVal;
+  }
+  if (!Mock.IMPL_STM32_IIC_GetOps_CallbackBool &&
+      Mock.IMPL_STM32_IIC_GetOps_CallbackFunctionPointer != NULL)
+  {
+    const IIC_Ops_s* cmock_cb_ret = Mock.IMPL_STM32_IIC_GetOps_CallbackFunctionPointer(Mock.IMPL_STM32_IIC_GetOps_CallbackCalls++);
+    UNITY_CLR_DETAILS();
+    return cmock_cb_ret;
+  }
+  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringCalledMore);
+  cmock_line = cmock_call_instance->LineNumber;
+  if (cmock_call_instance->CallOrder > ++GlobalVerifyOrder)
+    UNITY_TEST_FAIL(cmock_line, CMockStringCalledEarly);
+  if (cmock_call_instance->CallOrder < GlobalVerifyOrder)
+    UNITY_TEST_FAIL(cmock_line, CMockStringCalledLate);
+  if (Mock.IMPL_STM32_IIC_GetOps_CallbackFunctionPointer != NULL)
+  {
+    UNITY_SET_DETAIL(CMockString_IMPL_STM32_IIC_GetOps);
+    cmock_call_instance->ReturnVal = Mock.IMPL_STM32_IIC_GetOps_CallbackFunctionPointer(Mock.IMPL_STM32_IIC_GetOps_CallbackCalls++);
+  }
+  UNITY_CLR_DETAILS();
+  return cmock_call_instance->ReturnVal;
+}
+
+void IMPL_STM32_IIC_GetOps_CMockIgnoreAndReturn(UNITY_LINE_TYPE cmock_line, const IIC_Ops_s* cmock_to_return)
+{
+  CMOCK_MEM_INDEX_TYPE cmock_guts_index = CMock_Guts_MemNew(sizeof(CMOCK_IMPL_STM32_IIC_GetOps_CALL_INSTANCE));
+  CMOCK_IMPL_STM32_IIC_GetOps_CALL_INSTANCE* cmock_call_instance = (CMOCK_IMPL_STM32_IIC_GetOps_CALL_INSTANCE*)CMock_Guts_GetAddressFor(cmock_guts_index);
+  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringOutOfMemory);
+  memset(cmock_call_instance, 0, sizeof(*cmock_call_instance));
+  Mock.IMPL_STM32_IIC_GetOps_CallInstance = CMock_Guts_MemChain(Mock.IMPL_STM32_IIC_GetOps_CallInstance, cmock_guts_index);
+  Mock.IMPL_STM32_IIC_GetOps_IgnoreBool = (char)0;
+  cmock_call_instance->LineNumber = cmock_line;
+  cmock_call_instance->ExpectAnyArgsBool = (char)0;
+  cmock_call_instance->ReturnVal = cmock_to_return;
+  Mock.IMPL_STM32_IIC_GetOps_IgnoreBool = (char)1;
+}
+
+void IMPL_STM32_IIC_GetOps_CMockStopIgnore(void)
+{
+  if(Mock.IMPL_STM32_IIC_GetOps_IgnoreBool)
+    Mock.IMPL_STM32_IIC_GetOps_CallInstance = CMock_Guts_MemNext(Mock.IMPL_STM32_IIC_GetOps_CallInstance);
+  Mock.IMPL_STM32_IIC_GetOps_IgnoreBool = (char)0;
+}
+
+void IMPL_STM32_IIC_GetOps_CMockExpectAndReturn(UNITY_LINE_TYPE cmock_line, const IIC_Ops_s* cmock_to_return)
+{
+  CMOCK_MEM_INDEX_TYPE cmock_guts_index = CMock_Guts_MemNew(sizeof(CMOCK_IMPL_STM32_IIC_GetOps_CALL_INSTANCE));
+  CMOCK_IMPL_STM32_IIC_GetOps_CALL_INSTANCE* cmock_call_instance = (CMOCK_IMPL_STM32_IIC_GetOps_CALL_INSTANCE*)CMock_Guts_GetAddressFor(cmock_guts_index);
+  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringOutOfMemory);
+  memset(cmock_call_instance, 0, sizeof(*cmock_call_instance));
+  Mock.IMPL_STM32_IIC_GetOps_CallInstance = CMock_Guts_MemChain(Mock.IMPL_STM32_IIC_GetOps_CallInstance, cmock_guts_index);
+  Mock.IMPL_STM32_IIC_GetOps_IgnoreBool = (char)0;
+  cmock_call_instance->LineNumber = cmock_line;
+  cmock_call_instance->CallOrder = ++GlobalExpectCount;
+  cmock_call_instance->ExpectAnyArgsBool = (char)0;
+  cmock_call_instance->ReturnVal = cmock_to_return;
+}
+
+void IMPL_STM32_IIC_GetOps_AddCallback(CMOCK_IMPL_STM32_IIC_GetOps_CALLBACK Callback)
+{
+  Mock.IMPL_STM32_IIC_GetOps_IgnoreBool = (char)0;
+  Mock.IMPL_STM32_IIC_GetOps_CallbackBool = (char)1;
+  Mock.IMPL_STM32_IIC_GetOps_CallbackCalls = 0;
+  Mock.IMPL_STM32_IIC_GetOps_CallbackFunctionPointer = Callback;
+}
+
+int IMPL_STM32_IIC_GetOps_CallCount(void)
+{
+  return Mock.IMPL_STM32_IIC_GetOps_CallbackCalls;
+}
+
+void IMPL_STM32_IIC_GetOps_Stub(CMOCK_IMPL_STM32_IIC_GetOps_CALLBACK Callback)
+{
+  Mock.IMPL_STM32_IIC_GetOps_IgnoreBool = (char)0;
+  Mock.IMPL_STM32_IIC_GetOps_CallbackBool = (char)0;
+  Mock.IMPL_STM32_IIC_GetOps_CallbackCalls = 0;
+  Mock.IMPL_STM32_IIC_GetOps_CallbackFunctionPointer = Callback;
+}
+
+bool PLAT_ADC_Init(ADC_Instance_s* inst, const ADC_Ops_s* ops, void* ctx)
+{
+  UNITY_LINE_TYPE cmock_line = TEST_LINE_NUM;
+  CMOCK_PLAT_ADC_Init_CALL_INSTANCE* cmock_call_instance;
+  UNITY_SET_DETAIL(CMockString_PLAT_ADC_Init);
+  cmock_call_instance = (CMOCK_PLAT_ADC_Init_CALL_INSTANCE*)CMock_Guts_GetAddressFor(Mock.PLAT_ADC_Init_CallInstance);
+  Mock.PLAT_ADC_Init_CallInstance = CMock_Guts_MemNext(Mock.PLAT_ADC_Init_CallInstance);
+  if (Mock.PLAT_ADC_Init_IgnoreBool && cmock_call_instance != NULL &&
+      cmock_call_instance->ReturnThruPtr_inst_Used)
+  {
+    UNITY_TEST_ASSERT_NOT_NULL(inst, cmock_line, CMockStringPtrIsNULL);
+    CMOCK_MEMCPY((void*)inst, (const void*)cmock_call_instance->ReturnThruPtr_inst_Val,
+      cmock_call_instance->ReturnThruPtr_inst_Size);
+  }
+  if (Mock.PLAT_ADC_Init_IgnoreBool && cmock_call_instance != NULL &&
+      cmock_call_instance->ReturnThruPtr_ctx_Used)
+  {
+    UNITY_TEST_ASSERT_NOT_NULL(ctx, cmock_line, CMockStringPtrIsNULL);
+    CMOCK_MEMCPY((void*)ctx, (const void*)cmock_call_instance->ReturnThruPtr_ctx_Val,
+      cmock_call_instance->ReturnThruPtr_ctx_Size);
+  }
+  if (Mock.PLAT_ADC_Init_IgnoreBool)
+  {
+    UNITY_CLR_DETAILS();
+    if (cmock_call_instance == NULL)
+      return Mock.PLAT_ADC_Init_FinalReturn;
+    Mock.PLAT_ADC_Init_FinalReturn = cmock_call_instance->ReturnVal;
+    return cmock_call_instance->ReturnVal;
+  }
+  if (!Mock.PLAT_ADC_Init_CallbackBool &&
+      Mock.PLAT_ADC_Init_CallbackFunctionPointer != NULL)
+  {
+    bool cmock_cb_ret = Mock.PLAT_ADC_Init_CallbackFunctionPointer(inst, ops, ctx, Mock.PLAT_ADC_Init_CallbackCalls++);
+    UNITY_CLR_DETAILS();
+    return cmock_cb_ret;
+  }
+  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringCalledMore);
+  cmock_line = cmock_call_instance->LineNumber;
+  if (cmock_call_instance->CallOrder > ++GlobalVerifyOrder)
+    UNITY_TEST_FAIL(cmock_line, CMockStringCalledEarly);
+  if (cmock_call_instance->CallOrder < GlobalVerifyOrder)
+    UNITY_TEST_FAIL(cmock_line, CMockStringCalledLate);
+  if (!cmock_call_instance->ExpectAnyArgsBool)
+  {
+  if (!cmock_call_instance->IgnoreArg_inst)
+  {
+    UNITY_SET_DETAILS(CMockString_PLAT_ADC_Init,CMockString_inst);
+    UNITY_TEST_ASSERT_EQUAL_MEMORY(cmock_call_instance->Expected_inst, inst, sizeof(ADC_Instance_s), cmock_line, CMockStringMismatch);
+  }
+  if (!cmock_call_instance->IgnoreArg_ops)
+  {
+    UNITY_SET_DETAILS(CMockString_PLAT_ADC_Init,CMockString_ops);
+    UNITY_TEST_ASSERT_EQUAL_MEMORY(cmock_call_instance->Expected_ops, ops, sizeof(const ADC_Ops_s), cmock_line, CMockStringMismatch);
+  }
+  if (!cmock_call_instance->IgnoreArg_ctx)
+  {
+    UNITY_SET_DETAILS(CMockString_PLAT_ADC_Init,CMockString_ctx);
+    UNITY_TEST_ASSERT_EQUAL_PTR(cmock_call_instance->Expected_ctx, ctx, cmock_line, CMockStringMismatch);
+  }
+  }
+  if (Mock.PLAT_ADC_Init_CallbackFunctionPointer != NULL)
+  {
+    UNITY_SET_DETAIL(CMockString_PLAT_ADC_Init);
+    cmock_call_instance->ReturnVal = Mock.PLAT_ADC_Init_CallbackFunctionPointer(inst, ops, ctx, Mock.PLAT_ADC_Init_CallbackCalls++);
+  }
+  if (cmock_call_instance->ReturnThruPtr_inst_Used)
+  {
+    UNITY_TEST_ASSERT_NOT_NULL(inst, cmock_line, CMockStringPtrIsNULL);
+    CMOCK_MEMCPY((void*)inst, (const void*)cmock_call_instance->ReturnThruPtr_inst_Val,
+      cmock_call_instance->ReturnThruPtr_inst_Size);
+  }
+  if (cmock_call_instance->ReturnThruPtr_ctx_Used)
+  {
+    UNITY_TEST_ASSERT_NOT_NULL(ctx, cmock_line, CMockStringPtrIsNULL);
+    CMOCK_MEMCPY((void*)ctx, (const void*)cmock_call_instance->ReturnThruPtr_ctx_Val,
+      cmock_call_instance->ReturnThruPtr_ctx_Size);
+  }
+  UNITY_CLR_DETAILS();
+  return cmock_call_instance->ReturnVal;
+}
+
+void CMockExpectParameters_PLAT_ADC_Init(CMOCK_PLAT_ADC_Init_CALL_INSTANCE* cmock_call_instance, ADC_Instance_s* inst, const ADC_Ops_s* ops, void* ctx);
+void CMockExpectParameters_PLAT_ADC_Init(CMOCK_PLAT_ADC_Init_CALL_INSTANCE* cmock_call_instance, ADC_Instance_s* inst, const ADC_Ops_s* ops, void* ctx)
+{
+  cmock_call_instance->Expected_inst = inst;
+  cmock_call_instance->IgnoreArg_inst = 0;
+  cmock_call_instance->ReturnThruPtr_inst_Used = 0;
+  cmock_call_instance->Expected_ops = ops;
+  cmock_call_instance->IgnoreArg_ops = 0;
+  cmock_call_instance->Expected_ctx = ctx;
+  cmock_call_instance->IgnoreArg_ctx = 0;
+  cmock_call_instance->ReturnThruPtr_ctx_Used = 0;
+}
+
+void PLAT_ADC_Init_CMockIgnoreAndReturn(UNITY_LINE_TYPE cmock_line, bool cmock_to_return)
+{
+  CMOCK_MEM_INDEX_TYPE cmock_guts_index = CMock_Guts_MemNew(sizeof(CMOCK_PLAT_ADC_Init_CALL_INSTANCE));
+  CMOCK_PLAT_ADC_Init_CALL_INSTANCE* cmock_call_instance = (CMOCK_PLAT_ADC_Init_CALL_INSTANCE*)CMock_Guts_GetAddressFor(cmock_guts_index);
+  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringOutOfMemory);
+  memset(cmock_call_instance, 0, sizeof(*cmock_call_instance));
+  Mock.PLAT_ADC_Init_CallInstance = CMock_Guts_MemChain(Mock.PLAT_ADC_Init_CallInstance, cmock_guts_index);
+  Mock.PLAT_ADC_Init_IgnoreBool = (char)0;
+  cmock_call_instance->LineNumber = cmock_line;
+  cmock_call_instance->ExpectAnyArgsBool = (char)0;
+  cmock_call_instance->ReturnVal = cmock_to_return;
+  Mock.PLAT_ADC_Init_IgnoreBool = (char)1;
+}
+
+void PLAT_ADC_Init_CMockStopIgnore(void)
+{
+  if(Mock.PLAT_ADC_Init_IgnoreBool)
+    Mock.PLAT_ADC_Init_CallInstance = CMock_Guts_MemNext(Mock.PLAT_ADC_Init_CallInstance);
+  Mock.PLAT_ADC_Init_IgnoreBool = (char)0;
+}
+
+void PLAT_ADC_Init_CMockExpectAnyArgsAndReturn(UNITY_LINE_TYPE cmock_line, bool cmock_to_return)
+{
+  CMOCK_MEM_INDEX_TYPE cmock_guts_index = CMock_Guts_MemNew(sizeof(CMOCK_PLAT_ADC_Init_CALL_INSTANCE));
+  CMOCK_PLAT_ADC_Init_CALL_INSTANCE* cmock_call_instance = (CMOCK_PLAT_ADC_Init_CALL_INSTANCE*)CMock_Guts_GetAddressFor(cmock_guts_index);
+  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringOutOfMemory);
+  memset(cmock_call_instance, 0, sizeof(*cmock_call_instance));
+  Mock.PLAT_ADC_Init_CallInstance = CMock_Guts_MemChain(Mock.PLAT_ADC_Init_CallInstance, cmock_guts_index);
+  Mock.PLAT_ADC_Init_IgnoreBool = (char)0;
+  cmock_call_instance->LineNumber = cmock_line;
+  cmock_call_instance->CallOrder = ++GlobalExpectCount;
+  cmock_call_instance->ExpectAnyArgsBool = (char)0;
+  cmock_call_instance->ReturnVal = cmock_to_return;
+  cmock_call_instance->ExpectAnyArgsBool = (char)1;
+}
+
+void PLAT_ADC_Init_CMockExpectAndReturn(UNITY_LINE_TYPE cmock_line, ADC_Instance_s* inst, const ADC_Ops_s* ops, void* ctx, bool cmock_to_return)
+{
+  CMOCK_MEM_INDEX_TYPE cmock_guts_index = CMock_Guts_MemNew(sizeof(CMOCK_PLAT_ADC_Init_CALL_INSTANCE));
+  CMOCK_PLAT_ADC_Init_CALL_INSTANCE* cmock_call_instance = (CMOCK_PLAT_ADC_Init_CALL_INSTANCE*)CMock_Guts_GetAddressFor(cmock_guts_index);
+  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringOutOfMemory);
+  memset(cmock_call_instance, 0, sizeof(*cmock_call_instance));
+  Mock.PLAT_ADC_Init_CallInstance = CMock_Guts_MemChain(Mock.PLAT_ADC_Init_CallInstance, cmock_guts_index);
+  Mock.PLAT_ADC_Init_IgnoreBool = (char)0;
+  cmock_call_instance->LineNumber = cmock_line;
+  cmock_call_instance->CallOrder = ++GlobalExpectCount;
+  cmock_call_instance->ExpectAnyArgsBool = (char)0;
+  CMockExpectParameters_PLAT_ADC_Init(cmock_call_instance, inst, ops, ctx);
+  cmock_call_instance->ReturnVal = cmock_to_return;
+}
+
+void PLAT_ADC_Init_AddCallback(CMOCK_PLAT_ADC_Init_CALLBACK Callback)
+{
+  Mock.PLAT_ADC_Init_IgnoreBool = (char)0;
+  Mock.PLAT_ADC_Init_CallbackBool = (char)1;
+  Mock.PLAT_ADC_Init_CallbackCalls = 0;
+  Mock.PLAT_ADC_Init_CallbackFunctionPointer = Callback;
+}
+
+int PLAT_ADC_Init_CallCount(void)
+{
+  return Mock.PLAT_ADC_Init_CallbackCalls;
+}
+
+void PLAT_ADC_Init_Stub(CMOCK_PLAT_ADC_Init_CALLBACK Callback)
+{
+  Mock.PLAT_ADC_Init_IgnoreBool = (char)0;
+  Mock.PLAT_ADC_Init_CallbackBool = (char)0;
+  Mock.PLAT_ADC_Init_CallbackCalls = 0;
+  Mock.PLAT_ADC_Init_CallbackFunctionPointer = Callback;
+}
+
+void PLAT_ADC_Init_CMockReturnMemThruPtr_inst(UNITY_LINE_TYPE cmock_line, ADC_Instance_s const* inst, size_t cmock_size)
+{
+  CMOCK_PLAT_ADC_Init_CALL_INSTANCE* cmock_call_instance = (CMOCK_PLAT_ADC_Init_CALL_INSTANCE*)CMock_Guts_GetAddressFor(CMock_Guts_MemEndOfChain(Mock.PLAT_ADC_Init_CallInstance));
+  if (Mock.PLAT_ADC_Init_IgnoreBool &&
+      (cmock_call_instance == NULL || cmock_call_instance->ReturnThruPtr_inst_Used))
+  {
+    CMOCK_MEM_INDEX_TYPE cmock_guts_index = CMock_Guts_MemNew(sizeof(CMOCK_PLAT_ADC_Init_CALL_INSTANCE));
+    CMOCK_PLAT_ADC_Init_CALL_INSTANCE* new_instance = (CMOCK_PLAT_ADC_Init_CALL_INSTANCE*)CMock_Guts_GetAddressFor(cmock_guts_index);
+    UNITY_TEST_ASSERT_NOT_NULL(new_instance, cmock_line, CMockStringOutOfMemory);
+    memset(new_instance, 0, sizeof(*new_instance));
+    new_instance->LineNumber = cmock_line;
+    if (cmock_call_instance != NULL)
+      new_instance->ReturnVal = cmock_call_instance->ReturnVal;
+    Mock.PLAT_ADC_Init_CallInstance = CMock_Guts_MemChain(Mock.PLAT_ADC_Init_CallInstance, cmock_guts_index);
+    cmock_call_instance = new_instance;
+  }
+  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringPtrPreExp);
+  cmock_call_instance->ReturnThruPtr_inst_Used = 1;
+  cmock_call_instance->ReturnThruPtr_inst_Val = inst;
+  cmock_call_instance->ReturnThruPtr_inst_Size = cmock_size;
+}
+
+void PLAT_ADC_Init_CMockReturnMemThruPtr_ctx(UNITY_LINE_TYPE cmock_line, void const* ctx, size_t cmock_size)
+{
+  CMOCK_PLAT_ADC_Init_CALL_INSTANCE* cmock_call_instance = (CMOCK_PLAT_ADC_Init_CALL_INSTANCE*)CMock_Guts_GetAddressFor(CMock_Guts_MemEndOfChain(Mock.PLAT_ADC_Init_CallInstance));
+  if (Mock.PLAT_ADC_Init_IgnoreBool &&
+      (cmock_call_instance == NULL || cmock_call_instance->ReturnThruPtr_ctx_Used))
+  {
+    CMOCK_MEM_INDEX_TYPE cmock_guts_index = CMock_Guts_MemNew(sizeof(CMOCK_PLAT_ADC_Init_CALL_INSTANCE));
+    CMOCK_PLAT_ADC_Init_CALL_INSTANCE* new_instance = (CMOCK_PLAT_ADC_Init_CALL_INSTANCE*)CMock_Guts_GetAddressFor(cmock_guts_index);
+    UNITY_TEST_ASSERT_NOT_NULL(new_instance, cmock_line, CMockStringOutOfMemory);
+    memset(new_instance, 0, sizeof(*new_instance));
+    new_instance->LineNumber = cmock_line;
+    if (cmock_call_instance != NULL)
+      new_instance->ReturnVal = cmock_call_instance->ReturnVal;
+    Mock.PLAT_ADC_Init_CallInstance = CMock_Guts_MemChain(Mock.PLAT_ADC_Init_CallInstance, cmock_guts_index);
+    cmock_call_instance = new_instance;
+  }
+  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringPtrPreExp);
+  cmock_call_instance->ReturnThruPtr_ctx_Used = 1;
+  cmock_call_instance->ReturnThruPtr_ctx_Val = ctx;
+  cmock_call_instance->ReturnThruPtr_ctx_Size = cmock_size;
+}
+
+void PLAT_ADC_Init_CMockIgnoreArg_inst(UNITY_LINE_TYPE cmock_line)
+{
+  CMOCK_PLAT_ADC_Init_CALL_INSTANCE* cmock_call_instance = (CMOCK_PLAT_ADC_Init_CALL_INSTANCE*)CMock_Guts_GetAddressFor(CMock_Guts_MemEndOfChain(Mock.PLAT_ADC_Init_CallInstance));
+  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringIgnPreExp);
+  cmock_call_instance->IgnoreArg_inst = 1;
+}
+
+void PLAT_ADC_Init_CMockIgnoreArg_ops(UNITY_LINE_TYPE cmock_line)
+{
+  CMOCK_PLAT_ADC_Init_CALL_INSTANCE* cmock_call_instance = (CMOCK_PLAT_ADC_Init_CALL_INSTANCE*)CMock_Guts_GetAddressFor(CMock_Guts_MemEndOfChain(Mock.PLAT_ADC_Init_CallInstance));
+  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringIgnPreExp);
+  cmock_call_instance->IgnoreArg_ops = 1;
+}
+
+void PLAT_ADC_Init_CMockIgnoreArg_ctx(UNITY_LINE_TYPE cmock_line)
+{
+  CMOCK_PLAT_ADC_Init_CALL_INSTANCE* cmock_call_instance = (CMOCK_PLAT_ADC_Init_CALL_INSTANCE*)CMock_Guts_GetAddressFor(CMock_Guts_MemEndOfChain(Mock.PLAT_ADC_Init_CallInstance));
+  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringIgnPreExp);
+  cmock_call_instance->IgnoreArg_ctx = 1;
+}
+
+bool PLAT_GPIO_Init(GPIO_Instance_s* inst, const GPIO_Ops_s* ops, void* ctx)
+{
+  UNITY_LINE_TYPE cmock_line = TEST_LINE_NUM;
+  CMOCK_PLAT_GPIO_Init_CALL_INSTANCE* cmock_call_instance;
+  UNITY_SET_DETAIL(CMockString_PLAT_GPIO_Init);
+  cmock_call_instance = (CMOCK_PLAT_GPIO_Init_CALL_INSTANCE*)CMock_Guts_GetAddressFor(Mock.PLAT_GPIO_Init_CallInstance);
+  Mock.PLAT_GPIO_Init_CallInstance = CMock_Guts_MemNext(Mock.PLAT_GPIO_Init_CallInstance);
+  if (Mock.PLAT_GPIO_Init_IgnoreBool && cmock_call_instance != NULL &&
+      cmock_call_instance->ReturnThruPtr_inst_Used)
+  {
+    UNITY_TEST_ASSERT_NOT_NULL(inst, cmock_line, CMockStringPtrIsNULL);
+    CMOCK_MEMCPY((void*)inst, (const void*)cmock_call_instance->ReturnThruPtr_inst_Val,
+      cmock_call_instance->ReturnThruPtr_inst_Size);
+  }
+  if (Mock.PLAT_GPIO_Init_IgnoreBool && cmock_call_instance != NULL &&
+      cmock_call_instance->ReturnThruPtr_ctx_Used)
+  {
+    UNITY_TEST_ASSERT_NOT_NULL(ctx, cmock_line, CMockStringPtrIsNULL);
+    CMOCK_MEMCPY((void*)ctx, (const void*)cmock_call_instance->ReturnThruPtr_ctx_Val,
+      cmock_call_instance->ReturnThruPtr_ctx_Size);
+  }
+  if (Mock.PLAT_GPIO_Init_IgnoreBool)
+  {
+    UNITY_CLR_DETAILS();
+    if (cmock_call_instance == NULL)
+      return Mock.PLAT_GPIO_Init_FinalReturn;
+    Mock.PLAT_GPIO_Init_FinalReturn = cmock_call_instance->ReturnVal;
+    return cmock_call_instance->ReturnVal;
+  }
+  if (!Mock.PLAT_GPIO_Init_CallbackBool &&
+      Mock.PLAT_GPIO_Init_CallbackFunctionPointer != NULL)
+  {
+    bool cmock_cb_ret = Mock.PLAT_GPIO_Init_CallbackFunctionPointer(inst, ops, ctx, Mock.PLAT_GPIO_Init_CallbackCalls++);
+    UNITY_CLR_DETAILS();
+    return cmock_cb_ret;
+  }
+  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringCalledMore);
+  cmock_line = cmock_call_instance->LineNumber;
+  if (cmock_call_instance->CallOrder > ++GlobalVerifyOrder)
+    UNITY_TEST_FAIL(cmock_line, CMockStringCalledEarly);
+  if (cmock_call_instance->CallOrder < GlobalVerifyOrder)
+    UNITY_TEST_FAIL(cmock_line, CMockStringCalledLate);
+  if (!cmock_call_instance->ExpectAnyArgsBool)
+  {
+  if (!cmock_call_instance->IgnoreArg_inst)
+  {
+    UNITY_SET_DETAILS(CMockString_PLAT_GPIO_Init,CMockString_inst);
+    UNITY_TEST_ASSERT_EQUAL_MEMORY(cmock_call_instance->Expected_inst, inst, sizeof(GPIO_Instance_s), cmock_line, CMockStringMismatch);
+  }
+  if (!cmock_call_instance->IgnoreArg_ops)
+  {
+    UNITY_SET_DETAILS(CMockString_PLAT_GPIO_Init,CMockString_ops);
+    UNITY_TEST_ASSERT_EQUAL_MEMORY(cmock_call_instance->Expected_ops, ops, sizeof(const GPIO_Ops_s), cmock_line, CMockStringMismatch);
+  }
+  if (!cmock_call_instance->IgnoreArg_ctx)
+  {
+    UNITY_SET_DETAILS(CMockString_PLAT_GPIO_Init,CMockString_ctx);
+    UNITY_TEST_ASSERT_EQUAL_PTR(cmock_call_instance->Expected_ctx, ctx, cmock_line, CMockStringMismatch);
+  }
+  }
+  if (Mock.PLAT_GPIO_Init_CallbackFunctionPointer != NULL)
+  {
+    UNITY_SET_DETAIL(CMockString_PLAT_GPIO_Init);
+    cmock_call_instance->ReturnVal = Mock.PLAT_GPIO_Init_CallbackFunctionPointer(inst, ops, ctx, Mock.PLAT_GPIO_Init_CallbackCalls++);
+  }
+  if (cmock_call_instance->ReturnThruPtr_inst_Used)
+  {
+    UNITY_TEST_ASSERT_NOT_NULL(inst, cmock_line, CMockStringPtrIsNULL);
+    CMOCK_MEMCPY((void*)inst, (const void*)cmock_call_instance->ReturnThruPtr_inst_Val,
+      cmock_call_instance->ReturnThruPtr_inst_Size);
+  }
+  if (cmock_call_instance->ReturnThruPtr_ctx_Used)
+  {
+    UNITY_TEST_ASSERT_NOT_NULL(ctx, cmock_line, CMockStringPtrIsNULL);
+    CMOCK_MEMCPY((void*)ctx, (const void*)cmock_call_instance->ReturnThruPtr_ctx_Val,
+      cmock_call_instance->ReturnThruPtr_ctx_Size);
+  }
+  UNITY_CLR_DETAILS();
+  return cmock_call_instance->ReturnVal;
+}
+
+void CMockExpectParameters_PLAT_GPIO_Init(CMOCK_PLAT_GPIO_Init_CALL_INSTANCE* cmock_call_instance, GPIO_Instance_s* inst, const GPIO_Ops_s* ops, void* ctx);
+void CMockExpectParameters_PLAT_GPIO_Init(CMOCK_PLAT_GPIO_Init_CALL_INSTANCE* cmock_call_instance, GPIO_Instance_s* inst, const GPIO_Ops_s* ops, void* ctx)
+{
+  cmock_call_instance->Expected_inst = inst;
+  cmock_call_instance->IgnoreArg_inst = 0;
+  cmock_call_instance->ReturnThruPtr_inst_Used = 0;
+  cmock_call_instance->Expected_ops = ops;
+  cmock_call_instance->IgnoreArg_ops = 0;
+  cmock_call_instance->Expected_ctx = ctx;
+  cmock_call_instance->IgnoreArg_ctx = 0;
+  cmock_call_instance->ReturnThruPtr_ctx_Used = 0;
+}
+
+void PLAT_GPIO_Init_CMockIgnoreAndReturn(UNITY_LINE_TYPE cmock_line, bool cmock_to_return)
+{
+  CMOCK_MEM_INDEX_TYPE cmock_guts_index = CMock_Guts_MemNew(sizeof(CMOCK_PLAT_GPIO_Init_CALL_INSTANCE));
+  CMOCK_PLAT_GPIO_Init_CALL_INSTANCE* cmock_call_instance = (CMOCK_PLAT_GPIO_Init_CALL_INSTANCE*)CMock_Guts_GetAddressFor(cmock_guts_index);
+  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringOutOfMemory);
+  memset(cmock_call_instance, 0, sizeof(*cmock_call_instance));
+  Mock.PLAT_GPIO_Init_CallInstance = CMock_Guts_MemChain(Mock.PLAT_GPIO_Init_CallInstance, cmock_guts_index);
+  Mock.PLAT_GPIO_Init_IgnoreBool = (char)0;
+  cmock_call_instance->LineNumber = cmock_line;
+  cmock_call_instance->ExpectAnyArgsBool = (char)0;
+  cmock_call_instance->ReturnVal = cmock_to_return;
+  Mock.PLAT_GPIO_Init_IgnoreBool = (char)1;
+}
+
+void PLAT_GPIO_Init_CMockStopIgnore(void)
+{
+  if(Mock.PLAT_GPIO_Init_IgnoreBool)
+    Mock.PLAT_GPIO_Init_CallInstance = CMock_Guts_MemNext(Mock.PLAT_GPIO_Init_CallInstance);
+  Mock.PLAT_GPIO_Init_IgnoreBool = (char)0;
+}
+
+void PLAT_GPIO_Init_CMockExpectAnyArgsAndReturn(UNITY_LINE_TYPE cmock_line, bool cmock_to_return)
+{
+  CMOCK_MEM_INDEX_TYPE cmock_guts_index = CMock_Guts_MemNew(sizeof(CMOCK_PLAT_GPIO_Init_CALL_INSTANCE));
+  CMOCK_PLAT_GPIO_Init_CALL_INSTANCE* cmock_call_instance = (CMOCK_PLAT_GPIO_Init_CALL_INSTANCE*)CMock_Guts_GetAddressFor(cmock_guts_index);
+  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringOutOfMemory);
+  memset(cmock_call_instance, 0, sizeof(*cmock_call_instance));
+  Mock.PLAT_GPIO_Init_CallInstance = CMock_Guts_MemChain(Mock.PLAT_GPIO_Init_CallInstance, cmock_guts_index);
+  Mock.PLAT_GPIO_Init_IgnoreBool = (char)0;
+  cmock_call_instance->LineNumber = cmock_line;
+  cmock_call_instance->CallOrder = ++GlobalExpectCount;
+  cmock_call_instance->ExpectAnyArgsBool = (char)0;
+  cmock_call_instance->ReturnVal = cmock_to_return;
+  cmock_call_instance->ExpectAnyArgsBool = (char)1;
+}
+
+void PLAT_GPIO_Init_CMockExpectAndReturn(UNITY_LINE_TYPE cmock_line, GPIO_Instance_s* inst, const GPIO_Ops_s* ops, void* ctx, bool cmock_to_return)
+{
+  CMOCK_MEM_INDEX_TYPE cmock_guts_index = CMock_Guts_MemNew(sizeof(CMOCK_PLAT_GPIO_Init_CALL_INSTANCE));
+  CMOCK_PLAT_GPIO_Init_CALL_INSTANCE* cmock_call_instance = (CMOCK_PLAT_GPIO_Init_CALL_INSTANCE*)CMock_Guts_GetAddressFor(cmock_guts_index);
+  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringOutOfMemory);
+  memset(cmock_call_instance, 0, sizeof(*cmock_call_instance));
+  Mock.PLAT_GPIO_Init_CallInstance = CMock_Guts_MemChain(Mock.PLAT_GPIO_Init_CallInstance, cmock_guts_index);
+  Mock.PLAT_GPIO_Init_IgnoreBool = (char)0;
+  cmock_call_instance->LineNumber = cmock_line;
+  cmock_call_instance->CallOrder = ++GlobalExpectCount;
+  cmock_call_instance->ExpectAnyArgsBool = (char)0;
+  CMockExpectParameters_PLAT_GPIO_Init(cmock_call_instance, inst, ops, ctx);
+  cmock_call_instance->ReturnVal = cmock_to_return;
+}
+
+void PLAT_GPIO_Init_AddCallback(CMOCK_PLAT_GPIO_Init_CALLBACK Callback)
+{
+  Mock.PLAT_GPIO_Init_IgnoreBool = (char)0;
+  Mock.PLAT_GPIO_Init_CallbackBool = (char)1;
+  Mock.PLAT_GPIO_Init_CallbackCalls = 0;
+  Mock.PLAT_GPIO_Init_CallbackFunctionPointer = Callback;
+}
+
+int PLAT_GPIO_Init_CallCount(void)
+{
+  return Mock.PLAT_GPIO_Init_CallbackCalls;
+}
+
+void PLAT_GPIO_Init_Stub(CMOCK_PLAT_GPIO_Init_CALLBACK Callback)
+{
+  Mock.PLAT_GPIO_Init_IgnoreBool = (char)0;
+  Mock.PLAT_GPIO_Init_CallbackBool = (char)0;
+  Mock.PLAT_GPIO_Init_CallbackCalls = 0;
+  Mock.PLAT_GPIO_Init_CallbackFunctionPointer = Callback;
+}
+
+void PLAT_GPIO_Init_CMockReturnMemThruPtr_inst(UNITY_LINE_TYPE cmock_line, GPIO_Instance_s const* inst, size_t cmock_size)
+{
+  CMOCK_PLAT_GPIO_Init_CALL_INSTANCE* cmock_call_instance = (CMOCK_PLAT_GPIO_Init_CALL_INSTANCE*)CMock_Guts_GetAddressFor(CMock_Guts_MemEndOfChain(Mock.PLAT_GPIO_Init_CallInstance));
+  if (Mock.PLAT_GPIO_Init_IgnoreBool &&
+      (cmock_call_instance == NULL || cmock_call_instance->ReturnThruPtr_inst_Used))
+  {
+    CMOCK_MEM_INDEX_TYPE cmock_guts_index = CMock_Guts_MemNew(sizeof(CMOCK_PLAT_GPIO_Init_CALL_INSTANCE));
+    CMOCK_PLAT_GPIO_Init_CALL_INSTANCE* new_instance = (CMOCK_PLAT_GPIO_Init_CALL_INSTANCE*)CMock_Guts_GetAddressFor(cmock_guts_index);
+    UNITY_TEST_ASSERT_NOT_NULL(new_instance, cmock_line, CMockStringOutOfMemory);
+    memset(new_instance, 0, sizeof(*new_instance));
+    new_instance->LineNumber = cmock_line;
+    if (cmock_call_instance != NULL)
+      new_instance->ReturnVal = cmock_call_instance->ReturnVal;
+    Mock.PLAT_GPIO_Init_CallInstance = CMock_Guts_MemChain(Mock.PLAT_GPIO_Init_CallInstance, cmock_guts_index);
+    cmock_call_instance = new_instance;
+  }
+  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringPtrPreExp);
+  cmock_call_instance->ReturnThruPtr_inst_Used = 1;
+  cmock_call_instance->ReturnThruPtr_inst_Val = inst;
+  cmock_call_instance->ReturnThruPtr_inst_Size = cmock_size;
+}
+
+void PLAT_GPIO_Init_CMockReturnMemThruPtr_ctx(UNITY_LINE_TYPE cmock_line, void const* ctx, size_t cmock_size)
+{
+  CMOCK_PLAT_GPIO_Init_CALL_INSTANCE* cmock_call_instance = (CMOCK_PLAT_GPIO_Init_CALL_INSTANCE*)CMock_Guts_GetAddressFor(CMock_Guts_MemEndOfChain(Mock.PLAT_GPIO_Init_CallInstance));
+  if (Mock.PLAT_GPIO_Init_IgnoreBool &&
+      (cmock_call_instance == NULL || cmock_call_instance->ReturnThruPtr_ctx_Used))
+  {
+    CMOCK_MEM_INDEX_TYPE cmock_guts_index = CMock_Guts_MemNew(sizeof(CMOCK_PLAT_GPIO_Init_CALL_INSTANCE));
+    CMOCK_PLAT_GPIO_Init_CALL_INSTANCE* new_instance = (CMOCK_PLAT_GPIO_Init_CALL_INSTANCE*)CMock_Guts_GetAddressFor(cmock_guts_index);
+    UNITY_TEST_ASSERT_NOT_NULL(new_instance, cmock_line, CMockStringOutOfMemory);
+    memset(new_instance, 0, sizeof(*new_instance));
+    new_instance->LineNumber = cmock_line;
+    if (cmock_call_instance != NULL)
+      new_instance->ReturnVal = cmock_call_instance->ReturnVal;
+    Mock.PLAT_GPIO_Init_CallInstance = CMock_Guts_MemChain(Mock.PLAT_GPIO_Init_CallInstance, cmock_guts_index);
+    cmock_call_instance = new_instance;
+  }
+  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringPtrPreExp);
+  cmock_call_instance->ReturnThruPtr_ctx_Used = 1;
+  cmock_call_instance->ReturnThruPtr_ctx_Val = ctx;
+  cmock_call_instance->ReturnThruPtr_ctx_Size = cmock_size;
+}
+
+void PLAT_GPIO_Init_CMockIgnoreArg_inst(UNITY_LINE_TYPE cmock_line)
+{
+  CMOCK_PLAT_GPIO_Init_CALL_INSTANCE* cmock_call_instance = (CMOCK_PLAT_GPIO_Init_CALL_INSTANCE*)CMock_Guts_GetAddressFor(CMock_Guts_MemEndOfChain(Mock.PLAT_GPIO_Init_CallInstance));
+  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringIgnPreExp);
+  cmock_call_instance->IgnoreArg_inst = 1;
+}
+
+void PLAT_GPIO_Init_CMockIgnoreArg_ops(UNITY_LINE_TYPE cmock_line)
+{
+  CMOCK_PLAT_GPIO_Init_CALL_INSTANCE* cmock_call_instance = (CMOCK_PLAT_GPIO_Init_CALL_INSTANCE*)CMock_Guts_GetAddressFor(CMock_Guts_MemEndOfChain(Mock.PLAT_GPIO_Init_CallInstance));
+  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringIgnPreExp);
+  cmock_call_instance->IgnoreArg_ops = 1;
+}
+
+void PLAT_GPIO_Init_CMockIgnoreArg_ctx(UNITY_LINE_TYPE cmock_line)
+{
+  CMOCK_PLAT_GPIO_Init_CALL_INSTANCE* cmock_call_instance = (CMOCK_PLAT_GPIO_Init_CALL_INSTANCE*)CMock_Guts_GetAddressFor(CMock_Guts_MemEndOfChain(Mock.PLAT_GPIO_Init_CallInstance));
+  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringIgnPreExp);
+  cmock_call_instance->IgnoreArg_ctx = 1;
+}
+
+bool PLAT_IIC_Init(IIC_Instance_s* inst, const IIC_Ops_s* ops, void* ctx)
+{
+  UNITY_LINE_TYPE cmock_line = TEST_LINE_NUM;
+  CMOCK_PLAT_IIC_Init_CALL_INSTANCE* cmock_call_instance;
+  UNITY_SET_DETAIL(CMockString_PLAT_IIC_Init);
+  cmock_call_instance = (CMOCK_PLAT_IIC_Init_CALL_INSTANCE*)CMock_Guts_GetAddressFor(Mock.PLAT_IIC_Init_CallInstance);
+  Mock.PLAT_IIC_Init_CallInstance = CMock_Guts_MemNext(Mock.PLAT_IIC_Init_CallInstance);
+  if (Mock.PLAT_IIC_Init_IgnoreBool && cmock_call_instance != NULL &&
+      cmock_call_instance->ReturnThruPtr_inst_Used)
+  {
+    UNITY_TEST_ASSERT_NOT_NULL(inst, cmock_line, CMockStringPtrIsNULL);
+    CMOCK_MEMCPY((void*)inst, (const void*)cmock_call_instance->ReturnThruPtr_inst_Val,
+      cmock_call_instance->ReturnThruPtr_inst_Size);
+  }
+  if (Mock.PLAT_IIC_Init_IgnoreBool && cmock_call_instance != NULL &&
+      cmock_call_instance->ReturnThruPtr_ctx_Used)
+  {
+    UNITY_TEST_ASSERT_NOT_NULL(ctx, cmock_line, CMockStringPtrIsNULL);
+    CMOCK_MEMCPY((void*)ctx, (const void*)cmock_call_instance->ReturnThruPtr_ctx_Val,
+      cmock_call_instance->ReturnThruPtr_ctx_Size);
+  }
+  if (Mock.PLAT_IIC_Init_IgnoreBool)
+  {
+    UNITY_CLR_DETAILS();
+    if (cmock_call_instance == NULL)
+      return Mock.PLAT_IIC_Init_FinalReturn;
+    Mock.PLAT_IIC_Init_FinalReturn = cmock_call_instance->ReturnVal;
+    return cmock_call_instance->ReturnVal;
+  }
+  if (!Mock.PLAT_IIC_Init_CallbackBool &&
+      Mock.PLAT_IIC_Init_CallbackFunctionPointer != NULL)
+  {
+    bool cmock_cb_ret = Mock.PLAT_IIC_Init_CallbackFunctionPointer(inst, ops, ctx, Mock.PLAT_IIC_Init_CallbackCalls++);
+    UNITY_CLR_DETAILS();
+    return cmock_cb_ret;
+  }
+  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringCalledMore);
+  cmock_line = cmock_call_instance->LineNumber;
+  if (cmock_call_instance->CallOrder > ++GlobalVerifyOrder)
+    UNITY_TEST_FAIL(cmock_line, CMockStringCalledEarly);
+  if (cmock_call_instance->CallOrder < GlobalVerifyOrder)
+    UNITY_TEST_FAIL(cmock_line, CMockStringCalledLate);
+  if (!cmock_call_instance->ExpectAnyArgsBool)
+  {
+  if (!cmock_call_instance->IgnoreArg_inst)
+  {
+    UNITY_SET_DETAILS(CMockString_PLAT_IIC_Init,CMockString_inst);
+    UNITY_TEST_ASSERT_EQUAL_MEMORY(cmock_call_instance->Expected_inst, inst, sizeof(IIC_Instance_s), cmock_line, CMockStringMismatch);
+  }
+  if (!cmock_call_instance->IgnoreArg_ops)
+  {
+    UNITY_SET_DETAILS(CMockString_PLAT_IIC_Init,CMockString_ops);
+    UNITY_TEST_ASSERT_EQUAL_MEMORY(cmock_call_instance->Expected_ops, ops, sizeof(const IIC_Ops_s), cmock_line, CMockStringMismatch);
+  }
+  if (!cmock_call_instance->IgnoreArg_ctx)
+  {
+    UNITY_SET_DETAILS(CMockString_PLAT_IIC_Init,CMockString_ctx);
+    UNITY_TEST_ASSERT_EQUAL_PTR(cmock_call_instance->Expected_ctx, ctx, cmock_line, CMockStringMismatch);
+  }
+  }
+  if (Mock.PLAT_IIC_Init_CallbackFunctionPointer != NULL)
+  {
+    UNITY_SET_DETAIL(CMockString_PLAT_IIC_Init);
+    cmock_call_instance->ReturnVal = Mock.PLAT_IIC_Init_CallbackFunctionPointer(inst, ops, ctx, Mock.PLAT_IIC_Init_CallbackCalls++);
+  }
+  if (cmock_call_instance->ReturnThruPtr_inst_Used)
+  {
+    UNITY_TEST_ASSERT_NOT_NULL(inst, cmock_line, CMockStringPtrIsNULL);
+    CMOCK_MEMCPY((void*)inst, (const void*)cmock_call_instance->ReturnThruPtr_inst_Val,
+      cmock_call_instance->ReturnThruPtr_inst_Size);
+  }
+  if (cmock_call_instance->ReturnThruPtr_ctx_Used)
+  {
+    UNITY_TEST_ASSERT_NOT_NULL(ctx, cmock_line, CMockStringPtrIsNULL);
+    CMOCK_MEMCPY((void*)ctx, (const void*)cmock_call_instance->ReturnThruPtr_ctx_Val,
+      cmock_call_instance->ReturnThruPtr_ctx_Size);
+  }
+  UNITY_CLR_DETAILS();
+  return cmock_call_instance->ReturnVal;
+}
+
+void CMockExpectParameters_PLAT_IIC_Init(CMOCK_PLAT_IIC_Init_CALL_INSTANCE* cmock_call_instance, IIC_Instance_s* inst, const IIC_Ops_s* ops, void* ctx);
+void CMockExpectParameters_PLAT_IIC_Init(CMOCK_PLAT_IIC_Init_CALL_INSTANCE* cmock_call_instance, IIC_Instance_s* inst, const IIC_Ops_s* ops, void* ctx)
+{
+  cmock_call_instance->Expected_inst = inst;
+  cmock_call_instance->IgnoreArg_inst = 0;
+  cmock_call_instance->ReturnThruPtr_inst_Used = 0;
+  cmock_call_instance->Expected_ops = ops;
+  cmock_call_instance->IgnoreArg_ops = 0;
+  cmock_call_instance->Expected_ctx = ctx;
+  cmock_call_instance->IgnoreArg_ctx = 0;
+  cmock_call_instance->ReturnThruPtr_ctx_Used = 0;
+}
+
+void PLAT_IIC_Init_CMockIgnoreAndReturn(UNITY_LINE_TYPE cmock_line, bool cmock_to_return)
+{
+  CMOCK_MEM_INDEX_TYPE cmock_guts_index = CMock_Guts_MemNew(sizeof(CMOCK_PLAT_IIC_Init_CALL_INSTANCE));
+  CMOCK_PLAT_IIC_Init_CALL_INSTANCE* cmock_call_instance = (CMOCK_PLAT_IIC_Init_CALL_INSTANCE*)CMock_Guts_GetAddressFor(cmock_guts_index);
+  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringOutOfMemory);
+  memset(cmock_call_instance, 0, sizeof(*cmock_call_instance));
+  Mock.PLAT_IIC_Init_CallInstance = CMock_Guts_MemChain(Mock.PLAT_IIC_Init_CallInstance, cmock_guts_index);
+  Mock.PLAT_IIC_Init_IgnoreBool = (char)0;
+  cmock_call_instance->LineNumber = cmock_line;
+  cmock_call_instance->ExpectAnyArgsBool = (char)0;
+  cmock_call_instance->ReturnVal = cmock_to_return;
+  Mock.PLAT_IIC_Init_IgnoreBool = (char)1;
+}
+
+void PLAT_IIC_Init_CMockStopIgnore(void)
+{
+  if(Mock.PLAT_IIC_Init_IgnoreBool)
+    Mock.PLAT_IIC_Init_CallInstance = CMock_Guts_MemNext(Mock.PLAT_IIC_Init_CallInstance);
+  Mock.PLAT_IIC_Init_IgnoreBool = (char)0;
+}
+
+void PLAT_IIC_Init_CMockExpectAnyArgsAndReturn(UNITY_LINE_TYPE cmock_line, bool cmock_to_return)
+{
+  CMOCK_MEM_INDEX_TYPE cmock_guts_index = CMock_Guts_MemNew(sizeof(CMOCK_PLAT_IIC_Init_CALL_INSTANCE));
+  CMOCK_PLAT_IIC_Init_CALL_INSTANCE* cmock_call_instance = (CMOCK_PLAT_IIC_Init_CALL_INSTANCE*)CMock_Guts_GetAddressFor(cmock_guts_index);
+  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringOutOfMemory);
+  memset(cmock_call_instance, 0, sizeof(*cmock_call_instance));
+  Mock.PLAT_IIC_Init_CallInstance = CMock_Guts_MemChain(Mock.PLAT_IIC_Init_CallInstance, cmock_guts_index);
+  Mock.PLAT_IIC_Init_IgnoreBool = (char)0;
+  cmock_call_instance->LineNumber = cmock_line;
+  cmock_call_instance->CallOrder = ++GlobalExpectCount;
+  cmock_call_instance->ExpectAnyArgsBool = (char)0;
+  cmock_call_instance->ReturnVal = cmock_to_return;
+  cmock_call_instance->ExpectAnyArgsBool = (char)1;
+}
+
+void PLAT_IIC_Init_CMockExpectAndReturn(UNITY_LINE_TYPE cmock_line, IIC_Instance_s* inst, const IIC_Ops_s* ops, void* ctx, bool cmock_to_return)
+{
+  CMOCK_MEM_INDEX_TYPE cmock_guts_index = CMock_Guts_MemNew(sizeof(CMOCK_PLAT_IIC_Init_CALL_INSTANCE));
+  CMOCK_PLAT_IIC_Init_CALL_INSTANCE* cmock_call_instance = (CMOCK_PLAT_IIC_Init_CALL_INSTANCE*)CMock_Guts_GetAddressFor(cmock_guts_index);
+  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringOutOfMemory);
+  memset(cmock_call_instance, 0, sizeof(*cmock_call_instance));
+  Mock.PLAT_IIC_Init_CallInstance = CMock_Guts_MemChain(Mock.PLAT_IIC_Init_CallInstance, cmock_guts_index);
+  Mock.PLAT_IIC_Init_IgnoreBool = (char)0;
+  cmock_call_instance->LineNumber = cmock_line;
+  cmock_call_instance->CallOrder = ++GlobalExpectCount;
+  cmock_call_instance->ExpectAnyArgsBool = (char)0;
+  CMockExpectParameters_PLAT_IIC_Init(cmock_call_instance, inst, ops, ctx);
+  cmock_call_instance->ReturnVal = cmock_to_return;
+}
+
+void PLAT_IIC_Init_AddCallback(CMOCK_PLAT_IIC_Init_CALLBACK Callback)
+{
+  Mock.PLAT_IIC_Init_IgnoreBool = (char)0;
+  Mock.PLAT_IIC_Init_CallbackBool = (char)1;
+  Mock.PLAT_IIC_Init_CallbackCalls = 0;
+  Mock.PLAT_IIC_Init_CallbackFunctionPointer = Callback;
+}
+
+int PLAT_IIC_Init_CallCount(void)
+{
+  return Mock.PLAT_IIC_Init_CallbackCalls;
+}
+
+void PLAT_IIC_Init_Stub(CMOCK_PLAT_IIC_Init_CALLBACK Callback)
+{
+  Mock.PLAT_IIC_Init_IgnoreBool = (char)0;
+  Mock.PLAT_IIC_Init_CallbackBool = (char)0;
+  Mock.PLAT_IIC_Init_CallbackCalls = 0;
+  Mock.PLAT_IIC_Init_CallbackFunctionPointer = Callback;
+}
+
+void PLAT_IIC_Init_CMockReturnMemThruPtr_inst(UNITY_LINE_TYPE cmock_line, IIC_Instance_s const* inst, size_t cmock_size)
+{
+  CMOCK_PLAT_IIC_Init_CALL_INSTANCE* cmock_call_instance = (CMOCK_PLAT_IIC_Init_CALL_INSTANCE*)CMock_Guts_GetAddressFor(CMock_Guts_MemEndOfChain(Mock.PLAT_IIC_Init_CallInstance));
+  if (Mock.PLAT_IIC_Init_IgnoreBool &&
+      (cmock_call_instance == NULL || cmock_call_instance->ReturnThruPtr_inst_Used))
+  {
+    CMOCK_MEM_INDEX_TYPE cmock_guts_index = CMock_Guts_MemNew(sizeof(CMOCK_PLAT_IIC_Init_CALL_INSTANCE));
+    CMOCK_PLAT_IIC_Init_CALL_INSTANCE* new_instance = (CMOCK_PLAT_IIC_Init_CALL_INSTANCE*)CMock_Guts_GetAddressFor(cmock_guts_index);
+    UNITY_TEST_ASSERT_NOT_NULL(new_instance, cmock_line, CMockStringOutOfMemory);
+    memset(new_instance, 0, sizeof(*new_instance));
+    new_instance->LineNumber = cmock_line;
+    if (cmock_call_instance != NULL)
+      new_instance->ReturnVal = cmock_call_instance->ReturnVal;
+    Mock.PLAT_IIC_Init_CallInstance = CMock_Guts_MemChain(Mock.PLAT_IIC_Init_CallInstance, cmock_guts_index);
+    cmock_call_instance = new_instance;
+  }
+  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringPtrPreExp);
+  cmock_call_instance->ReturnThruPtr_inst_Used = 1;
+  cmock_call_instance->ReturnThruPtr_inst_Val = inst;
+  cmock_call_instance->ReturnThruPtr_inst_Size = cmock_size;
+}
+
+void PLAT_IIC_Init_CMockReturnMemThruPtr_ctx(UNITY_LINE_TYPE cmock_line, void const* ctx, size_t cmock_size)
+{
+  CMOCK_PLAT_IIC_Init_CALL_INSTANCE* cmock_call_instance = (CMOCK_PLAT_IIC_Init_CALL_INSTANCE*)CMock_Guts_GetAddressFor(CMock_Guts_MemEndOfChain(Mock.PLAT_IIC_Init_CallInstance));
+  if (Mock.PLAT_IIC_Init_IgnoreBool &&
+      (cmock_call_instance == NULL || cmock_call_instance->ReturnThruPtr_ctx_Used))
+  {
+    CMOCK_MEM_INDEX_TYPE cmock_guts_index = CMock_Guts_MemNew(sizeof(CMOCK_PLAT_IIC_Init_CALL_INSTANCE));
+    CMOCK_PLAT_IIC_Init_CALL_INSTANCE* new_instance = (CMOCK_PLAT_IIC_Init_CALL_INSTANCE*)CMock_Guts_GetAddressFor(cmock_guts_index);
+    UNITY_TEST_ASSERT_NOT_NULL(new_instance, cmock_line, CMockStringOutOfMemory);
+    memset(new_instance, 0, sizeof(*new_instance));
+    new_instance->LineNumber = cmock_line;
+    if (cmock_call_instance != NULL)
+      new_instance->ReturnVal = cmock_call_instance->ReturnVal;
+    Mock.PLAT_IIC_Init_CallInstance = CMock_Guts_MemChain(Mock.PLAT_IIC_Init_CallInstance, cmock_guts_index);
+    cmock_call_instance = new_instance;
+  }
+  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringPtrPreExp);
+  cmock_call_instance->ReturnThruPtr_ctx_Used = 1;
+  cmock_call_instance->ReturnThruPtr_ctx_Val = ctx;
+  cmock_call_instance->ReturnThruPtr_ctx_Size = cmock_size;
+}
+
+void PLAT_IIC_Init_CMockIgnoreArg_inst(UNITY_LINE_TYPE cmock_line)
+{
+  CMOCK_PLAT_IIC_Init_CALL_INSTANCE* cmock_call_instance = (CMOCK_PLAT_IIC_Init_CALL_INSTANCE*)CMock_Guts_GetAddressFor(CMock_Guts_MemEndOfChain(Mock.PLAT_IIC_Init_CallInstance));
+  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringIgnPreExp);
+  cmock_call_instance->IgnoreArg_inst = 1;
+}
+
+void PLAT_IIC_Init_CMockIgnoreArg_ops(UNITY_LINE_TYPE cmock_line)
+{
+  CMOCK_PLAT_IIC_Init_CALL_INSTANCE* cmock_call_instance = (CMOCK_PLAT_IIC_Init_CALL_INSTANCE*)CMock_Guts_GetAddressFor(CMock_Guts_MemEndOfChain(Mock.PLAT_IIC_Init_CallInstance));
+  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringIgnPreExp);
+  cmock_call_instance->IgnoreArg_ops = 1;
+}
+
+void PLAT_IIC_Init_CMockIgnoreArg_ctx(UNITY_LINE_TYPE cmock_line)
+{
+  CMOCK_PLAT_IIC_Init_CALL_INSTANCE* cmock_call_instance = (CMOCK_PLAT_IIC_Init_CALL_INSTANCE*)CMock_Guts_GetAddressFor(CMock_Guts_MemEndOfChain(Mock.PLAT_IIC_Init_CallInstance));
+  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringIgnPreExp);
+  cmock_call_instance->IgnoreArg_ctx = 1;
+}
+
+bool PLAT_CAN_Init(CAN_Instance_s* inst, const CAN_Ops_s* ops, void* ctx)
+{
+  UNITY_LINE_TYPE cmock_line = TEST_LINE_NUM;
+  CMOCK_PLAT_CAN_Init_CALL_INSTANCE* cmock_call_instance;
+  UNITY_SET_DETAIL(CMockString_PLAT_CAN_Init);
+  cmock_call_instance = (CMOCK_PLAT_CAN_Init_CALL_INSTANCE*)CMock_Guts_GetAddressFor(Mock.PLAT_CAN_Init_CallInstance);
+  Mock.PLAT_CAN_Init_CallInstance = CMock_Guts_MemNext(Mock.PLAT_CAN_Init_CallInstance);
+  if (Mock.PLAT_CAN_Init_IgnoreBool && cmock_call_instance != NULL &&
+      cmock_call_instance->ReturnThruPtr_inst_Used)
+  {
+    UNITY_TEST_ASSERT_NOT_NULL(inst, cmock_line, CMockStringPtrIsNULL);
+    CMOCK_MEMCPY((void*)inst, (const void*)cmock_call_instance->ReturnThruPtr_inst_Val,
+      cmock_call_instance->ReturnThruPtr_inst_Size);
+  }
+  if (Mock.PLAT_CAN_Init_IgnoreBool && cmock_call_instance != NULL &&
+      cmock_call_instance->ReturnThruPtr_ctx_Used)
+  {
+    UNITY_TEST_ASSERT_NOT_NULL(ctx, cmock_line, CMockStringPtrIsNULL);
+    CMOCK_MEMCPY((void*)ctx, (const void*)cmock_call_instance->ReturnThruPtr_ctx_Val,
+      cmock_call_instance->ReturnThruPtr_ctx_Size);
+  }
+  if (Mock.PLAT_CAN_Init_IgnoreBool)
+  {
+    UNITY_CLR_DETAILS();
+    if (cmock_call_instance == NULL)
+      return Mock.PLAT_CAN_Init_FinalReturn;
+    Mock.PLAT_CAN_Init_FinalReturn = cmock_call_instance->ReturnVal;
+    return cmock_call_instance->ReturnVal;
+  }
+  if (!Mock.PLAT_CAN_Init_CallbackBool &&
+      Mock.PLAT_CAN_Init_CallbackFunctionPointer != NULL)
+  {
+    bool cmock_cb_ret = Mock.PLAT_CAN_Init_CallbackFunctionPointer(inst, ops, ctx, Mock.PLAT_CAN_Init_CallbackCalls++);
+    UNITY_CLR_DETAILS();
+    return cmock_cb_ret;
+  }
+  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringCalledMore);
+  cmock_line = cmock_call_instance->LineNumber;
+  if (cmock_call_instance->CallOrder > ++GlobalVerifyOrder)
+    UNITY_TEST_FAIL(cmock_line, CMockStringCalledEarly);
+  if (cmock_call_instance->CallOrder < GlobalVerifyOrder)
+    UNITY_TEST_FAIL(cmock_line, CMockStringCalledLate);
+  if (!cmock_call_instance->ExpectAnyArgsBool)
+  {
+  if (!cmock_call_instance->IgnoreArg_inst)
+  {
+    UNITY_SET_DETAILS(CMockString_PLAT_CAN_Init,CMockString_inst);
+    UNITY_TEST_ASSERT_EQUAL_MEMORY(cmock_call_instance->Expected_inst, inst, sizeof(CAN_Instance_s), cmock_line, CMockStringMismatch);
+  }
+  if (!cmock_call_instance->IgnoreArg_ops)
+  {
+    UNITY_SET_DETAILS(CMockString_PLAT_CAN_Init,CMockString_ops);
+    UNITY_TEST_ASSERT_EQUAL_MEMORY(cmock_call_instance->Expected_ops, ops, sizeof(const CAN_Ops_s), cmock_line, CMockStringMismatch);
+  }
+  if (!cmock_call_instance->IgnoreArg_ctx)
+  {
+    UNITY_SET_DETAILS(CMockString_PLAT_CAN_Init,CMockString_ctx);
+    UNITY_TEST_ASSERT_EQUAL_PTR(cmock_call_instance->Expected_ctx, ctx, cmock_line, CMockStringMismatch);
+  }
+  }
+  if (Mock.PLAT_CAN_Init_CallbackFunctionPointer != NULL)
+  {
+    UNITY_SET_DETAIL(CMockString_PLAT_CAN_Init);
+    cmock_call_instance->ReturnVal = Mock.PLAT_CAN_Init_CallbackFunctionPointer(inst, ops, ctx, Mock.PLAT_CAN_Init_CallbackCalls++);
+  }
+  if (cmock_call_instance->ReturnThruPtr_inst_Used)
+  {
+    UNITY_TEST_ASSERT_NOT_NULL(inst, cmock_line, CMockStringPtrIsNULL);
+    CMOCK_MEMCPY((void*)inst, (const void*)cmock_call_instance->ReturnThruPtr_inst_Val,
+      cmock_call_instance->ReturnThruPtr_inst_Size);
+  }
+  if (cmock_call_instance->ReturnThruPtr_ctx_Used)
+  {
+    UNITY_TEST_ASSERT_NOT_NULL(ctx, cmock_line, CMockStringPtrIsNULL);
+    CMOCK_MEMCPY((void*)ctx, (const void*)cmock_call_instance->ReturnThruPtr_ctx_Val,
+      cmock_call_instance->ReturnThruPtr_ctx_Size);
+  }
+  UNITY_CLR_DETAILS();
+  return cmock_call_instance->ReturnVal;
+}
+
+void CMockExpectParameters_PLAT_CAN_Init(CMOCK_PLAT_CAN_Init_CALL_INSTANCE* cmock_call_instance, CAN_Instance_s* inst, const CAN_Ops_s* ops, void* ctx);
+void CMockExpectParameters_PLAT_CAN_Init(CMOCK_PLAT_CAN_Init_CALL_INSTANCE* cmock_call_instance, CAN_Instance_s* inst, const CAN_Ops_s* ops, void* ctx)
+{
+  cmock_call_instance->Expected_inst = inst;
+  cmock_call_instance->IgnoreArg_inst = 0;
+  cmock_call_instance->ReturnThruPtr_inst_Used = 0;
+  cmock_call_instance->Expected_ops = ops;
+  cmock_call_instance->IgnoreArg_ops = 0;
+  cmock_call_instance->Expected_ctx = ctx;
+  cmock_call_instance->IgnoreArg_ctx = 0;
+  cmock_call_instance->ReturnThruPtr_ctx_Used = 0;
+}
+
+void PLAT_CAN_Init_CMockIgnoreAndReturn(UNITY_LINE_TYPE cmock_line, bool cmock_to_return)
+{
+  CMOCK_MEM_INDEX_TYPE cmock_guts_index = CMock_Guts_MemNew(sizeof(CMOCK_PLAT_CAN_Init_CALL_INSTANCE));
+  CMOCK_PLAT_CAN_Init_CALL_INSTANCE* cmock_call_instance = (CMOCK_PLAT_CAN_Init_CALL_INSTANCE*)CMock_Guts_GetAddressFor(cmock_guts_index);
+  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringOutOfMemory);
+  memset(cmock_call_instance, 0, sizeof(*cmock_call_instance));
+  Mock.PLAT_CAN_Init_CallInstance = CMock_Guts_MemChain(Mock.PLAT_CAN_Init_CallInstance, cmock_guts_index);
+  Mock.PLAT_CAN_Init_IgnoreBool = (char)0;
+  cmock_call_instance->LineNumber = cmock_line;
+  cmock_call_instance->ExpectAnyArgsBool = (char)0;
+  cmock_call_instance->ReturnVal = cmock_to_return;
+  Mock.PLAT_CAN_Init_IgnoreBool = (char)1;
+}
+
+void PLAT_CAN_Init_CMockStopIgnore(void)
+{
+  if(Mock.PLAT_CAN_Init_IgnoreBool)
+    Mock.PLAT_CAN_Init_CallInstance = CMock_Guts_MemNext(Mock.PLAT_CAN_Init_CallInstance);
+  Mock.PLAT_CAN_Init_IgnoreBool = (char)0;
+}
+
+void PLAT_CAN_Init_CMockExpectAnyArgsAndReturn(UNITY_LINE_TYPE cmock_line, bool cmock_to_return)
+{
+  CMOCK_MEM_INDEX_TYPE cmock_guts_index = CMock_Guts_MemNew(sizeof(CMOCK_PLAT_CAN_Init_CALL_INSTANCE));
+  CMOCK_PLAT_CAN_Init_CALL_INSTANCE* cmock_call_instance = (CMOCK_PLAT_CAN_Init_CALL_INSTANCE*)CMock_Guts_GetAddressFor(cmock_guts_index);
+  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringOutOfMemory);
+  memset(cmock_call_instance, 0, sizeof(*cmock_call_instance));
+  Mock.PLAT_CAN_Init_CallInstance = CMock_Guts_MemChain(Mock.PLAT_CAN_Init_CallInstance, cmock_guts_index);
+  Mock.PLAT_CAN_Init_IgnoreBool = (char)0;
+  cmock_call_instance->LineNumber = cmock_line;
+  cmock_call_instance->CallOrder = ++GlobalExpectCount;
+  cmock_call_instance->ExpectAnyArgsBool = (char)0;
+  cmock_call_instance->ReturnVal = cmock_to_return;
+  cmock_call_instance->ExpectAnyArgsBool = (char)1;
+}
+
+void PLAT_CAN_Init_CMockExpectAndReturn(UNITY_LINE_TYPE cmock_line, CAN_Instance_s* inst, const CAN_Ops_s* ops, void* ctx, bool cmock_to_return)
+{
+  CMOCK_MEM_INDEX_TYPE cmock_guts_index = CMock_Guts_MemNew(sizeof(CMOCK_PLAT_CAN_Init_CALL_INSTANCE));
+  CMOCK_PLAT_CAN_Init_CALL_INSTANCE* cmock_call_instance = (CMOCK_PLAT_CAN_Init_CALL_INSTANCE*)CMock_Guts_GetAddressFor(cmock_guts_index);
+  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringOutOfMemory);
+  memset(cmock_call_instance, 0, sizeof(*cmock_call_instance));
+  Mock.PLAT_CAN_Init_CallInstance = CMock_Guts_MemChain(Mock.PLAT_CAN_Init_CallInstance, cmock_guts_index);
+  Mock.PLAT_CAN_Init_IgnoreBool = (char)0;
+  cmock_call_instance->LineNumber = cmock_line;
+  cmock_call_instance->CallOrder = ++GlobalExpectCount;
+  cmock_call_instance->ExpectAnyArgsBool = (char)0;
+  CMockExpectParameters_PLAT_CAN_Init(cmock_call_instance, inst, ops, ctx);
+  cmock_call_instance->ReturnVal = cmock_to_return;
+}
+
+void PLAT_CAN_Init_AddCallback(CMOCK_PLAT_CAN_Init_CALLBACK Callback)
+{
+  Mock.PLAT_CAN_Init_IgnoreBool = (char)0;
+  Mock.PLAT_CAN_Init_CallbackBool = (char)1;
+  Mock.PLAT_CAN_Init_CallbackCalls = 0;
+  Mock.PLAT_CAN_Init_CallbackFunctionPointer = Callback;
+}
+
+int PLAT_CAN_Init_CallCount(void)
+{
+  return Mock.PLAT_CAN_Init_CallbackCalls;
+}
+
+void PLAT_CAN_Init_Stub(CMOCK_PLAT_CAN_Init_CALLBACK Callback)
+{
+  Mock.PLAT_CAN_Init_IgnoreBool = (char)0;
+  Mock.PLAT_CAN_Init_CallbackBool = (char)0;
+  Mock.PLAT_CAN_Init_CallbackCalls = 0;
+  Mock.PLAT_CAN_Init_CallbackFunctionPointer = Callback;
+}
+
+void PLAT_CAN_Init_CMockReturnMemThruPtr_inst(UNITY_LINE_TYPE cmock_line, CAN_Instance_s const* inst, size_t cmock_size)
+{
+  CMOCK_PLAT_CAN_Init_CALL_INSTANCE* cmock_call_instance = (CMOCK_PLAT_CAN_Init_CALL_INSTANCE*)CMock_Guts_GetAddressFor(CMock_Guts_MemEndOfChain(Mock.PLAT_CAN_Init_CallInstance));
+  if (Mock.PLAT_CAN_Init_IgnoreBool &&
+      (cmock_call_instance == NULL || cmock_call_instance->ReturnThruPtr_inst_Used))
+  {
+    CMOCK_MEM_INDEX_TYPE cmock_guts_index = CMock_Guts_MemNew(sizeof(CMOCK_PLAT_CAN_Init_CALL_INSTANCE));
+    CMOCK_PLAT_CAN_Init_CALL_INSTANCE* new_instance = (CMOCK_PLAT_CAN_Init_CALL_INSTANCE*)CMock_Guts_GetAddressFor(cmock_guts_index);
+    UNITY_TEST_ASSERT_NOT_NULL(new_instance, cmock_line, CMockStringOutOfMemory);
+    memset(new_instance, 0, sizeof(*new_instance));
+    new_instance->LineNumber = cmock_line;
+    if (cmock_call_instance != NULL)
+      new_instance->ReturnVal = cmock_call_instance->ReturnVal;
+    Mock.PLAT_CAN_Init_CallInstance = CMock_Guts_MemChain(Mock.PLAT_CAN_Init_CallInstance, cmock_guts_index);
+    cmock_call_instance = new_instance;
+  }
+  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringPtrPreExp);
+  cmock_call_instance->ReturnThruPtr_inst_Used = 1;
+  cmock_call_instance->ReturnThruPtr_inst_Val = inst;
+  cmock_call_instance->ReturnThruPtr_inst_Size = cmock_size;
+}
+
+void PLAT_CAN_Init_CMockReturnMemThruPtr_ctx(UNITY_LINE_TYPE cmock_line, void const* ctx, size_t cmock_size)
+{
+  CMOCK_PLAT_CAN_Init_CALL_INSTANCE* cmock_call_instance = (CMOCK_PLAT_CAN_Init_CALL_INSTANCE*)CMock_Guts_GetAddressFor(CMock_Guts_MemEndOfChain(Mock.PLAT_CAN_Init_CallInstance));
+  if (Mock.PLAT_CAN_Init_IgnoreBool &&
+      (cmock_call_instance == NULL || cmock_call_instance->ReturnThruPtr_ctx_Used))
+  {
+    CMOCK_MEM_INDEX_TYPE cmock_guts_index = CMock_Guts_MemNew(sizeof(CMOCK_PLAT_CAN_Init_CALL_INSTANCE));
+    CMOCK_PLAT_CAN_Init_CALL_INSTANCE* new_instance = (CMOCK_PLAT_CAN_Init_CALL_INSTANCE*)CMock_Guts_GetAddressFor(cmock_guts_index);
+    UNITY_TEST_ASSERT_NOT_NULL(new_instance, cmock_line, CMockStringOutOfMemory);
+    memset(new_instance, 0, sizeof(*new_instance));
+    new_instance->LineNumber = cmock_line;
+    if (cmock_call_instance != NULL)
+      new_instance->ReturnVal = cmock_call_instance->ReturnVal;
+    Mock.PLAT_CAN_Init_CallInstance = CMock_Guts_MemChain(Mock.PLAT_CAN_Init_CallInstance, cmock_guts_index);
+    cmock_call_instance = new_instance;
+  }
+  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringPtrPreExp);
+  cmock_call_instance->ReturnThruPtr_ctx_Used = 1;
+  cmock_call_instance->ReturnThruPtr_ctx_Val = ctx;
+  cmock_call_instance->ReturnThruPtr_ctx_Size = cmock_size;
+}
+
+void PLAT_CAN_Init_CMockIgnoreArg_inst(UNITY_LINE_TYPE cmock_line)
+{
+  CMOCK_PLAT_CAN_Init_CALL_INSTANCE* cmock_call_instance = (CMOCK_PLAT_CAN_Init_CALL_INSTANCE*)CMock_Guts_GetAddressFor(CMock_Guts_MemEndOfChain(Mock.PLAT_CAN_Init_CallInstance));
+  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringIgnPreExp);
+  cmock_call_instance->IgnoreArg_inst = 1;
+}
+
+void PLAT_CAN_Init_CMockIgnoreArg_ops(UNITY_LINE_TYPE cmock_line)
+{
+  CMOCK_PLAT_CAN_Init_CALL_INSTANCE* cmock_call_instance = (CMOCK_PLAT_CAN_Init_CALL_INSTANCE*)CMock_Guts_GetAddressFor(CMock_Guts_MemEndOfChain(Mock.PLAT_CAN_Init_CallInstance));
+  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringIgnPreExp);
+  cmock_call_instance->IgnoreArg_ops = 1;
+}
+
+void PLAT_CAN_Init_CMockIgnoreArg_ctx(UNITY_LINE_TYPE cmock_line)
+{
+  CMOCK_PLAT_CAN_Init_CALL_INSTANCE* cmock_call_instance = (CMOCK_PLAT_CAN_Init_CALL_INSTANCE*)CMock_Guts_GetAddressFor(CMock_Guts_MemEndOfChain(Mock.PLAT_CAN_Init_CallInstance));
+  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringIgnPreExp);
+  cmock_call_instance->IgnoreArg_ctx = 1;
 }
 
 void* IMPL_STM32_DWT_CreateCtx(uint32_t cpu_freq_hz)

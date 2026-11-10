@@ -31,7 +31,7 @@ PRODUCTION_LAYERS = (
     "04_impl",
     "06_utils",
 )
-SOURCE_SUFFIXES = {".c", ".h"}
+SOURCE_SUFFIXES = {".c", ".h", ".def"}
 INCLUDE_RE = re.compile(r'^[ \t]*#[ \t]*include[ \t]*[<"]([^>"]+)[>"]', re.MULTILINE)
 FLOAT_RE = re.compile(
     r"(?<![A-Za-z0-9_.])(?:"

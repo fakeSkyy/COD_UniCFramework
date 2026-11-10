@@ -17,10 +17,17 @@
 
 #define MOTOR_COUNT 4u
 
-static DWT_Instance_s      dwt;
-static CAN_Instance_s      tx_node;
-static CAN_Instance_s      rx_node[MOTOR_COUNT];
-static PLAT_CAN_RxCallback rx_cb;
+static DWT_Instance_s           dwt;
+static CAN_Instance_s           tx_node;
+static CAN_Instance_s           rx_node[MOTOR_COUNT];
+static PLAT_CAN_RxCallback      rx_cb;
+static const Board_CAN_Config_s tx_config = {
+    .bus         = BOARD_CAN1,
+    .tx_id       = 0x200u,
+    .rx_id_first = 0x2FFu,
+    .rx_id_last  = 0x2FFu,
+};
+static Board_CAN_Config_s rx_config;
 
 /* Feedback identifiers the mocked driver reports, one per motor. Deliberately not
  * consecutive-by-accident: the routing must key off the value the driver returns, not
@@ -36,6 +43,12 @@ static bool             gap_in_feedback_ids;
 void setUp(void)
 {
     mock_chassis_deps_Init();
+    rx_config = (Board_CAN_Config_s) {
+        .bus         = BOARD_CAN1,
+        .tx_id       = 0x200u,
+        .rx_id_first = feedback_id[0],
+        .rx_id_last  = feedback_id[MOTOR_COUNT - 1u],
+    };
     rx_cb               = NULL;
     attach_count        = 0u;
     fed_motor           = NULL;
@@ -119,12 +132,12 @@ static bool record_feed(DEV_DJI_Motor_s* motor, const uint8_t* data, uint8_t len
 /* ========================================================================= */
 
 /**
- * @brief Expect a complete, successful bring-up of all five nodes.
+ * @brief Expect a complete, successful bring-up of both nodes.
  */
 static void expect_bring_up(void)
 {
     Board_Timebase_ExpectAndReturn(&dwt);
-    Board_CANCreate_ExpectAndReturn(BOARD_CAN1, 0x200u, 0x2FFu, &tx_node);
+    Board_CANCreate_ExpectAndReturn(&tx_config, &tx_node);
     DEV_DJIMotor_BusInit_ExpectAndReturn(NULL, &tx_node, 0x200u, true);
     DEV_DJIMotor_BusInit_IgnoreArg_bus();
 
@@ -133,10 +146,9 @@ static void expect_bring_up(void)
     PLAT_CAN_OnReceive_StubWithCallback(capture_rx_cb);
 
     /* One range claim spanning every wheel's feedback, not one node each — the whole
-     * point of Board_CANCreateRange. The span endpoints must come from the motors, so
+     * point of Board_CANCreate. The span endpoints must come from the motors, so
      * they are asserted rather than ignored. */
-    Board_CANCreateRange_ExpectAndReturn(BOARD_CAN1, 0x200u, feedback_id[0],
-                                         feedback_id[MOTOR_COUNT - 1u], &rx_node[0]);
+    Board_CANCreate_ExpectAndReturn(&rx_config, &rx_node[0]);
     PLAT_CAN_Start_ExpectAndReturn(&rx_node[0], true);
     PLAT_CAN_Start_ExpectAndReturn(&tx_node, true);
 }
@@ -180,7 +192,7 @@ static void test_missing_timebase_creates_no_nodes(void)
 static void test_refused_transmit_node_does_not_attach_motors(void)
 {
     Board_Timebase_ExpectAndReturn(&dwt);
-    Board_CANCreate_ExpectAndReturn(BOARD_CAN1, 0x200u, 0x2FFu, NULL);
+    Board_CANCreate_ExpectAndReturn(&tx_config, NULL);
     UTIL_Log_Write_Ignore();
 
     TEST_ASSERT_FALSE(App_Chassis_StartTask(3u));
@@ -190,7 +202,7 @@ static void test_refused_transmit_node_does_not_attach_motors(void)
 static void test_refused_receive_node_stops_bring_up(void)
 {
     Board_Timebase_ExpectAndReturn(&dwt);
-    Board_CANCreate_ExpectAndReturn(BOARD_CAN1, 0x200u, 0x2FFu, &tx_node);
+    Board_CANCreate_ExpectAndReturn(&tx_config, &tx_node);
     DEV_DJIMotor_BusInit_ExpectAnyArgsAndReturn(true);
     DEV_DJIMotor_Attach_StubWithCallback(record_attach);
     DEV_DJIMotor_FeedbackId_StubWithCallback(report_feedback_id);
@@ -198,8 +210,7 @@ static void test_refused_receive_node_stops_bring_up(void)
 
     /* The range claim is refused — some identifier in the span is already claimed on
      * this bus, or the filter list is full. */
-    Board_CANCreateRange_ExpectAndReturn(BOARD_CAN1, 0x200u, feedback_id[0],
-                                         feedback_id[MOTOR_COUNT - 1u], NULL);
+    Board_CANCreate_ExpectAndReturn(&rx_config, NULL);
 
     TEST_ASSERT_FALSE(App_Chassis_StartTask(3u));
 }
@@ -207,15 +218,14 @@ static void test_refused_receive_node_stops_bring_up(void)
 static void test_a_node_that_cannot_start_fails_bring_up(void)
 {
     Board_Timebase_ExpectAndReturn(&dwt);
-    Board_CANCreate_ExpectAndReturn(BOARD_CAN1, 0x200u, 0x2FFu, &tx_node);
+    Board_CANCreate_ExpectAndReturn(&tx_config, &tx_node);
     DEV_DJIMotor_BusInit_ExpectAnyArgsAndReturn(true);
     DEV_DJIMotor_Attach_StubWithCallback(record_attach);
     DEV_DJIMotor_FeedbackId_StubWithCallback(report_feedback_id);
     PLAT_CAN_OnReceive_StubWithCallback(capture_rx_cb);
     UTIL_Log_Write_Ignore();
 
-    Board_CANCreateRange_ExpectAndReturn(BOARD_CAN1, 0x200u, feedback_id[0],
-                                         feedback_id[MOTOR_COUNT - 1u], &rx_node[0]);
+    Board_CANCreate_ExpectAndReturn(&rx_config, &rx_node[0]);
     PLAT_CAN_Start_ExpectAndReturn(&rx_node[0], false);
 
     TEST_ASSERT_FALSE(App_Chassis_StartTask(3u));
@@ -266,13 +276,13 @@ static void test_unknown_identifier_is_dropped(void)
  *
  * A mis-dialled ESC breaks the assumption the single range claim rests on. Claiming a
  * span wide enough to still contain the wheels would admit identifiers this task does
- * not own, so bring-up must fail instead — and it must fail before Board_CANCreateRange
+ * not own, so bring-up must fail instead — and it must fail before Board_CANCreate
  * is reached, which is what the absent expectation asserts.
  */
 static void test_non_consecutive_feedback_ids_are_refused(void)
 {
     Board_Timebase_ExpectAndReturn(&dwt);
-    Board_CANCreate_ExpectAndReturn(BOARD_CAN1, 0x200u, 0x2FFu, &tx_node);
+    Board_CANCreate_ExpectAndReturn(&tx_config, &tx_node);
     DEV_DJIMotor_BusInit_ExpectAnyArgsAndReturn(true);
     DEV_DJIMotor_Attach_StubWithCallback(record_attach);
     UTIL_Log_Write_Ignore();

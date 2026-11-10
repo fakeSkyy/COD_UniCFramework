@@ -153,5 +153,7 @@ add_executable(integration_board_platform
     ${UTIL}/util_ringbuf/util_ringbuf.c)
 integration_mock_support(integration_board_platform board_platform mock_board_backend_contract.c)
 target_include_directories(integration_board_platform BEFORE PRIVATE
-    board_platform/host ${TESTS_ROOT}/unit/application/host)
+    board_platform/host ${TESTS_ROOT}/unit/application/host
+    ${PLAT}/bsp/adc ${PLAT}/bsp/gpio ${PLAT}/bsp/iic
+    ${IMPL}/bsp/stm32h7/adc ${IMPL}/bsp/stm32h7/gpio ${IMPL}/bsp/stm32h7/iic)
 integration_test(integration_board_platform)
