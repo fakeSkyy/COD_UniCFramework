@@ -18,10 +18,7 @@
 #define DEV_BUZZER_REST 0u
 
 /** @brief Sentinel ending a tone sequence, in place of an explicit length. */
-#define DEV_BUZZER_END                                                                             \
-    {                                                                                              \
-        0u, 0u                                                                                     \
-    }
+#define DEV_BUZZER_END {0u, 0u}
 
 /**
  * @brief One step of a tone sequence: a pitch held for a duration.
