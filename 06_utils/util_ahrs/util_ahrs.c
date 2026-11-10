@@ -793,43 +793,22 @@ bool UTIL_AHRS_Update(UTIL_AHRS_s* ahrs, const float* gyro, const float* accel, 
             z_eff[i] = (accel[i] * inv) - g_pred[i] + h_x;
         }
 
-        /* Gravity carries no information about rotation ABOUT gravity, so whatever
-         * the correction wants to do to q3 is not a measurement -- it is the
-         * numerical coupling in K and the accelerometer's own noise. Held across
-         * Correct and put back, which is the same thing as zeroing that element of
-         * the correction vector; UTIL_KF_Correct applies the whole vector
-         * internally, so there is no other way to reach it.
-         *
-         * Without this, every accepted sample nudges the heading by a little
-         * noise. At 1 kHz that is 600000 nudges in ten minutes, and a random walk
-         * over that many steps is the yaw drift measured on this board (0.0035
-         * deg/s) even with the bias correctly calibrated. Nothing else in the loop
-         * removes it, because it is not a bias -- it is injected fresh each step.
-         *
-         * This is the same reasoning the state vector already follows by having no
-         * bias_z term at all (see UTIL_AHRS_s): unobservable quantities do not get
-         * estimated. q3 was the one place the rule was not applied.
-         *
-         * Roll and pitch are unaffected -- they are what gravity does observe. */
-        const float q3_before     = ahrs->kf.x[3];
-        const float bias_before[] = {ahrs->kf.x[4], ahrs->kf.x[5]};
+        /* All four quaternion components encode tilt as well as heading. Keep
+         * the full correction and its covariance together; restoring q3 alone
+         * makes tilt correction depend on the arbitrary initial heading. Gravity
+         * still supplies no absolute yaw reference. */
+        const float    bias_before[] = {ahrs->kf.x[4], ahrs->kf.x[5]};
+        const uint32_t resets_before = ahrs->kf.reset_count;
 
         if (!UTIL_KF_Correct(&ahrs->kf, z_eff))
         {
             /* Every component gated out is normal and not a failure; a rebuilt
              * state is. Distinguish them by the reset counter having moved. */
-            if (!UTIL_IsFinitef(ahrs->kf.x[0]))
+            if (ahrs->kf.reset_count != resets_before)
             {
                 UTIL_AHRS_Reset(ahrs);
                 return false;
             }
-        }
-
-        /* Only when the state survived: a rebuilt quaternion must not have a stale
-         * component written back into it. */
-        if (UTIL_IsFinitef(ahrs->kf.x[3]))
-        {
-            ahrs->kf.x[3] = q3_before;
         }
 
         quat_normalise(UTIL_KF_State(&ahrs->kf));

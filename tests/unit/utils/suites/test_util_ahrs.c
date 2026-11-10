@@ -195,18 +195,18 @@ static void test_util_ahrs_align_rejects_bad_arguments(void)
     make_ahrs(&ahrs, buf);
 
     TEST_ASSERT_FALSE(UTIL_AHRS_AlignToAccel(&ahrs, NULL));
-    TEST_ASSERT_FALSE(UTIL_AHRS_AlignToAccel(NULL, (float[3]){0.0f, 0.0f, G_MPS2}));
-    TEST_ASSERT_FALSE(UTIL_AHRS_AlignToAccel(&ahrs, (float[3]){NAN, 0.0f, G_MPS2}));
-    TEST_ASSERT_FALSE(UTIL_AHRS_AlignToAccel(&ahrs, (float[3]){0.0f, INFINITY, G_MPS2}));
+    TEST_ASSERT_FALSE(UTIL_AHRS_AlignToAccel(NULL, (float[3]) {0.0f, 0.0f, G_MPS2}));
+    TEST_ASSERT_FALSE(UTIL_AHRS_AlignToAccel(&ahrs, (float[3]) {NAN, 0.0f, G_MPS2}));
+    TEST_ASSERT_FALSE(UTIL_AHRS_AlignToAccel(&ahrs, (float[3]) {0.0f, INFINITY, G_MPS2}));
 
     /* A zero vector defines no direction, so there is no attitude to align to. */
-    TEST_ASSERT_FALSE(UTIL_AHRS_AlignToAccel(&ahrs, (float[3]){0.0f, 0.0f, 0.0f}));
+    TEST_ASSERT_FALSE(UTIL_AHRS_AlignToAccel(&ahrs, (float[3]) {0.0f, 0.0f, 0.0f}));
 
     TEST_ASSERT_FALSE(UTIL_AHRS_IsConverged(&ahrs));
 
     /* GetBias must tolerate both NULLs; it is called from telemetry paths. */
     UTIL_AHRS_GetBias(&ahrs, NULL);
-    UTIL_AHRS_GetBias(NULL, (float[2]){0.0f, 0.0f});
+    UTIL_AHRS_GetBias(NULL, (float[2]) {0.0f, 0.0f});
 }
 
 /* ========================================================================= */
@@ -355,6 +355,51 @@ static void test_util_ahrs_yaw_integrates_the_gyro(void)
      * roll and pitch must be untouched by the yaw manoeuvre. */
     TEST_ASSERT_FLOAT_WITHIN(ANGLE_EPS, 0.0f, UTIL_AHRS_GetRoll(&ahrs));
     TEST_ASSERT_FLOAT_WITHIN(ANGLE_EPS, 0.0f, UTIL_AHRS_GetPitch(&ahrs));
+}
+
+static void test_util_ahrs_gravity_correction_is_independent_of_heading(void)
+{
+    const float headings[] = {-2.7f, 1.2f, 2.8f};
+    const float level[3]   = {0.0f, 0.0f, G_MPS2};
+    const float truth[3]   = {-3.0f, 2.0f, 9.0f};
+    for (unsigned c = 0u; c < 3u; c++)
+    {
+        float       buf_a[UTIL_AHRS_BUF_SIZE], buf_b[UTIL_AHRS_BUF_SIZE];
+        UTIL_AHRS_s a, b;
+        make_ahrs(&a, buf_a);
+        make_ahrs(&b, buf_b);
+        TEST_ASSERT_TRUE(UTIL_AHRS_AlignToAccel(&a, level));
+        TEST_ASSERT_TRUE(UTIL_AHRS_AlignToAccel(&b, level));
+        b.kf.x[0] = cosf(0.5f * headings[c]);
+        b.kf.x[3] = sinf(0.5f * headings[c]);
+        for (unsigned i = 0u; i < 2000u; i++)
+        {
+            run_static(&a, truth, 1u);
+            run_static(&b, truth, 1u);
+            TEST_ASSERT_FLOAT_WITHIN(0.002f, a.euler[0], b.euler[0]);
+            TEST_ASSERT_FLOAT_WITHIN(0.002f, a.euler[1], b.euler[1]);
+            const float diff = b.euler[2] - a.euler[2] - headings[c];
+            TEST_ASSERT_FLOAT_WITHIN(0.002f, 0.0f, atan2f(sinf(diff), cosf(diff)));
+        }
+        TEST_ASSERT_EQUAL_UINT32(0u, b.kf.reset_count);
+    }
+}
+
+static void test_util_ahrs_retains_slow_yaw_when_tilted(void)
+{
+    float       buf[UTIL_AHRS_BUF_SIZE];
+    UTIL_AHRS_s ahrs;
+    TEST_ASSERT_TRUE(UTIL_AHRS_Init(&ahrs, buf, G_MPS2));
+    const float norm     = sqrtf(94.0f);
+    const float accel[3] = {-3.0f * G_MPS2 / norm, 2.0f * G_MPS2 / norm, 9.0f * G_MPS2 / norm};
+    const float gyro[3]  = {-3.0f * 0.0002f / norm, 2.0f * 0.0002f / norm, 9.0f * 0.0002f / norm};
+    TEST_ASSERT_TRUE(UTIL_AHRS_AlignToAccel(&ahrs, accel));
+    for (unsigned i = 0u; i < 60000u; i++)
+    {
+        TEST_ASSERT_TRUE(UTIL_AHRS_Update(&ahrs, gyro, accel, 0.001f));
+    }
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, 0.012f, UTIL_AHRS_GetYaw(&ahrs));
+    TEST_ASSERT_EQUAL_UINT32(0u, ahrs.kf.reset_count);
 }
 
 static void test_util_ahrs_accel_never_corrects_yaw(void)
@@ -678,7 +723,8 @@ static void test_util_ahrs_rejects_accel_far_from_gravity(void)
     float hard_accel[3] = {0.0f, 0.0f, 30.0f};
     for (unsigned i = 0u; i < 10u; i++)
     {
-        TEST_ASSERT_TRUE(UTIL_AHRS_Update(&ahrs, (float[3]){0.0f, 0.0f, 0.0f}, hard_accel, 0.001f));
+        TEST_ASSERT_TRUE(
+            UTIL_AHRS_Update(&ahrs, (float[3]) {0.0f, 0.0f, 0.0f}, hard_accel, 0.001f));
     }
 
     TEST_ASSERT_EQUAL_UINT32(10u, UTIL_AHRS_GetAccelRejectCount(&ahrs));
@@ -728,13 +774,14 @@ static void test_util_ahrs_bad_accel_defers_the_initial_fix(void)
     float hard_accel[3] = {0.0f, 0.0f, 30.0f};
     for (unsigned i = 0u; i < 5u; i++)
     {
-        TEST_ASSERT_TRUE(UTIL_AHRS_Update(&ahrs, (float[3]){0.0f, 0.0f, 0.0f}, hard_accel, 0.001f));
+        TEST_ASSERT_TRUE(
+            UTIL_AHRS_Update(&ahrs, (float[3]) {0.0f, 0.0f, 0.0f}, hard_accel, 0.001f));
     }
 
     TEST_ASSERT_FALSE(UTIL_AHRS_IsConverged(&ahrs));
 
     float good[3] = {-3.0f, 2.0f, 9.0f};
-    TEST_ASSERT_TRUE(UTIL_AHRS_Update(&ahrs, (float[3]){0.0f, 0.0f, 0.0f}, good, 0.001f));
+    TEST_ASSERT_TRUE(UTIL_AHRS_Update(&ahrs, (float[3]) {0.0f, 0.0f, 0.0f}, good, 0.001f));
 
     /* One good sample is enough, and it sets the attitude outright rather than
      * correcting into place over seconds. */
@@ -977,6 +1024,8 @@ int main(void)
 
     RUN_TEST(test_util_ahrs_yaw_integrates_the_gyro);
     RUN_TEST(test_util_ahrs_accel_never_corrects_yaw);
+    RUN_TEST(test_util_ahrs_gravity_correction_is_independent_of_heading);
+    RUN_TEST(test_util_ahrs_retains_slow_yaw_when_tilted);
 
     RUN_TEST(test_util_ahrs_estimates_the_two_observable_biases);
     RUN_TEST(test_util_ahrs_bias_cannot_jump_in_one_step);
