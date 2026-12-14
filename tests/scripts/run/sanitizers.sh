@@ -66,10 +66,11 @@ run_configuration()
             undefined) status_pass "undefined sanitizer with non-recovering errors" ;;
         esac
         return 0
+    else
+        result=$?
+        status_fail "$sanitizer sanitizer exited with status $result"
+        return "$result"
     fi
-    result=$?
-    status_fail "$sanitizer sanitizer exited with status $result"
-    return "$result"
 }
 
 overall_status=0
