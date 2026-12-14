@@ -1,7 +1,15 @@
-# docs — 工程知识库
+# UniC 工程知识库
 
-`CLAUDE.md` 是**给 agent 的操作说明**(怎么构建、怎么调试、有哪些已知问题)。这个目录是
-**知识库**:规范、机制解释、排查记录、评审结论、以及跨会话的项目记忆。
+## 常用入口
+
+| 目标 | 文档 |
+| --- | --- |
+| 了解工程和各层职责 | [项目目标](product.md)、[框架亮点](HIGHLIGHTS.md)、[目录与命名](rules/structure.md) |
+| 添加或切换 RL 模型、检查推理后端 | [RL 推理后端与 Cube.AI](build/rl-backend.md) |
+| 修改接线、分配外设、切换 CAN 总线 | [Board 资源表](../01_application/board/README.md)、[绑定与硬件约束](build/board-peripherals.md) |
+| 开发平台接口和芯片后端 | [ops 与 context](rules/ops-vtable.md) |
+| 检查异常记录和本地输出停机 | [故障诊断与停机](build/fault-handling.md) |
+| 核对函数是否进入固件 | [链接产物检查](ai-memory/gc-sections-linkage-audit.md) |
 
 ## 目录
 
@@ -9,7 +17,8 @@
 |---|---|---|
 | [`rules/`](rules/) | 权威设计与命名规范。**改任何一层之前先读** | 人 + agent |
 | [`ai-memory/`](ai-memory/) | 多个 AI agent 协同维护的项目记忆 —— 代码里看不见的事实 | agent |
-| [`build/`](build/) | 构建机制:`--gc-sections`、预处理器/宏机制 | agent |
+| [`build/`](build/) | 板级绑定、异常处理、RL 模型与构建验证 | agent |
+| [`debug/`](debug/) | IMU 调试与实测记录 | 人 + agent |
 | [`debugging/`](debugging/) | 排查记录与方法论 | agent |
 | [`reviews/`](reviews/) | 各层的性能与稳定性评审 | agent |
 | [`reference/`](reference/) | 对外部代码的分析笔记,不描述本仓库 | 人 |
@@ -20,34 +29,8 @@
 (`tests/unit/utils/suites/`、`build-tests/unit/utils/`),因为一个指不到东西的路径对读者没有
 任何记录价值,只会浪费一次查找。
 
-顶层两个文件:
-
-- [`product.md`](product.md) — 项目目标。一句话:换芯片只换 vendor/impl 层。
-- [`HIGHLIGHTS.md`](HIGHLIGHTS.md) — 框架亮点,每条都附一条可验证的命令。
-
-## 从哪读起
-
-**第一次接触这个仓库:** `CLAUDE.md` → [`rules/structure.md`](rules/structure.md) →
-[`HIGHLIGHTS.md`](HIGHLIGHTS.md)。
-
-**要动代码:** [`rules/structure.md`](rules/structure.md) 是硬性的(层级方向、命名前缀、
-错误处理约定、注释要求)。然后 [`ai-memory/`](ai-memory/) 里看有没有相关的坑。
-
-**要碰 `03_platform` 或 `04_impl`:** [`rules/ops-vtable.md`](rules/ops-vtable.md) 讲清了
-这两层之间那唯一的接缝 —— ops 函数表加不透明 context:契约住在哪、两步创建、构造为什么是
-编译期受管的、回调怎么穿过去、转发器的实测代价、以及加一个后端具体要做什么。
-
-**在查一个 bug:** [`debugging/`](debugging/) 有两份完整的排查记录 ——
-[`tim2-timebase.md`](debugging/tim2-timebase.md) 的价值在方法论(**先验证调试器再相信它的
-输出**),[`hardfault.md`](debugging/hardfault.md) 讲这个框架怎么替换 CubeMX 的裸
-`while(1)` 故障处理器。
-
-**要加一个模块:** 读 [`build/gc-sections.md`](build/gc-sections.md)。**没有调用者的函数不在
-镜像里**,这个仓库因此吃过亏不止一次。
-
-**一个宏生成的东西编译不过,或者要写新的代码生成宏:**
-[`build/x-macro.md`](build/x-macro.md) 讲清了预处理器在每一步做什么、报错为什么指向 `#include`
-行、以及 `##` / `#` / 可变参数 / include guard 那几个坑。所有结论都在本机 gcc 15.2 上实测过。
+[TIM2 排查记录](debugging/tim2-timebase.md) 和 [早期 HardFault 处理说明](debugging/hardfault.md)
+保留当时的调试过程。当前异常入口、应急栈、记录格式和 RTT 通道以 [故障诊断与停机](build/fault-handling.md) 为准。
 
 ## 关于 `ai-memory` 与其他目录的分工
 
@@ -66,9 +49,7 @@ H723 + CMake —— 它们顶部有失效横幅,末尾有 2026-09-01 的「复�
 只换数字会得到一份看起来可信而实际自相矛盾的文档。理由记在
 [`ai-memory/docs-drift-audit-method.md`](ai-memory/docs-drift-audit-method.md)。
 
-状态类文档(`CLAUDE.md`、[`HIGHLIGHTS.md`](HIGHLIGHTS.md)、
-[`rules/structure.md`](rules/structure.md)、[`product.md`](product.md))则是直接改的,
-2026-09-01 已对齐当前树。
+项目目标、框架亮点、分层规范和构建指南随当前代码维护。评审和调试记录中的数字仅适用于对应版本。
 
 ## Skill
 

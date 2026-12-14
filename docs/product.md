@@ -1,21 +1,12 @@
-# product.md
+# UniC 项目目标
 
-这个框架用于机器人的快速开发。
+UniC 面向机器人固件开发，当前目标为 STM32H723。移植时将硬件差异集中在厂商代码、后端和板级装配，尽量复用任务、设备驱动和算法。
 
-**核心目标：换芯片只换 vendor / impl 层，其余层不动也能正常工作。**
+## 模块边界
 
-约束：
+- [Board](../01_application/board/README.md) 绑定静态平台实例。[任务入口](../01_application/tasks/app_tasks.c) 读取一次资源表，向各模块传入所需实例。底盘从注入的物理总线申请逻辑 CAN 节点。
+- [平台与后端](rules/ops-vtable.md) 通过函数表和不透明上下文协作。当前固件使用 STM32H7 后端，STM32F4 目录保留作参考。
+- [RL 推理](build/rl-backend.md) 通过模型描述符连接通用管线与可选的 Cube.AI 适配器。默认固件没有 RL 任务，也不要求模型文件。
+- [致命故障处理](build/fault-handling.md) 通过独立的 `Board_FaultStop()` 操作本地硬件。移植到新板时需要同时核对启动装配、故障停机和构建源文件。
 
-- 层级之间不得跨层调用，下层不得调用上层。依赖方向严格向下：
-  `01_application → 02_device → 03_platform → 04_impl → 05_vender`，`06_utils` 对所有层可用。
-- `03_platform` 与 `04_impl` 之间只通过 **ops vtable + 不透明 context** 交流，平台层永不解引用
-  `ctx`。
-- 只有 `01_application/board/` 允许同时 include 平台头与厂商头。这条是**可机械检查**的：
-  `grep -rl impl_stm32_ --include=*.c 01_application 02_device` 应当只返回 `board_stm32h7.c`。
-
-目标达成到什么程度，见 [`HIGHLIGHTS.md`](HIGHLIGHTS.md) —— 那份文档的每一条都附了验证命令。
-真正的证据是 F407 后端(`04_impl/bsp/stm32f4/`)与 H7 后端并存、暴露完全相同的类集合。组合根
-按芯片命名(`board_stm32h7.c`),所以换芯片是在旁边写一个 `board_stm32f4.c` 并改 `CMakeLists.txt`
-的一行 —— 上层始终只认 `board.h` 里的 `Board_*`,不知道选了哪个。
-
-设计与命名的硬性规则在 [`rules/structure.md`](rules/structure.md)。
+目录、依赖方向和命名见 [分层规范](rules/structure.md)。各项实现和验证入口见 [框架亮点](HIGHLIGHTS.md)。

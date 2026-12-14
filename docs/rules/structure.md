@@ -4,8 +4,7 @@ The authoritative design and naming rules for this repository. Read this before 
 
 ## Layout
 
-The layered refactor is **complete**. `01_application` … `06_utils` is the only layout; every source
-in the build lives there. There is **no `ref/` directory** in this repository and none in its git
+The layered refactor is **complete**. `01_application` … `06_utils` is the only layout; the optional Cube.AI build also consumes externally generated model sources and an ST runtime archive. There is **no `ref/` directory** in this repository and none in its git
 history — earlier revisions of this document said the pre-refactor tree
 (`application / components / bsp / algorithm`) had been moved there, but no such tree was ever
 committed here. Do not go looking for it.
@@ -82,12 +81,27 @@ is review, not the build.
 ```
 03_platform/{bsp,rtos}/<class>/
 04_impl/{bsp/stm32h7,bsp/stm32f4,rtos/freertos}/<class>/     stm32h7 is the one built
-04_impl/common/                     ops vtable declarations, shared by all backends
+04_impl/common/                     shared contracts, including board_fault.h
+04_impl/ai/cube_ai/                 optional Cube.AI adapter
+06_utils/util_rl/                   inference pipeline and observation/action helpers
 ```
 
 A second MCU or a different RTOS is a new directory beside the existing one, not an edit to it.
 `04_impl/bsp/stm32f4/` is a real instance of this: it is the F407 backend this project was ported
 from, still present, not built.
+
+### RL inference and board faults
+
+The [RL pipeline](../build/rl-backend.md) owns the vendor-neutral `UTIL_Model_s`
+contract in `util_rl_pipeline.h`. The adapter in `04_impl/ai/cube_ai` implements
+it. Keep generated network headers and the runtime private to that target.
+Use `UTIL_RL_` for the pipeline and I/O APIs, `UTIL_RL_Policy_s` for a model
+paired with a codec, and `UTIL_Model_s` for the underlying model. The core
+has no task or board dependency.
+
+The [fault handler](../build/fault-handling.md) calls the board-provided
+`Board_FaultStop()` declared in `04_impl/common/board_fault.h`. Its implementation
+must work before `Board_Init()` and cannot depend on the resource table or RTOS.
 
 ## Naming
 

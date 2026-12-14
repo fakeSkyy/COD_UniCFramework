@@ -2,53 +2,36 @@
 
 STM32H723 机器人固件框架。核心目标是让**换芯片、换 RTOS、换外设**都不必碰应用代码。
 
-以下每条都可以用一条命令验证，命令附在各节。
+可从 [板级外设](build/board-peripherals.md)、[故障处理](build/fault-handling.md) 和
+[RL 推理后端](build/rl-backend.md) 进入对应的构建与验证说明。
 
----
+## 1. 硬件依赖集中在 Board
 
-## 1. Vendor 依赖收束到一个翻译单元
-
-整个仓库里，**只有一个 `.c` 文件**同时知道平台层和芯片后端：
-
-```bash
-$ grep -rl "impl_stm32_" --include=*.c 01_application 02_device
-01_application/board/board_stm32h7.c
-```
-
-上面三层（应用、设备驱动、平台、工具）**完全不含 HAL**：
+应用层中，[board_stm32h7.c](../01_application/board/board_stm32h7.c) 绑定平台实例和 STM32 后端。
+[board_fault_stm32h7.c](../01_application/board/board_fault_stm32h7.c) 独立实现
+`Board_FaultStop()`，在资源表尚未发布时也能执行。业务任务通过启动参数取得外设。
 
 ```bash
-$ grep -rln "stm32h7xx_hal\|stm32f4xx_hal" --include=*.c --include=*.h 01_application 02_device 03_platform 06_utils
-(无输出)
+rg -l 'impl_stm32_' -g '*.c' 01_application 02_device
+rg -n 'Board_GetResources\(' 01_application/tasks
 ```
 
-这不是约定，是可机械检查的性质。一条 grep 返回一个文件，就是这条不变量还成立的证据。
+## 2. 各层职责
 
-意义：BMI088 驱动、AHRS 滤波器、任务代码在没有 HAL 的环境里也能编译 —— 它们只见到 `PLAT_SPI_TransmitReceive` 这样的中立接口。
+| 目录 | 职责 |
+| --- | --- |
+| `01_application` | 板级装配、资源分配和任务 |
+| `02_device` | BMI088、DJI/DM 电机、WS2812 等设备驱动 |
+| `03_platform` | 中立的外设和 RTOS 接口 |
+| `04_impl` | 共享契约、芯片与 RTOS 后端、可选 Cube.AI 适配器 |
+| `05_vender` | CubeMX 生成代码和第三方依赖 |
+| `06_utils` | 数学算法、RL 推理管线及通用服务 |
 
----
-
-## 2. 五层，各层职责不重叠
-
-| 层 | 文件 | 代码行 | 职责 |
-|---|---|---|---|
-| `01_application` | 14 | 1273 | 板级组装 + 任务 |
-| `02_device` | 23 | 3247 | 器件驱动（BMI088、DJI/DM 电机、WS2812…） |
-| `03_platform` | 27 | 1605 | 中立外设 API（`PLAT_*`） |
-| `04_impl` | 58 | 6887 | 后端实现（STM32H7 / STM32F4 / FreeRTOS / RTT） |
-| `06_utils` | 31 | 3529 | 无依赖算法（卡尔曼、AHRS、PID、LPF、TD、轨迹限制…） |
-
-（2026/9/4 实测。"代码行"是去掉注释与空行后的净行数 —— 早先版本这一列填的是含注释总行数，
-两者差三倍，见第 10 节。复现方式：`find <层> -name '*.c' -o -name '*.h' | xargs cat |
-gcc -fpreprocessed -dD -E - | grep -cvE '^\s*$'`。）
-
-依赖方向严格单向：`01 → 02 → 03 → 04`，`06` 谁都能用且不依赖任何人。
-
----
+依赖方向和例外见 [分层规范](rules/structure.md)。
 
 ## 3. ops 契约：平台层与后端通过函数表解耦
 
-`04_impl/common/` 下 13 个契约头定义每类外设的 vtable。例如 SPI：
+`04_impl/common/` 下的外设契约头定义每类外设的 vtable。例如 SPI：
 
 ```c
 typedef struct
@@ -73,7 +56,7 @@ rtos: memory mutex sem task
 
 ---
 
-## 4. 两个芯片后端完全对称
+## 4. 两个芯片后端共享平台接口
 
 ```bash
 $ diff <(ls 04_impl/bsp/stm32h7) <(ls 04_impl/bsp/stm32f4)
@@ -89,46 +72,23 @@ FDCAN 有 `FDCAN_FILTER_RANGE`，H7 后端一个滤波元件覆盖整段；bxCAN
 条目。调用方拿到的仍然是一个节点、一个回调、一次 teardown —— **差异被吸收在后端里，而不是泄漏
 成两套 API**。每个后端的头文件都写了自己这么做的硬件理由。
 
-换芯片换的是**组合根整个文件**：组合根按芯片命名（`board_stm32h7.c`），旁边写一个
-`board_stm32f4.c`，改 `CMakeLists.txt` 的一行源文件列表。两个文件同时在构建里是链接错误
-（同名符号），这是有意的 —— 一块板子只有一个组合根。
+换芯片时需要同时检查板级装配、故障停机、启动文件、链接脚本和后端选择。
+当前构建在 [Framework.cmake](../cmake/Framework.cmake) 中选择 H7 实现。F4 目录保留作参考。
 
-上层始终只认 `board.h` 里的 `Board_ImuAccel()` / `Board_DebugUart()`，**不知道选了哪个**。
+业务模块通过启动参数取得平台实例，芯片替换不会影响任务的接口。
 
 ---
 
-## 5. 板级组装是显式的，硬件知识就在调用点旁边
+## 5. 板级装配和任务分配
 
-组合根按芯片命名，每个设备三次显式调用：建 context、取 ops、包进平台实例。
+`board_stm32h7.c` 的 `bind_resources()` 按依赖顺序初始化静态实例。各类型的绑定函数负责
+创建后端 context、取得 ops 并调用平台初始化函数。首个失败会中止装配并记录名称。
+`Board_Init()` 缓存首次结果直至复位，只有完整成功才发布资源表。
 
-```c
-BOARD_BRING_UP(imu_accel, SPI,
-               IMPL_STM32_SPI_CreateCtx(&hspi2, ACCEL_CS_GPIO_Port, ACCEL_CS_Pin, SPI_XFER_IT),
-               IMPL_STM32_SPI_GetOps());
-```
-
-重复的部分正好是**编译器检查的**部分：每个 `CreateCtx` 有自己的参数表，所以句柄写错、引脚参数
-调换都是调用点的类型错误，不是一行表数据能藏住的东西。
-
-**这个文件最有价值的内容是注释,不是代码。** 每个设备的 bring-up 调用上方写着它的硬件依据 ——
-SPI2 预分频必须是 32（8 会让加速度计返回一个看起来很合理的 `0x23`，而陀螺仪照样答对，所以
-"一个器件能读"不是总线速率合法的证据）、WS2812 那三个承重的 CubeMX 设置、FDCAN2 只有 FIFO 1、
-550 MHz 下 CYCCNT 每 7.8 s 回绕。这些是踩过之后写下来的,删掉代码可以重写,删掉它们要重新踩。
-
-### 这里以前是 X-macro
-
-`board_devices.def` 一行 `BOARD_DEVICE(...)` 经六次宏展开生成存储、bring-up、teardown、访问器、
-失败名,靠 `impl_stm32_bind.h` 的 token 拼接找到后端。它保证一个设备的五份副本不可能漂移 ——
-**这是真实的性质**,也是当初那样写的理由。
-
-2026-09-02 换成显式调用,因为八个设备的规模下 `grep` 这一个文件就能回答同样的问题,而代价是
-读任何一处都要把一个文件的六次展开一起读、宏体里的错误报在 `#include` 行并乘以表项数、IDE 跳转
-补全和调试器求值全部失效。行为完全一致,**当时的 237 个主机测试原样通过**(那是 2026-09-02
-的基线;现在是 258)。
-
-没有放弃的:ops + 不透明 context、调用方持有存储、bring-up 顺序、反序幂等 teardown、访问器
-NULL 契约。取舍的完整记录在 [`build/x-macro.md`](build/x-macro.md) 第九节 —— 那份文档仍然有用,
-因为 impl 层还在用 `<CLASS>_SLOT_LIST` 这类小型 X-macro。
+`app_tasks.c` 读取一次资源表，再将必要的指针传给任务。例如，健康检查与 IMU 共用
+`board->timebase`，遥测单独接收 `board->debug_uart`。底盘使用注入的总线调用 `PLAT_CAN_CreateNode()`，
+总线选择留在启动入口。具体步骤见 [Board 说明](../01_application/board/README.md)，
+硬件约束见 [外设说明](build/board-peripherals.md)。
 
 ---
 
@@ -152,67 +112,34 @@ $ grep -rl "define PLAT_ALLOW_CONSTRUCTION" --include=*.c 01_application 02_devi
 01_application/board/board_stm32h7.c
 ```
 
-全仓库另有 33 处 `_Static_assert`，把"两处必须一致"的事实钉在编译期。例如 CAN 句柄表与枚举同源：
-
-```c
-_Static_assert((sizeof handle_of / sizeof handle_of[0]) == (size_t) BOARD_CAN_COUNT,
-               "handle table and Board_CANBus_e must come from the same list");
-```
+总线结构体定义同样受构造宏保护。任务可持有 `const CAN_Bus_s*`，
+通过平台接口创建逻辑节点，硬件句柄和绑定函数仅由 Board 维护。
 
 ---
 
-## 7. 分配只发生在 bring-up，不发生在控制环
+## 7. 物理总线和逻辑节点
 
-板级实例存储全部是**调用方持有的静态对象**（组合根里一个 `static <Class>_Instance_s` 加一个
-`up` 标志）。数量在编译期已定，分配不带来任何好处，只多一条与硬件无关的失败路径（堆不够）。
+`Board_Init()` 发布静态的 `can1` 和 `can2`。物理总线由 Board 持有，初始化时不占用接收 ID。
+[底盘](../01_application/chassis/app_chassis.c) 在任务创建前通过
+`PLAT_CAN_CreateNode()` 申请发送节点和反馈节点。平台先检查 ID、分配存储，再调用后端绑定。
+底盘注册反馈回调，先启动接收节点，再启动发送节点。周期控制循环复用已创建的节点。
 
-每个 `PLAT_*` 类因此有两个入口：`PLAT_Xxx_Init(inst, ops, ctx)` 用调用方给的存储，
-`PLAT_Xxx_Create(ops, ctx)` 是它外面一层 `PLAT_malloc` 包装。**固定外设走的是 `Init`**，所以
-它们的 `Create` 被 `--gc-sections` 丢掉了：
+固定外设的实例使用静态存储，后端 context 仍可在启动时分配。分配与所有权见
+[平台接口说明](rules/ops-vtable.md)。
 
-```bash
-$ arm-none-eabi-nm build/COD_UniFramework_H7.elf | grep -E 'PLAT_[A-Z]+_Create'
-0800905c T PLAT_CAN_Create      ← 只剩这一个
+## 8. 启动入口分配资源，任务管理栈和周期
 
-$ arm-none-eabi-nm build/COD_UniFramework_H7.elf | grep PLAT_SPI_Init
-08008f58 T PLAT_SPI_Init
-```
+[App_StartTasks()](../01_application/tasks/app_tasks.c) 获取一次完整资源表，并按下表启动各模块。
 
-**这一节的标题现在只对固定外设成立，`PLAT_CAN` 是有意的例外。** 一条总线上有几个节点是
-*机器人*的属性而不是*板子*的属性 —— `app_chassis` 在运行时决定要两个，所以没有固定存储可交，
-`board_can_create` 明确注释了 "Create, not Init"。分配发生在 `Board_Init` 期间、只此一次、
-之后再不发生；这与"每帧分配"是两件事，但它确实是一次堆分配，说成零是不对的。
+| 模块 | 传入资源 | 失败处理 |
+| --- | --- | --- |
+| Indicator | 状态灯 SPI、蜂鸣器 PWM | 任务创建失败时中止启动 |
+| Health | 与设备看门狗共用的 DWT | 任务创建失败时中止启动 |
+| IMU | 两路 SPI、DWT、加热 PWM、参数 Flash | 传感器初始化失败时上报故障，任务创建失败时中止启动 |
+| Telemetry | 调试 UART | 记录警告，继续启动 |
+| Chassis | DWT、`board->can1` | 上报底盘故障，继续启动 |
 
-所以这一节真正的不变量不是"没有 `PLAT_malloc`"，而是**分配只发生在 bring-up，不发生在控制环**。
-静态存储仍然是默认，`Create` 是需要论证的例外(目前只有一个,理由写在调用点)。
-
-`dev_buzzer` / `dev_remote` / `dev_steer_chassis` 三个驱动也各有一处 `PLAT_malloc`。其中
-**`dev_buzzer` 现在在镜像里**（`app_indicator` 调用它），另两个不在 —— 这一条早先版本说三个都
-不在，是错的。唯一的堆开关仍然只有一个：`04_impl/rtos/freertos/memory/impl_memory.c`。
-
-`UTIL_AHRS` 也不分配 —— 卡尔曼矩阵放在调用方给的 buffer 里，长度由 `UTIL_AHRS_BUF_SIZE` 从状态维度推出，不用手工同步。
-
----
-
-## 8. 任务归属：模块自持，中心只管优先级
-
-`app_tasks.c` 里**没有任何任务** —— 没有栈、没有 body、没有 `PLAT_Task_Create`：
-
-```c
-if (!App_Indicator_StartTask(PRIO_INDICATOR)) { ... }
-if (!App_Health_StartTask(PRIO_HEALTH))       { ... }
-if (!App_Imu_StartTask(PRIO_IMU))             { ... }
-if (!App_Chassis_StartTask(PRIO_CHASSIS))     { ... }   /* 唯一非致命的一个 */
-```
-
-栈深、周期、循环体都跟着它们服务的工作放在各模块里，因为只有模块知道。
-
-底盘那一行值得单独看：它失败时**不返回 false**，只抬起 `INDICATOR_FAULT_CHASSIS` 并继续启动。
-"没有电机"和"没有姿态"不是同一量级的故障 —— 姿态环起不来这块板子没有任何用处，而轮子驱动不了
-的板子仍然能上报、能被诊断、能亮灯说明自己缺什么。哪种失败是致命的只有应用层知道，这也是这个
-文件存在的第二个理由。
-
-**唯一留在中心的是优先级**，因为它在单个模块内部无法定义 —— "心跳要最先被饿死"是关于*其他任务*的断言；而且它稀缺，`configMAX_PRIORITIES` 只有 7 个格子，所有模块共享。分散选号迟早撞车，而证据会散在两个互不 include 的文件里。
+具体任务负责栈、周期和循环体。优先级由启动入口统一分配。
 
 ---
 
@@ -272,15 +199,8 @@ add_subdirectory(${VENDOR_DIR}/cmake/stm32cubemx)
 
 构建守卫会区分三种失败原因并分别报告：链接脚本路径没被重定向、脚本文件不存在、配置时漏了 `-DCMAKE_TOOLCHAIN_FILE`（最后这条会导致 flags 为空，是最容易误诊的一个）。
 
-当前状态：
-
-```
-   text    data     bss     dec filename
- 106248     344   74560  181152 COD_UniFramework_H7.elf
-
-FLASH  10.17% of 1 MB       DTCMRAM  57.12% of 128 KB      RAM_D1  32 B of 320 KB
-零 warning（CFLAGS 带 -Wall，120 个文件全部重编译）
-```
+查看 `./build.sh` 的链接摘要可以取得当前固件的 Flash 和 RAM 占用。
+加入可选模型时，结合 [ELF 符号检查](build/rl-backend.md) 确认链接器保留了目标代码。
 
 默认构建类型是 **RelWithDebInfo**(`-O2 -g`),2026-09-03 从 `Debug`(`-O0 -g3`)改过来 ——
 `-O0` 对这个架构不是中性选择:平台层每次调用都是一次 vtable 转发,`-O0` 下编成 14 条指令带栈帧,
@@ -291,14 +211,13 @@ FLASH  10.17% of 1 MB       DTCMRAM  57.12% of 128 KB      RAM_D1  32 B of 320 K
 `.bin`/`.hex` 不含调试段,设备上不占空间。
 
 三种类型都可用:`BUILD_TYPE=Debug ./build.sh` / `BUILD_TYPE=Release ./build.sh`。
-258 个主机测试在 `-O0`/`-O2`/`-Os` 下全部通过。
+
 
 ---
 
-## 12. 算法库不依赖硬件
+## 12. 可在主机测试的算法与服务
 
-`06_utils` 下 16 个模块只用 `float`、只 include 自己和 `<math.h>`（一个例外：`util_assert`
-include `SEGGER_RTT.h`，因为断言要能说话），可以在 host 上编译测试：
+`06_utils` 中的算法和服务可独立测试。依赖 RTOS 或 RTT 的服务使用相应的测试替身。
 
 ```
 util_ahrs        姿态解算（四元数 + 陀螺零偏的卡尔曼滤波）
@@ -308,6 +227,7 @@ util_td          Han 跟踪微分器（ADRC 组件）
 util_traj_limit  轨迹限制器（给定最大速度/加速度做运动学约束平滑）
 util_seq         步骤序列器
 util_msgbus      模块间消息总线
+util_rl          RL 管线、观测构建和动作解码
 util_pid / util_rls / util_maf / util_fast_math / util_crc / util_ringbuf /
 util_registry / util_log / util_assert
 ```
@@ -315,6 +235,13 @@ util_registry / util_log / util_assert
 `util_ahrs` 已在硬件上验证：把加速度计原始值独立解算出的姿态与滤波器输出对比，**roll/pitch 差 0.1° 以内**（-0.90° / -4.26° 对 -0.98° / -4.13°），异常计数器全为 0。
 
 ---
+
+## 13. 可选 RL 推理后端
+
+[util_rl](../06_utils/util_rl/) 用 `UTIL_RL_Policy_s` 将模型与编解码器配对。
+`UTIL_RL_RequestPolicy()` 接受切换请求，`UTIL_RL_ActivePolicy()` 查询已经生效的策略。
+默认固件没有推理任务。配置模型、核对链接结果和验证急停语义见
+[RL 推理后端与 Cube.AI](build/rl-backend.md)。
 
 ## 已知边界
 
