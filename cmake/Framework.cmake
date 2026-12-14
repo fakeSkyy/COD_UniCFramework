@@ -10,6 +10,8 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     06_utils/util_traj_limit/util_traj_limit.c
     06_utils/util_maf/util_maf.c
     06_utils/util_pid/util_pid.c
+    06_utils/util_rl/util_rl_pipeline.c
+    06_utils/util_rl/util_rl_io.c
     06_utils/util_crc/util_crc.c
     06_utils/util_rls/util_rls.c
     06_utils/util_seq/util_seq.c
@@ -95,6 +97,7 @@ target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
     06_utils/util_traj_limit
     06_utils/util_maf
     06_utils/util_pid
+    06_utils/util_rl
     06_utils/util_crc
     06_utils/util_rls
     06_utils/util_seq

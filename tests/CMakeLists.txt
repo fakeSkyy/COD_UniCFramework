@@ -88,6 +88,8 @@ set(UTIL_SOURCES
     ${UTILS}/util_maf/util_maf.c
     ${UTILS}/util_msgbus/util_msgbus.c
     ${UTILS}/util_pid/util_pid.c
+    ${UTILS}/util_rl/util_rl_pipeline.c
+    ${UTILS}/util_rl/util_rl_io.c
     ${UTILS}/util_registry/util_registry.c
     ${UTILS}/util_ringbuf/util_ringbuf.c
     ${UTILS}/util_rls/util_rls.c
@@ -174,6 +176,12 @@ add_subdirectory(unit/application)
 add_subdirectory(impl/bsp/stm32h7)
 add_subdirectory(impl/bsp/stm32f4)
 add_subdirectory(impl/rtos/freertos)
+add_executable(test_impl_cube_ai
+    impl/ai/cube_ai/test_impl_cube_ai.c
+    ${IMPL}/ai/cube_ai/impl_cube_ai.c)
+target_include_directories(test_impl_cube_ai PRIVATE impl/ai/cube_ai)
+target_link_libraries(test_impl_cube_ai PRIVATE testsupport)
+cod_add_test(TARGET test_impl_cube_ai CASES LABELS ai unit)
 add_subdirectory(integration)
 
 if(ENABLE_QUALITY_GATES)

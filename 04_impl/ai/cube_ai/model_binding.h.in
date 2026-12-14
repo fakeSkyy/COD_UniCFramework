@@ -1,0 +1,21 @@
+/* Configured by cube_ai_add_model for @name@. */
+#pragma once
+#define MODEL_DESCRIPTOR @name@_model
+#include "@name@.h"
+#include "@name@_data.h"
+
+#define MODEL_IN_NUM AI_@model_upper@_IN_NUM
+#define MODEL_OUT_NUM AI_@model_upper@_OUT_NUM
+#define MODEL_DATA_ACTIVATIONS_COUNT AI_@model_upper@_DATA_ACTIVATIONS_COUNT
+#define MODEL_ACTIVATIONS_ALIGNMENT AI_@model_upper@_ACTIVATIONS_ALIGNMENT
+#define MODEL_IN_SIZE_BYTES AI_@model_upper@_IN_SIZE_BYTES
+#define MODEL_OUT_SIZE_BYTES AI_@model_upper@_OUT_SIZE_BYTES
+#define MODEL_MODEL_NAME AI_@model_upper@_MODEL_NAME
+#define MODEL_DATA_ACTIVATIONS_SIZES AI_@model_upper@_DATA_ACTIVATIONS_SIZES
+#define MODEL_DATA_ACTIVATIONS_SIZE AI_@model_upper@_DATA_ACTIVATIONS_SIZE
+
+#define model_destroy ai_@name@_destroy
+#define model_create_and_init ai_@name@_create_and_init
+#define model_inputs_get ai_@name@_inputs_get
+#define model_outputs_get ai_@name@_outputs_get
+#define model_run ai_@name@_run

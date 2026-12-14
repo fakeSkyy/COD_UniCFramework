@@ -42,6 +42,7 @@ set_property(TARGET ${CMAKE_PROJECT_NAME} APPEND PROPERTY LINK_DEPENDS "${COD_LI
 
 include(cmake/Dependencies.cmake)
 include(cmake/Framework.cmake)
+include(cmake/CubeAI.cmake)
 cod_configure_dsp()
 
 list(REMOVE_ITEM CMAKE_C_IMPLICIT_LINK_LIBRARIES ob)
