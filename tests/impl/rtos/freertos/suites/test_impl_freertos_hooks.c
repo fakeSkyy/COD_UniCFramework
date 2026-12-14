@@ -5,6 +5,7 @@
  * @version 1.0
  */
 
+#include "rtos_fault.h"
 #include "rtos_test_support.h"
 
 #include <string.h>
@@ -16,19 +17,10 @@ void vApplicationMallocFailedHook(void);
 void RTOS_AssertFailed(const char* file, unsigned long line);
 void SysTick_Handler(void);
 
-static unsigned disable_callback_count;
-
-static void disable_and_escape(int call_count)
-{
-    (void) call_count;
-    ++disable_callback_count;
-    longjmp(rtos_test_fatal_jump, 1);
-}
-
 void setUp(void)
 {
     RTOS_Test_MockInit();
-    disable_callback_count = 0u;
+    RTOS_FaultClear();
 }
 
 void tearDown(void) { RTOS_Test_MockVerify(); }
@@ -55,22 +47,25 @@ void test_idle_hook_returns_stable_static_storage_and_word_count(void)
 
 void test_stack_overflow_hook_logs_name_then_disables_interrupts(void)
 {
-    vPortDisableInterrupts_StubWithCallback(disable_and_escape);
+    RTOS_Test_ArmFatalJump();
 
     if (setjmp(rtos_test_fatal_jump) == 0)
     {
-        vApplicationStackOverflowHook((TaskHandle_t) 0x1234, "control");
+        vApplicationStackOverflowHook((TaskHandle_t) 0x1234, (char*) 0xDEADBEEF);
         TEST_FAIL_MESSAGE("stack overflow hook returned");
     }
 
-    TEST_ASSERT_EQUAL_UINT(1u, disable_callback_count);
+    TEST_ASSERT_EQUAL_UINT(1u, RTOS_Test_GetDisableCount());
     TEST_ASSERT_NOT_NULL(strstr(RTOS_Test_GetOutput(), "STACK OVERFLOW"));
-    TEST_ASSERT_NOT_NULL(strstr(RTOS_Test_GetOutput(), "control"));
+    RTOS_FaultRecord_s record;
+    TEST_ASSERT_TRUE(RTOS_FaultRead(&record));
+    TEST_ASSERT_EQUAL_UINT32(RTOS_FAULT_STACK, record.kind);
+    TEST_ASSERT_EQUAL_UINT32(0x1234u, record.detail);
 }
 
 void test_malloc_failed_hook_logs_heap_size_then_disables_interrupts(void)
 {
-    vPortDisableInterrupts_StubWithCallback(disable_and_escape);
+    RTOS_Test_ArmFatalJump();
 
     if (setjmp(rtos_test_fatal_jump) == 0)
     {
@@ -78,23 +73,28 @@ void test_malloc_failed_hook_logs_heap_size_then_disables_interrupts(void)
         TEST_FAIL_MESSAGE("malloc failed hook returned");
     }
 
-    TEST_ASSERT_EQUAL_UINT(1u, disable_callback_count);
+    TEST_ASSERT_EQUAL_UINT(1u, RTOS_Test_GetDisableCount());
     TEST_ASSERT_NOT_NULL(strstr(RTOS_Test_GetOutput(), "heap exhausted"));
     TEST_ASSERT_NOT_NULL(strstr(RTOS_Test_GetOutput(), "24576"));
 }
 
 void test_assert_hook_logs_location_then_disables_interrupts(void)
 {
-    vPortDisableInterrupts_StubWithCallback(disable_and_escape);
+    RTOS_Test_ArmFatalJump();
+    RTOS_Test_SetRTTDrop(true);
 
     if (setjmp(rtos_test_fatal_jump) == 0)
     {
-        RTOS_AssertFailed("worker.c", 73u);
+        RTOS_AssertFailed((const char*) 0x08001234u, 73u);
         TEST_FAIL_MESSAGE("assert hook returned");
     }
 
-    TEST_ASSERT_EQUAL_UINT(1u, disable_callback_count);
-    TEST_ASSERT_NOT_NULL(strstr(RTOS_Test_GetOutput(), "worker.c:73"));
+    TEST_ASSERT_EQUAL_UINT(1u, RTOS_Test_GetDisableCount());
+    RTOS_FaultRecord_s record;
+    TEST_ASSERT_TRUE(RTOS_FaultRead(&record));
+    TEST_ASSERT_EQUAL_UINT32(RTOS_FAULT_ASSERT, record.kind);
+    TEST_ASSERT_EQUAL_UINT32(0x08001234u, record.detail);
+    TEST_ASSERT_EQUAL_UINT32(73u, record.value);
 }
 
 void test_systick_is_ignored_before_start_and_forwarded_after_start(void)

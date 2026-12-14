@@ -23,6 +23,7 @@ static unsigned dsb_count;
 static unsigned isb_count;
 static int      fatal_jump_armed;
 static char     output[4096];
+static bool     rtt_drop;
 
 static void append_format(const char* format, va_list args)
 {
@@ -44,6 +45,7 @@ void RTOS_Test_ResetHost(void)
     isb_count        = 0u;
     fatal_jump_armed = 0;
     output[0]        = '\0';
+    rtt_drop         = false;
 }
 
 void RTOS_Test_ArmFatalJump(void) { fatal_jump_armed = 1; }
@@ -62,14 +64,28 @@ unsigned    RTOS_Test_GetISBCount(void) { return isb_count; }
 uint32_t RTOS_Test_GetMSP(void) { return host_msp; }
 uint32_t RTOS_Test_GetPSP(void) { return host_psp; }
 
-void RTOS_Test_DisableIRQ(void)
+void RTOS_Test_DisableIRQ(void) { ++disable_count; }
+
+void RTOS_Test_WFI(void)
 {
-    ++disable_count;
     if (fatal_jump_armed != 0)
     {
         fatal_jump_armed = 0;
         longjmp(rtos_test_fatal_jump, 1);
     }
+}
+
+void RTOS_Test_SetRTTDrop(bool drop) { rtt_drop = drop; }
+
+int SEGGER_RTT_ConfigUpBuffer(unsigned buffer_index, const char* name, void* buffer, unsigned size,
+                              unsigned flags)
+{
+    (void) name;
+    TEST_ASSERT_EQUAL_UINT(1u, buffer_index);
+    TEST_ASSERT_NOT_NULL(buffer);
+    TEST_ASSERT_TRUE(size > 0u);
+    TEST_ASSERT_EQUAL_UINT(0u, flags);
+    return 0;
 }
 
 void RTOS_Test_DSB(void) { ++dsb_count; }
@@ -87,7 +103,11 @@ void RTOS_Test_Log(const char* tag, const char* format, ...)
 
 int SEGGER_RTT_printf(unsigned buffer_index, const char* format, ...)
 {
-    (void) buffer_index;
+    TEST_ASSERT_EQUAL_UINT(1u, buffer_index);
+    if (rtt_drop)
+    {
+        return -1;
+    }
 
     va_list args;
     va_start(args, format);

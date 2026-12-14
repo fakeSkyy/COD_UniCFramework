@@ -11,6 +11,10 @@ Each `impl_<peripheral>.h` here defines one ops vtable: the contract between
 reason the platform layer contains no vendor code — it includes only the
 contract, never an implementation.
 
+[`board_fault.h`](board_fault.h) declares the direct `Board_FaultStop()` hook
+shared by fault handlers and the target board. The linker resolves it before
+startup, so faults during initialization need no runtime registration.
+
 ## Why they are not under a `*_bsp/` directory
 
 They used to live in `04_impl/bsp/stm32f4/<peripheral>/`, which made the

@@ -5,309 +5,255 @@
  * @version 1.0
  */
 
-#include <stdint.h>
+#include "rtos_fault_internal.h"
 
-#include "stm32h7xx.h"
+#include <stddef.h>
 
 #include "SEGGER_RTT.h"
+#include "board_fault.h"
+#include "stm32h7xx.h"
 
-#include "rtos_fault.h"
+#define FAULT_MAGIC 0x4641554Cu
+#define FAULT_VERSION 1u
+#define FAULT_CHANNEL 1u
 
-/* ==========================================================================
- * Turning a hang into a diagnosis
- * ==========================================================================
- *
- * CubeMX generates the four fault handlers as bare `while (1)`, so a fault
- * reports nothing at all: the debugger shows a PC somewhere in the handler and
- * every register that mattered has already been replaced. What the core actually
- * preserved — the faulting PC, the fault-status bits, the offending address — is
- * sitting in memory and in SCB, unread.
- *
- * That is what this file is for. Each handler is `naked` so no prologue disturbs
- * the stack, passes the stack frame the core pushed to one common reporter, and
- * that reporter decodes SCB and prints over RTT before stopping.
- *
- * @par Why the handlers live here and not in stm32h7xx_it.c
- * They used to be there. stm32h7xx_it.c belongs to CubeMX, and its versions are
- * plain `while (1)` bodies outside any USER CODE region — so a Generate Code
- * would restore the silent ones. Defining them in framework code makes the
- * duplicate-definition a link error instead: loud, and pointing at the right
- * file. The CubeMX copies must therefore be deleted, which is a one-time edit
- * recorded in this project's porting notes.
- *
- * @par Why RTT rather than a UART
- * A fault can happen with interrupts masked and with the UART's DMA half
- * configured. RTT is a memory write plus a debugger poll, needs no peripheral to
- * be working, and is already this firmware's log path.
- *
- * @par Why raw SEGGER_RTT_printf here rather than util_log
- * Everything else in the framework logs through UTIL_LOG_*, and this file
- * deliberately does not. A fault reporter runs after something has already gone
- * wrong, on a stack that may be nearly exhausted and possibly with the fault
- * being a corrupted call through a function pointer. Every layer it goes through
- * is another chance to fault while reporting a fault, which produces a silent
- * lockup instead of a diagnosis — the exact failure this file exists to prevent.
- *
- * util_log would also add a runtime level check able to suppress this output, and
- * a prefix per line where what is wanted is one labelled block. So the trade is
- * made the other way here: fewer frames, no filtering, no shared state.
- * ==========================================================================
- */
+/* DTCM is uncached. Keep the record outside startup's zeroed BSS, but reset the
+ * entry guard on every boot. No allocation, RTOS state or peripheral is needed. */
+volatile RTOS_FaultRecord_s rtos_fault_record __attribute__((section(".fault_record"), used));
+volatile uint32_t           rtos_fault_active;
+uint8_t     rtos_fault_stack[RTOS_FAULT_STACK_BYTES] __attribute__((aligned(8), used));
+static char fault_output[1024];
 
-/* ========================================================================= */
-/*  Stack frame the core pushes on exception entry                           */
-/* ========================================================================= */
+_Static_assert(sizeof(RTOS_FaultEntry_s) == RTOS_FAULT_ENTRY_BYTES, "assembly entry size");
+_Static_assert(offsetof(RTOS_FaultEntry_s, primask) == 16, "assembly mask offset");
+_Static_assert(offsetof(RTOS_FaultEntry_s, ipsr) == 32, "assembly IPSR offset");
+_Static_assert(offsetof(RTOS_FaultEntry_s, value) == 40, "assembly argument offset");
+_Static_assert(RTOS_FAULT_HARD == 0 && RTOS_FAULT_MEMMANAGE == 1 && RTOS_FAULT_BUS == 2 &&
+                   RTOS_FAULT_USAGE == 3,
+               "assembly fault kinds");
 
-/**
- * @brief The eight words Cortex-M pushes before entering a fault handler.
- *
- * Order is fixed by the architecture. @c pc is the instruction that faulted,
- * which is the single most useful value here — everything else is context for
- * it.
- */
-typedef struct
+/** @brief Detect partial writes and stale/corrupted retained data, not malicious changes. */
+static uint32_t record_checksum(const volatile RTOS_FaultRecord_s* record)
 {
-    uint32_t r0;
-    uint32_t r1;
-    uint32_t r2;
-    uint32_t r3;
-    uint32_t r12;
-    uint32_t lr; /**< Return address of the function that faulted. */
-    uint32_t pc; /**< The faulting instruction. */
-    uint32_t psr;
-} Fault_Frame_s;
+    const volatile unsigned char* bytes = (const volatile unsigned char*) record;
+    uint32_t                      sum   = 2166136261u;
+    for (size_t i = offsetof(RTOS_FaultRecord_s, kind); i < sizeof(*record); ++i)
+    {
+        sum = (sum ^ bytes[i]) * 16777619u;
+    }
+    return sum;
+}
 
-/* ========================================================================= */
-/*  Reporter                                                                 */
-/* ========================================================================= */
-
-/**
- * @brief Decode SCB, print, and stop.
- *
- * @param frame  Stacked frame, from whichever stack was active.
- * @param name   Which fault fired.
- */
-static void report(const Fault_Frame_s* frame, const char* name)
+/** @brief Publish only after the record payload has reached DTCM. */
+static void commit_record(void)
 {
-    const uint32_t cfsr = SCB->CFSR;
-    const uint32_t hfsr = SCB->HFSR;
+    rtos_fault_record.checksum = record_checksum(&rtos_fault_record);
+    __DSB();
+    rtos_fault_record.magic = FAULT_MAGIC;
+    __DSB();
+}
 
-    SEGGER_RTT_printf(0, "\r\n*** %s ***\r\n", name);
+bool RTOS_FaultRead(RTOS_FaultRecord_s* out)
+{
+    if (out == NULL || rtos_fault_record.magic != FAULT_MAGIC ||
+        rtos_fault_record.version != FAULT_VERSION ||
+        rtos_fault_record.checksum != record_checksum(&rtos_fault_record))
+    {
+        return false;
+    }
+    *out = rtos_fault_record;
+    return true;
+}
 
-    if (frame != NULL)
-    {
-        SEGGER_RTT_printf(0, "  pc  0x%08X   lr  0x%08X   psr 0x%08X\r\n", frame->pc, frame->lr,
-                          frame->psr);
-        SEGGER_RTT_printf(0, "  r0  0x%08X   r1  0x%08X   r2  0x%08X   r3 0x%08X\r\n", frame->r0,
-                          frame->r1, frame->r2, frame->r3);
-    }
+void RTOS_FaultClear(void)
+{
+    rtos_fault_record.magic = 0u;
+    __DSB();
+}
 
-    SEGGER_RTT_printf(0, "  CFSR 0x%08X  HFSR 0x%08X\r\n", cfsr, hfsr);
+/** @brief Accept only the six Armv7-M EXC_RETURN encodings used by this port. */
+static bool exception_return_valid(uint32_t value)
+{
+    return value == 0xFFFFFFF1u || value == 0xFFFFFFF9u || value == 0xFFFFFFFDu ||
+           value == 0xFFFFFFE1u || value == 0xFFFFFFE9u || value == 0xFFFFFFEDu;
+}
 
-    /* FORCED means an escalated fault: a configurable fault fired while its own
-     * handler was masked or disabled, so CFSR below is what actually went wrong
-     * and this HardFault is only the messenger. That is the case for almost every
-     * HardFault in a default configuration, because MemManage/BusFault/UsageFault
-     * are not enabled unless something enables them. */
-    if (hfsr & SCB_HFSR_FORCED_Msk)
-    {
-        SEGGER_RTT_printf(0, "  escalated from a configurable fault\r\n");
-    }
+/** @brief This firmware puts both task stacks and MSP in always-on DTCM.
+ * Reject other banks, even if a peripheral or RAM bank happens to be mapped there.
+ * This range check cannot prove the contents are uncorrupted or survive a DTCM ECC error.
+ */
+static bool frame_address_valid(uint32_t sp, uint32_t bytes)
+{
+    return (sp & 7u) == 0u && sp >= 0x20000000u && sp <= 0x20020000u - bytes;
+}
 
-    if (hfsr & SCB_HFSR_VECTTBL_Msk)
+/** @brief Keep the minimum record intact if reading the old stack itself faults. */
+static void capture_frame(const RTOS_FaultEntry_s* entry)
+{
+    const uint32_t stack_errors = SCB_CFSR_MSTKERR_Msk | SCB_CFSR_MUNSTKERR_Msk |
+                                  SCB_CFSR_STKERR_Msk | SCB_CFSR_UNSTKERR_Msk |
+                                  SCB_CFSR_MLSPERR_Msk | SCB_CFSR_LSPERR_Msk;
+    if (!exception_return_valid(entry->exc_return) || (rtos_fault_record.cfsr & stack_errors) != 0u)
     {
-        SEGGER_RTT_printf(0, "  VECTTBL: bad vector fetch — VTOR or the vector table is wrong\r\n");
+        return;
     }
-
-    /* Usage faults. INVSTATE is the one that catches a corrupted function
-     * pointer: it means the target address had its Thumb bit clear, which is what
-     * a jump into data looks like. */
-    if (cfsr & SCB_CFSR_UNDEFINSTR_Msk)
+    const uint32_t sp       = (entry->exc_return & 4u) != 0u ? entry->psp : entry->msp;
+    const uint32_t fp_bytes = (entry->exc_return & 16u) != 0u ? 0u : 18u * 4u;
+    const uint32_t bytes    = fp_bytes + sizeof(RTOS_FaultFrame_s);
+    if (!frame_address_valid(sp, bytes))
     {
-        SEGGER_RTT_printf(0, "  UNDEFINSTR: not an instruction — executing data?\r\n");
-    }
-    if (cfsr & SCB_CFSR_INVSTATE_Msk)
-    {
-        SEGGER_RTT_printf(0, "  INVSTATE: Thumb bit clear — bad function pointer\r\n");
-    }
-    if (cfsr & SCB_CFSR_INVPC_Msk)
-    {
-        SEGGER_RTT_printf(0, "  INVPC: bad EXC_RETURN — corrupted exception stack\r\n");
-    }
-    if (cfsr & SCB_CFSR_UNALIGNED_Msk)
-    {
-        SEGGER_RTT_printf(0, "  UNALIGNED access\r\n");
-    }
-    if (cfsr & SCB_CFSR_DIVBYZERO_Msk)
-    {
-        SEGGER_RTT_printf(0, "  DIVBYZERO\r\n");
-    }
-
-    /* Bus faults. PRECISERR is the useful one — BFAR holds the address. */
-    if (cfsr & SCB_CFSR_PRECISERR_Msk)
-    {
-        SEGGER_RTT_printf(0, "  PRECISERR at 0x%08X\r\n", SCB->BFAR);
-    }
-    if (cfsr & SCB_CFSR_IMPRECISERR_Msk)
-    {
-        /* Asynchronous, so BFAR is meaningless and the reported PC has already
-         * moved past the store that caused it. On H7 this is most often a write
-         * to a peripheral whose clock is off, or a DMA/cache interaction. */
-        SEGGER_RTT_printf(0, "  IMPRECISERR: async bus error, PC and BFAR unreliable\r\n");
-    }
-    if (cfsr & SCB_CFSR_IBUSERR_Msk)
-    {
-        SEGGER_RTT_printf(0, "  IBUSERR: instruction fetch failed\r\n");
+        return;
     }
 
-    /* Memory-management faults. Reachable here even with no MPU regions of our
-     * own: the H7 default map makes some addresses simply illegal. */
-    if (cfsr & SCB_CFSR_DACCVIOL_Msk)
+    /* Volatile scalar loads avoid FP instructions and speculative library copies.
+     * FP storage can be lazy/unwritten; only the core frame is read. */
+    /* Arm DUI0646 Figure 2.2: core frame is always at SP; FP storage follows it. */
+    const volatile uint32_t* words = (const volatile uint32_t*) (uintptr_t) sp;
+    RTOS_FaultFrame_s        frame;
+    frame.r0  = words[0];
+    frame.r1  = words[1];
+    frame.r2  = words[2];
+    frame.r3  = words[3];
+    frame.r12 = words[4];
+    frame.lr  = words[5];
+    frame.pc  = words[6];
+    frame.psr = words[7];
+    /* INVSTATE can itself explain a clear Thumb bit; retain that diagnostic. */
+    if (!frame_address_valid(sp, bytes + ((frame.psr & (1u << 9)) != 0u ? 4u : 0u)))
     {
-        SEGGER_RTT_printf(0, "  DACCVIOL: data access denied at 0x%08X\r\n", SCB->MMFAR);
-    }
-    if (cfsr & SCB_CFSR_IACCVIOL_Msk)
-    {
-        SEGGER_RTT_printf(0, "  IACCVIOL: instruction access denied\r\n");
-    }
-    if (cfsr & SCB_CFSR_MSTKERR_Msk)
-    {
-        SEGGER_RTT_printf(0, "  MSTKERR: stacking failed — stack overflow\r\n");
-    }
-    if (cfsr & SCB_CFSR_MUNSTKERR_Msk)
-    {
-        SEGGER_RTT_printf(0, "  MUNSTKERR: unstacking failed\r\n");
+        return;
     }
 
-    /* Where the faulting code was running. A PSP outside a task's stack array,
-     * or an MSP that has run past _estack, is a stack overflow regardless of what
-     * CFSR says. */
-    SEGGER_RTT_printf(0, "  msp 0x%08X  psp 0x%08X\r\n", __get_MSP(), __get_PSP());
+    rtos_fault_record.magic       = 0u;
+    rtos_fault_record.frame       = frame;
+    rtos_fault_record.frame_valid = 1u;
+    commit_record();
+}
 
+/** @brief Best-effort output on a dedicated, explicitly nonblocking RTT channel.
+ * The retained record is authoritative; this channel may be full or disconnected.
+ */
+static void report(void)
+{
+    if (SEGGER_RTT_ConfigUpBuffer(FAULT_CHANNEL, "Fault", fault_output, sizeof fault_output,
+                                  SEGGER_RTT_MODE_NO_BLOCK_SKIP) < 0)
+    {
+        return;
+    }
+    static const char* const           names[] = {"HardFault",    "MemManage",      "BusFault",
+                                                  "UsageFault",   "STACK OVERFLOW", "heap exhausted",
+                                                  "assert failed"};
+    const volatile RTOS_FaultRecord_s* r       = &rtos_fault_record;
+    const char* name = r->kind < sizeof names / sizeof names[0] ? names[r->kind] : "unknown fault";
+    SEGGER_RTT_printf(FAULT_CHANNEL, "\r\n*** %s ***\r\n", name);
+    SEGGER_RTT_printf(FAULT_CHANNEL, "CFSR %08X HFSR %08X ABFSR %08X\r\n", r->cfsr, r->hfsr,
+                      r->abfsr);
+    SEGGER_RTT_printf(FAULT_CHANNEL, "MSP %08X PSP %08X EXC_RETURN %08X\r\n", r->msp, r->psp,
+                      r->exc_return);
+    SEGGER_RTT_printf(FAULT_CHANNEL, "PRIMASK %X BASEPRI %X FAULTMASK %X CONTROL %X IPSR %u\r\n",
+                      r->primask, r->basepri, r->faultmask, r->control, r->ipsr);
+    if (r->frame_valid != 0u)
+    {
+        SEGGER_RTT_printf(FAULT_CHANNEL, "pc %08X lr %08X psr %08X r12 %08X\r\n", r->frame.pc,
+                          r->frame.lr, r->frame.psr, r->frame.r12);
+        SEGGER_RTT_printf(FAULT_CHANNEL, "r0 %08X r1 %08X r2 %08X r3 %08X\r\n", r->frame.r0,
+                          r->frame.r1, r->frame.r2, r->frame.r3);
+    }
+    else
+    {
+        SEGGER_RTT_printf(FAULT_CHANNEL, "core frame unavailable or untrusted\r\n");
+    }
+    if ((r->cfsr & SCB_CFSR_BFARVALID_Msk) != 0u)
+    {
+        SEGGER_RTT_printf(FAULT_CHANNEL, "BFAR %08X\r\n", r->bfar);
+    }
+    if ((r->cfsr & SCB_CFSR_MMARVALID_Msk) != 0u)
+    {
+        SEGGER_RTT_printf(FAULT_CHANNEL, "MMFAR %08X\r\n", r->mmfar);
+    }
+    SEGGER_RTT_printf(FAULT_CHANNEL, "detail address %08X value %u\r\n", r->detail, r->value);
+    if ((r->hfsr & SCB_HFSR_FORCED_Msk) != 0u)
+    {
+        SEGGER_RTT_printf(FAULT_CHANNEL, "FORCED: escalated configurable fault\r\n");
+    }
+    if ((r->hfsr & SCB_HFSR_VECTTBL_Msk) != 0u)
+    {
+        SEGGER_RTT_printf(FAULT_CHANNEL, "VECTTBL: vector fetch failed\r\n");
+    }
+    static const struct
+    {
+        uint32_t    mask;
+        const char* text;
+    } reasons[] = {
+        {SCB_CFSR_IACCVIOL_Msk, "IACCVIOL: instruction access denied"},
+        {SCB_CFSR_DACCVIOL_Msk, "DACCVIOL: data access denied; MMFAR requires MMARVALID"},
+        {SCB_CFSR_MUNSTKERR_Msk, "MUNSTKERR: memory fault during unstacking"},
+        {SCB_CFSR_MSTKERR_Msk, "MSTKERR: memory fault during stacking"},
+        {SCB_CFSR_MLSPERR_Msk, "MLSPERR: memory fault during lazy FP save"},
+        {SCB_CFSR_IBUSERR_Msk, "IBUSERR: instruction fetch failed"},
+        {SCB_CFSR_PRECISERR_Msk, "PRECISERR: precise bus fault; BFAR requires BFARVALID"},
+        {SCB_CFSR_IMPRECISERR_Msk, "IMPRECISERR: async bus fault; PC may not identify its cause"},
+        {SCB_CFSR_UNSTKERR_Msk, "UNSTKERR: bus fault during unstacking"},
+        {SCB_CFSR_STKERR_Msk, "STKERR: bus fault during stacking"},
+        {SCB_CFSR_LSPERR_Msk, "LSPERR: bus fault during lazy FP save"},
+        {SCB_CFSR_UNDEFINSTR_Msk, "UNDEFINSTR: undefined instruction"},
+        {SCB_CFSR_INVSTATE_Msk, "INVSTATE: invalid execution state"},
+        {SCB_CFSR_INVPC_Msk, "INVPC: exception return integrity check failed"},
+        {SCB_CFSR_NOCP_Msk, "NOCP: coprocessor unavailable or disabled"},
+        {SCB_CFSR_UNALIGNED_Msk, "UNALIGNED: unsupported unaligned access"},
+        {SCB_CFSR_DIVBYZERO_Msk, "DIVBYZERO: integer division by zero"},
+    };
+    for (size_t i = 0; i < sizeof reasons / sizeof reasons[0]; ++i)
+    {
+        if ((r->cfsr & reasons[i].mask) != 0u)
+        {
+            SEGGER_RTT_printf(FAULT_CHANNEL, "%s\r\n", reasons[i].text);
+        }
+    }
+}
+
+void rtos_fault_dispatch(const RTOS_FaultEntry_s* entry)
+{
     __disable_irq();
-
+    rtos_fault_record.magic      = 0u;
+    rtos_fault_record.version    = FAULT_VERSION;
+    rtos_fault_record.kind       = entry->kind;
+    rtos_fault_record.msp        = entry->msp;
+    rtos_fault_record.psp        = entry->psp;
+    rtos_fault_record.exc_return = entry->exc_return;
+    rtos_fault_record.primask    = entry->primask;
+    rtos_fault_record.basepri    = entry->basepri;
+    rtos_fault_record.faultmask  = entry->faultmask;
+    rtos_fault_record.control    = entry->control;
+    rtos_fault_record.ipsr       = entry->ipsr;
+    /* Address first, validity second, per PM0253. Keep raw addresses for debugger
+     * inspection but never label them as valid without the corresponding bit. */
+    rtos_fault_record.bfar        = SCB->BFAR;
+    rtos_fault_record.mmfar       = SCB->MMFAR;
+    rtos_fault_record.cfsr        = SCB->CFSR;
+    rtos_fault_record.hfsr        = SCB->HFSR;
+    rtos_fault_record.dfsr        = SCB->DFSR;
+    rtos_fault_record.shcsr       = SCB->SHCSR;
+    rtos_fault_record.icsr        = SCB->ICSR;
+    rtos_fault_record.abfsr       = SCB->ABFSR;
+    rtos_fault_record.detail      = entry->detail;
+    rtos_fault_record.value       = entry->value;
+    rtos_fault_record.frame_valid = 0u;
+    rtos_fault_record.frame       = (RTOS_FaultFrame_s) {0};
+    commit_record();
+    Board_FaultStop();
+    capture_frame(entry);
+    report();
     for (;;)
     {
+        __WFI();
     }
 }
-
-/* ========================================================================= */
-/*  Handlers                                                                 */
-/* ========================================================================= */
-
-/* Each handler is naked so that nothing runs before the stack pointer is read: a
- * compiler-generated prologue would push registers over the very frame being
- * recovered. The body is a tail call passing LR, which at handler entry holds
- * EXC_RETURN.
- *
- * The fault kind is passed as a small integer rather than a string pointer: a
- * literal's address cannot be formed by a bare `mov` on this architecture, and
- * building it through a literal pool from inside naked asm is exactly the kind of
- * fragility a fault handler must not have. */
-
-/** @brief Which fault fired; index into fault_names. */
-enum
-{
-    FAULT_HARD = 0,
-    FAULT_MEMMANAGE,
-    FAULT_BUS,
-    FAULT_USAGE,
-};
-
-static const char* const fault_names[] = {
-    "HardFault",
-    "MemManage fault",
-    "BusFault",
-    "UsageFault",
-};
-
-/**
- * @brief Pick the stack the frame was pushed on, then report.
- *
- * Not static: the naked handlers below branch to it by name from asm, and a
- * static symbol could be inlined or renamed out from under them.
- *
- * @param exc_return  EXC_RETURN, whose bit 2 says which stack was in use.
- * @param kind        Index into fault_names.
- */
-void rtos_fault_dispatch(uint32_t exc_return, uint32_t kind);
-
-void rtos_fault_dispatch(uint32_t exc_return, uint32_t kind)
-{
-    /* Bit 2 of EXC_RETURN: set means the frame is on the process stack, clear
-     * means the main stack. Reading the wrong one prints eight words of garbage,
-     * which is worse than printing none. */
-    const Fault_Frame_s* frame = (exc_return & 0x4u) ? (const Fault_Frame_s*) __get_PSP()
-                                                     : (const Fault_Frame_s*) __get_MSP();
-
-    const char* name =
-        (kind < (sizeof fault_names / sizeof fault_names[0])) ? fault_names[kind] : "unknown fault";
-
-    report(frame, name);
-}
-
-#if defined(__arm__) || defined(__thumb__)
-__attribute__((naked)) void HardFault_Handler(void)
-{
-    __asm volatile("mov r0, lr           \n"
-                   "movs r1, #0          \n"
-                   "b   rtos_fault_dispatch\n");
-}
-
-__attribute__((naked)) void MemManage_Handler(void)
-{
-    __asm volatile("mov r0, lr           \n"
-                   "movs r1, #1          \n"
-                   "b   rtos_fault_dispatch\n");
-}
-
-__attribute__((naked)) void BusFault_Handler(void)
-{
-    __asm volatile("mov r0, lr           \n"
-                   "movs r1, #2          \n"
-                   "b   rtos_fault_dispatch\n");
-}
-
-__attribute__((naked)) void UsageFault_Handler(void)
-{
-    __asm volatile("mov r0, lr           \n"
-                   "movs r1, #3          \n"
-                   "b   rtos_fault_dispatch\n");
-}
-#endif
-
-/* ========================================================================= */
-/*  Enabling the handlers above                                              */
-/* ========================================================================= */
 
 void RTOS_FaultInit(void)
 {
-    /* Without these three bits the handlers above are unreachable: the core leaves
-     * the configurable faults disabled at reset and escalates every one of them to
-     * HardFault instead. The report is still produced — HardFault decodes CFSR
-     * regardless, and prints FORCED to say the fault was escalated — but the frame
-     * it recovers can belong to the escalation rather than to the access that
-     * caused it, and that frame's pc is the whole value of the report.
-     *
-     * Enabling them costs one store and changes nothing when no fault occurs. */
     SCB->SHCSR |= SCB_SHCSR_MEMFAULTENA_Msk | SCB_SHCSR_BUSFAULTENA_Msk | SCB_SHCSR_USGFAULTENA_Msk;
-
-    /* Trap integer division by zero rather than defining it as 0.
-     *
-     * Off at reset, and the default is the dangerous one for control code: SDIV/UDIV
-     * by zero yields 0 and execution continues, so a divide by a stale or
-     * uninitialised divisor produces a plausible-looking number instead of stopping.
-     *
-     * UNALIGN_TRP is deliberately left off. Unaligned access is legal on this core
-     * for ordinary loads and stores, the compiler emits it, and enabling the trap
-     * would fault on correct code — including inside the vendor libraries. */
     SCB->CCR |= SCB_CCR_DIV_0_TRP_Msk;
-
-    /* The stores above target Device memory, which is not reordered against
-     * subsequent accesses on this core — but a fault taken on the very next
-     * instruction should already see the new configuration, and these barriers are
-     * what the architecture reference asks for after writing SHCSR or CCR. This runs
-     * once, so their cost does not matter. */
     __DSB();
     __ISB();
 }

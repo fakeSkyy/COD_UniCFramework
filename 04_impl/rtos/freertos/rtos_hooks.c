@@ -10,7 +10,7 @@
 
 #include "SEGGER_RTT.h"
 #include "SEGGER_RTT_Conf.h"
-#include "util_log.h"
+#include "rtos_fault.h"
 
 /* RTT masks interrupts while it writes to its control block, and the level it masks
  * to must cover everything that can log — which is the same band FreeRTOS defines as
@@ -95,20 +95,13 @@ void vApplicationGetIdleTaskMemory(StaticTask_t** tcb_buffer, StackType_t** stac
  * no returning from here: the stack that would be returned onto is the damaged
  * one.
  *
- * @param task  The offending task; its TCB is still intact.
- * @param name  Its name, as passed to PLAT_Task_Create.
+ * @param task  The offending task; its TCB may already be damaged.
+ * @param name  Potentially damaged task name; never dereferenced here.
  */
 void vApplicationStackOverflowHook(TaskHandle_t task, char* name)
 {
-    (void) task;
-
-    UTIL_LOG_E("rtos", "STACK OVERFLOW in task '%s'", (name != NULL) ? name : "?");
-
-    taskDISABLE_INTERRUPTS();
-
-    for (;;)
-    {
-    }
+    (void) name;
+    RTOS_FaultPanic(RTOS_FAULT_STACK, (uintptr_t) task, 0u);
 }
 
 /**
@@ -125,14 +118,7 @@ void vApplicationStackOverflowHook(TaskHandle_t task, char* name)
  */
 void vApplicationMallocFailedHook(void)
 {
-    UTIL_LOG_E("rtos", "heap exhausted — raise configTOTAL_HEAP_SIZE (now %u)",
-               (unsigned) configTOTAL_HEAP_SIZE);
-
-    taskDISABLE_INTERRUPTS();
-
-    for (;;)
-    {
-    }
+    RTOS_FaultPanic(RTOS_FAULT_MALLOC, 0u, (uint32_t) configTOTAL_HEAP_SIZE);
 }
 
 /**
@@ -141,22 +127,15 @@ void vApplicationMallocFailedHook(void)
  * Declared in FreeRTOSConfig.h, which cannot include a header of its own — the
  * startup assembly parses that file too.
  *
- * The message goes out before interrupts are disabled: RTT writes into a
- * control block the debugger polls, and with interrupts already off a
- * half-written message would be the last thing ever emitted.
+ * The file address and line survive even if RTT is full or logging is disabled.
+ * File text is not dereferenced in the fatal path.
  *
  * @param file  __FILE__ at the failing assertion.
  * @param line  __LINE__ at the failing assertion.
  */
 void RTOS_AssertFailed(const char* file, unsigned long line)
 {
-    UTIL_LOG_E("rtos", "assert failed: %s:%u", file, (unsigned) line);
-
-    taskDISABLE_INTERRUPTS();
-
-    for (;;)
-    {
-    }
+    RTOS_FaultPanic(RTOS_FAULT_ASSERT, (uintptr_t) file, (uint32_t) line);
 }
 
 /* ========================================================================= */

@@ -212,7 +212,8 @@ F407 确实有 MPU(`stm32f407xx.h:48` 的 `__MPU_PRESENT 1`),8 个区域。它�
 04_impl/rtos/freertos/              本项目自有(RTOS 侧)
 ├── FreeRTOSConfig.h                配置,不受 CubeMX 支配
 ├── rtos_hooks.c                    内核要求的回调 + SysTick_Handler
-├── rtos_fault.c                    四个 fault 处理器,解码 SCB 并经 RTT 上报
+├── rtos_fault_entry.S              异常入口捕获原始栈指针并切换应急栈
+├── rtos_fault.c                    保存崩溃记录、校验现场、经 RTT 通道 1 上报
 ├── rtos_tasks.c  rtos_tasks.h      任务声明与调度器启动
 ├── PORTING.md                      本文
 ├── task/impl_task.c                PLAT_Task 后端
@@ -336,13 +337,11 @@ V11 反而更小,两个断言继续成立,`plat_*.h` 无需改动。
 #define configASSERT(x)  if ((x) == 0) { RTOS_AssertFailed(__FILE__, __LINE__); }
 ```
 
-`RTOS_AssertFailed` 在 `rtos_hooks.c` 实现。注意它**先写 RTT 再关中断** —— RTT 写的是调试器轮询的控制块,中断已经关掉的话,半条消息就是永远的最后一条。停机时会看到形如:
-
-```
-*** FreeRTOS assert: tasks.c:2319 ***
-```
-
-(`tasks.c:2319` 是 V11.3.0 里 `xTaskDelayUntil` 的 `uxSchedulerSuspended == 0` 断言,举例而已 —— 行号随版本变化。)
+`RTOS_AssertFailed` 在 `rtos_hooks.c` 实现，转入统一 `RTOS_FaultPanic` 路径：
+先屏蔽可配置中断并切换应急栈，再保存文件地址和行号，最后尝试通过 RTT 通道 1 输出。
+RTT 不需要中断驱动。故障路径不读取文件字符串，避免损坏的指针导致再次异常；
+可用同一固件 ELF 的 GDB `x/s` 查看记录中的文件地址。详见
+[故障诊断说明](../../../docs/build/fault-handling.md)。
 
 **中断优先级(此处几乎没有余量):**
 
@@ -433,7 +432,8 @@ FreeRTOS 靠**名字在链接期**解析这些回调,没有注册调用 —— �
 
 `configUSE_TIMERS` 为 0,所以不需要 `vApplicationGetTimerTaskMemory`。
 
-三个失败钩子都经 RTT 报告后停机。这正是打开这些开关的意义 —— 否则每种情况都表现为"板子不动了",无从区分。
+三个失败钩子均先保存独立崩溃记录，再尝试 RTT 报告并停机。
+关闭普通日志或 RTT 缓冲区已满时，仍可从内存中读取原因。
 
 ### 步骤 6:建立真实任务,替换 CMSIS
 

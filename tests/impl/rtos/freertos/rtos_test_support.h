@@ -9,6 +9,7 @@
 #define RTOS_TEST_SUPPORT_H
 
 #include <setjmp.h>
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 
@@ -33,6 +34,8 @@ const char* RTOS_Test_GetOutput(void);
 unsigned    RTOS_Test_GetDisableCount(void);
 unsigned    RTOS_Test_GetDSBCount(void);
 unsigned    RTOS_Test_GetISBCount(void);
+void        RTOS_Test_SetRTTDrop(bool drop);
+bool        RTOS_Test_RecordPresentAtStop(void);
 
 static inline void RTOS_Test_MockInit(void)
 {

@@ -1,5 +1,8 @@
 # HardFault 处理
 
+> 本文保留早期 C 语言异常入口的调试记录。当前固件使用汇编入口和独立应急栈。
+> 读取崩溃记录、检查 RTT 通道或验证板级停机时，请使用 [当前故障诊断指南](../build/fault-handling.md)。
+
 CubeMX 生成的四个故障处理器是裸 `while (1)`，什么都不报。这个框架把它们换成了一套诊断：`04_impl/rtos/freertos/rtos_fault.c`，311 行。
 
 ---

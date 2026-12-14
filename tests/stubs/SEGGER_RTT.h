@@ -20,6 +20,9 @@
  * emit. */
 
 int SEGGER_RTT_printf(unsigned BufferIndex, const char* sFormat, ...);
+#define SEGGER_RTT_MODE_NO_BLOCK_SKIP 0u
+int SEGGER_RTT_ConfigUpBuffer(unsigned BufferIndex, const char* name, void* buffer, unsigned size,
+                              unsigned flags);
 
 /* SEGGER's signature takes a va_list POINTER, not a va_list — util_log passes one
  * through because its own arguments arrive as a va_list. Getting this wrong
