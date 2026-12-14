@@ -108,19 +108,6 @@ void PLAT_Task_DelayUntil_CMockReturnMemThruPtr_prev_tick(UNITY_LINE_TYPE cmock_
 void PLAT_Task_DelayUntil_CMockIgnoreArg_prev_tick(UNITY_LINE_TYPE cmock_line);
 #define PLAT_Task_DelayUntil_IgnoreArg_period_ms() PLAT_Task_DelayUntil_CMockIgnoreArg_period_ms(__LINE__)
 void PLAT_Task_DelayUntil_CMockIgnoreArg_period_ms(UNITY_LINE_TYPE cmock_line);
-#define Board_Timebase_Ignore() TEST_FAIL_MESSAGE("Board_Timebase requires _IgnoreAndReturn");
-#define Board_Timebase_IgnoreAndReturn(cmock_retval) Board_Timebase_CMockIgnoreAndReturn(__LINE__, cmock_retval)
-void Board_Timebase_CMockIgnoreAndReturn(UNITY_LINE_TYPE cmock_line, DWT_Instance_s* cmock_to_return);
-#define Board_Timebase_StopIgnore() Board_Timebase_CMockStopIgnore()
-void Board_Timebase_CMockStopIgnore(void);
-#define Board_Timebase_Expect() TEST_FAIL_MESSAGE("Board_Timebase requires _ExpectAndReturn");
-#define Board_Timebase_ExpectAndReturn(cmock_retval) Board_Timebase_CMockExpectAndReturn(__LINE__, cmock_retval)
-void Board_Timebase_CMockExpectAndReturn(UNITY_LINE_TYPE cmock_line, DWT_Instance_s* cmock_to_return);
-typedef DWT_Instance_s* (* CMOCK_Board_Timebase_CALLBACK)(int cmock_num_calls);
-void Board_Timebase_AddCallback(CMOCK_Board_Timebase_CALLBACK Callback);
-void Board_Timebase_Stub(CMOCK_Board_Timebase_CALLBACK Callback);
-#define Board_Timebase_StubWithCallback Board_Timebase_Stub
-int Board_Timebase_CallCount(void);
 #define PLAT_DWT_GetTimeline_ms_Ignore() TEST_FAIL_MESSAGE("PLAT_DWT_GetTimeline_ms requires _IgnoreAndReturn");
 #define PLAT_DWT_GetTimeline_ms_IgnoreAndReturn(cmock_retval) PLAT_DWT_GetTimeline_ms_CMockIgnoreAndReturn(__LINE__, cmock_retval)
 void PLAT_DWT_GetTimeline_ms_CMockIgnoreAndReturn(UNITY_LINE_TYPE cmock_line, uint64_t cmock_to_return);

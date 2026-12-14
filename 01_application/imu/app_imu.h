@@ -9,6 +9,21 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+typedef struct SPI_Instance_s   SPI_Instance_s;
+typedef struct PWM_Instance_s   PWM_Instance_s;
+typedef struct Flash_Instance_s Flash_Instance_s;
+typedef struct DWT_Instance_s   DWT_Instance_s;
+
+/** @brief Sensor ports and shared clock are required. Heater and storage are optional. */
+typedef struct
+{
+    SPI_Instance_s*   spi_accel;
+    SPI_Instance_s*   spi_gyro;
+    DWT_Instance_s*   timebase;
+    PWM_Instance_s*   heater;
+    Flash_Instance_s* flash;
+} App_Imu_Resources_s;
+
 /**
  * @brief Bring up the sensor and start the task.
  *
@@ -24,10 +39,11 @@
  * returns true, because App_StartTasks treats false as fatal to the scheduler and
  * a missing IMU is not. The attitude task is simply not created.
  *
+ * @param resources  Consumed before scheduling. Instances must live until reset.
  * @param priority  FreeRTOS priority.
  * @return false only when PLAT_Task_Create itself fails.
  */
-bool App_Imu_StartTask(uint8_t priority);
+bool App_Imu_StartTask(uint8_t priority, const App_Imu_Resources_s* resources);
 
 /**
  * @brief Whether the attitude estimate means anything yet.

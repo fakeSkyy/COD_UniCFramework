@@ -191,17 +191,15 @@ static void capture_buzzer_playseq(DEV_Buzzer_s* buz, const UTIL_Seq_Frame_s* fr
 static void capture_task(void)
 {
     PLAT_Task_Create_StubWithCallback(capture_create);
-    TEST_ASSERT_EQUAL(create_result, App_Indicator_StartTask(6u));
+    TEST_ASSERT_EQUAL(create_result, App_Indicator_StartTask(6u, &spi, &pwm));
 }
 
 static void run_task(unsigned loops)
 {
     loop_limit = loops;
-    Board_StatusLed_IgnoreAndReturn(&spi);
     DEV_WS2812_Init_StubWithCallback(capture_led_init);
     DEV_Watchdog_Register_StubWithCallback(capture_watchdog);
     UTIL_Seq_Init_Ignore();
-    Board_BuzzerPWM_IgnoreAndReturn(&pwm);
     DEV_Buzzer_Create_StubWithCallback(capture_buzzer_create);
     DEV_Buzzer_Tick_StubWithCallback(capture_buzzer_tick);
     DEV_Buzzer_PlaySeq_StubWithCallback(capture_buzzer_playseq);
@@ -398,7 +396,7 @@ static void test_buzzer_ticked_once_per_loop_iteration(void)
  * @brief A buzzer that never came up must not stop the LED from working —
  * the same degrade-not-fail contract beat_init already gives a missing LED.
  * DEV_Buzzer_Create is deliberately made to return NULL here rather than
- * stubbing Board_BuzzerPWM to NULL, since either path reaches the same
+ * injecting a NULL buzzer output, since either path reaches the same
  * buzzer == NULL state and DEV_Buzzer_Create's own NULL-on-bad-argument case
  * is what actually needs covering; DEV_Buzzer_Tick/PlaySeq are left
  * unstubbed so CMock fails this test if beat_step or SetFault ever calls

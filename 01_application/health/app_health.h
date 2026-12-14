@@ -11,6 +11,8 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+typedef struct DWT_Instance_s DWT_Instance_s;
+
 /* ==========================================================================
  * The supervisor task
  * ==========================================================================
@@ -45,13 +47,14 @@
  * though registering later is harmless, since an unregistered device is simply
  * not yet watched.
  *
+ * @param timebase  Shared watchdog clock, borrowed until reset. NULL signals device loss.
  * @param priority  Scheduler priority. Belongs just above the indicator and below
  *                  the loops doing real work: a supervisor that cannot run is
  *                  worse than a light that stutters, and both matter less than
  *                  the attitude loop it is supervising.
  * @return true when the task was created.
  */
-bool App_Health_StartTask(uint8_t priority);
+bool App_Health_StartTask(uint8_t priority, DWT_Instance_s* timebase);
 
 /**
  * @brief Log one line per registered device: name, state, failure count.

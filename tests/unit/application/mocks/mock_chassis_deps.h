@@ -28,37 +28,26 @@ void mock_chassis_deps_Verify(void);
 
 
 
-#define Board_Timebase_Ignore() TEST_FAIL_MESSAGE("Board_Timebase requires _IgnoreAndReturn");
-#define Board_Timebase_IgnoreAndReturn(cmock_retval) Board_Timebase_CMockIgnoreAndReturn(__LINE__, cmock_retval)
-void Board_Timebase_CMockIgnoreAndReturn(UNITY_LINE_TYPE cmock_line, DWT_Instance_s* cmock_to_return);
-#define Board_Timebase_StopIgnore() Board_Timebase_CMockStopIgnore()
-void Board_Timebase_CMockStopIgnore(void);
-#define Board_Timebase_Expect() TEST_FAIL_MESSAGE("Board_Timebase requires _ExpectAndReturn");
-#define Board_Timebase_ExpectAndReturn(cmock_retval) Board_Timebase_CMockExpectAndReturn(__LINE__, cmock_retval)
-void Board_Timebase_CMockExpectAndReturn(UNITY_LINE_TYPE cmock_line, DWT_Instance_s* cmock_to_return);
-typedef DWT_Instance_s* (* CMOCK_Board_Timebase_CALLBACK)(int cmock_num_calls);
-void Board_Timebase_AddCallback(CMOCK_Board_Timebase_CALLBACK Callback);
-void Board_Timebase_Stub(CMOCK_Board_Timebase_CALLBACK Callback);
-#define Board_Timebase_StubWithCallback Board_Timebase_Stub
-int Board_Timebase_CallCount(void);
-#define Board_CANCreate_Ignore() TEST_FAIL_MESSAGE("Board_CANCreate requires _IgnoreAndReturn");
-#define Board_CANCreate_IgnoreAndReturn(cmock_retval) Board_CANCreate_CMockIgnoreAndReturn(__LINE__, cmock_retval)
-void Board_CANCreate_CMockIgnoreAndReturn(UNITY_LINE_TYPE cmock_line, CAN_Instance_s* cmock_to_return);
-#define Board_CANCreate_StopIgnore() Board_CANCreate_CMockStopIgnore()
-void Board_CANCreate_CMockStopIgnore(void);
-#define Board_CANCreate_ExpectAnyArgs() TEST_FAIL_MESSAGE("Board_CANCreate requires _ExpectAnyArgsAndReturn");
-#define Board_CANCreate_ExpectAnyArgsAndReturn(cmock_retval) Board_CANCreate_CMockExpectAnyArgsAndReturn(__LINE__, cmock_retval)
-void Board_CANCreate_CMockExpectAnyArgsAndReturn(UNITY_LINE_TYPE cmock_line, CAN_Instance_s* cmock_to_return);
-#define Board_CANCreate_Expect(config) TEST_FAIL_MESSAGE("Board_CANCreate requires _ExpectAndReturn");
-#define Board_CANCreate_ExpectAndReturn(config, cmock_retval) Board_CANCreate_CMockExpectAndReturn(__LINE__, config, cmock_retval)
-void Board_CANCreate_CMockExpectAndReturn(UNITY_LINE_TYPE cmock_line, const Board_CAN_Config_s* config, CAN_Instance_s* cmock_to_return);
-typedef CAN_Instance_s* (* CMOCK_Board_CANCreate_CALLBACK)(const Board_CAN_Config_s* config, int cmock_num_calls);
-void Board_CANCreate_AddCallback(CMOCK_Board_CANCreate_CALLBACK Callback);
-void Board_CANCreate_Stub(CMOCK_Board_CANCreate_CALLBACK Callback);
-#define Board_CANCreate_StubWithCallback Board_CANCreate_Stub
-int Board_CANCreate_CallCount(void);
-#define Board_CANCreate_IgnoreArg_config() Board_CANCreate_CMockIgnoreArg_config(__LINE__)
-void Board_CANCreate_CMockIgnoreArg_config(UNITY_LINE_TYPE cmock_line);
+#define PLAT_CAN_CreateNode_Ignore() TEST_FAIL_MESSAGE("PLAT_CAN_CreateNode requires _IgnoreAndReturn");
+#define PLAT_CAN_CreateNode_IgnoreAndReturn(cmock_retval) PLAT_CAN_CreateNode_CMockIgnoreAndReturn(__LINE__, cmock_retval)
+void PLAT_CAN_CreateNode_CMockIgnoreAndReturn(UNITY_LINE_TYPE cmock_line, CAN_Instance_s* cmock_to_return);
+#define PLAT_CAN_CreateNode_StopIgnore() PLAT_CAN_CreateNode_CMockStopIgnore()
+void PLAT_CAN_CreateNode_CMockStopIgnore(void);
+#define PLAT_CAN_CreateNode_ExpectAnyArgs() TEST_FAIL_MESSAGE("PLAT_CAN_CreateNode requires _ExpectAnyArgsAndReturn");
+#define PLAT_CAN_CreateNode_ExpectAnyArgsAndReturn(cmock_retval) PLAT_CAN_CreateNode_CMockExpectAnyArgsAndReturn(__LINE__, cmock_retval)
+void PLAT_CAN_CreateNode_CMockExpectAnyArgsAndReturn(UNITY_LINE_TYPE cmock_line, CAN_Instance_s* cmock_to_return);
+#define PLAT_CAN_CreateNode_Expect(bus, config) TEST_FAIL_MESSAGE("PLAT_CAN_CreateNode requires _ExpectAndReturn");
+#define PLAT_CAN_CreateNode_ExpectAndReturn(bus, config, cmock_retval) PLAT_CAN_CreateNode_CMockExpectAndReturn(__LINE__, bus, config, cmock_retval)
+void PLAT_CAN_CreateNode_CMockExpectAndReturn(UNITY_LINE_TYPE cmock_line, const CAN_Bus_s* bus, const CAN_NodeConfig_s* config, CAN_Instance_s* cmock_to_return);
+typedef CAN_Instance_s* (* CMOCK_PLAT_CAN_CreateNode_CALLBACK)(const CAN_Bus_s* bus, const CAN_NodeConfig_s* config, int cmock_num_calls);
+void PLAT_CAN_CreateNode_AddCallback(CMOCK_PLAT_CAN_CreateNode_CALLBACK Callback);
+void PLAT_CAN_CreateNode_Stub(CMOCK_PLAT_CAN_CreateNode_CALLBACK Callback);
+#define PLAT_CAN_CreateNode_StubWithCallback PLAT_CAN_CreateNode_Stub
+int PLAT_CAN_CreateNode_CallCount(void);
+#define PLAT_CAN_CreateNode_IgnoreArg_bus() PLAT_CAN_CreateNode_CMockIgnoreArg_bus(__LINE__)
+void PLAT_CAN_CreateNode_CMockIgnoreArg_bus(UNITY_LINE_TYPE cmock_line);
+#define PLAT_CAN_CreateNode_IgnoreArg_config() PLAT_CAN_CreateNode_CMockIgnoreArg_config(__LINE__)
+void PLAT_CAN_CreateNode_CMockIgnoreArg_config(UNITY_LINE_TYPE cmock_line);
 #define PLAT_CAN_OnReceive_IgnoreAndReturn(cmock_retval) TEST_FAIL_MESSAGE("PLAT_CAN_OnReceive requires _Ignore (not AndReturn)");
 #define PLAT_CAN_OnReceive_Ignore() PLAT_CAN_OnReceive_CMockIgnore()
 void PLAT_CAN_OnReceive_CMockIgnore(void);

@@ -262,7 +262,7 @@ uint32_t DEV_DJIMotor_FeedbackId(const DEV_DJI_Motor_s* motor);
  *          5 and a GM6020 dialled to 1 both report on 0x205, because the GM6020's
  *          true ID is offset by four. That is DJI's addressing, not something a
  *          driver can resolve, so two such motors cannot coexist on one bus. The
- *          clash surfaces as a NULL from Board_CANCreate when the second node
+ *          clash surfaces as a NULL from PLAT_CAN_CreateNode when the second node
  *          tries to claim an identifier the first already holds.
  *
  * @param type  Motor model.

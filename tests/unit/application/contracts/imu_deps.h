@@ -16,11 +16,6 @@
 #include "util_ahrs.h"
 #include "util_log.h"
 
-SPI_Instance_s*     Board_ImuAccel(void);
-SPI_Instance_s*     Board_ImuGyro(void);
-DWT_Instance_s*     Board_Timebase(void);
-PWM_Instance_s*     Board_ImuHeater(void);
-Flash_Instance_s*   Board_ParamFlash(void);
 DEV_BMI088_Status_e DEV_BMI088_Init(DEV_BMI088_s* imu, const DEV_BMI088_Cfg_s* cfg);
 bool                DEV_BMI088_CalibrateGyro(DEV_BMI088_s* imu, uint16_t samples);
 bool                DEV_BMI088_CalibrateGyroWithHook(DEV_BMI088_s* imu, uint16_t samples,
@@ -36,7 +31,6 @@ bool     UTIL_AHRS_Update(UTIL_AHRS_s* ahrs, const float* gyro, const float* acc
 uint32_t PLAT_DWT_GetTick(DWT_Instance_s* dwt);
 void     PLAT_DWT_Delay_ms(DWT_Instance_s* dwt, uint32_t ms);
 float    PLAT_DWT_GetDeltaT(DWT_Instance_s* dwt, uint32_t* tick_last);
-bool     App_Telemetry_Init(void);
 void     App_Telemetry_Step(float roll, float pitch, float yaw, const float* rate, float temp);
 void     App_Indicator_SetFault(uint8_t code);
 void     PLAT_PWM_SetDutyPercent(PWM_Instance_s* pwm, float percent);

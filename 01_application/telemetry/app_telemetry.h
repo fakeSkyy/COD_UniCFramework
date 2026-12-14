@@ -11,14 +11,17 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+typedef struct UART_Instance_s UART_Instance_s;
+
 /**
- * @brief Resolve the debug port and register the completion callback.
+ * @brief Bind the debug port and register the completion callback.
  *
+ * @param uart  Borrowed until reset. Call before scheduling, with no transfer pending.
  * @return true when telemetry can run; false if the board has no debug UART, in
  *         which case Step does nothing and the rest of the firmware is unaffected.
  *         A caller should treat false as "no plot", not as an error.
  */
-bool App_Telemetry_Init(void);
+bool App_Telemetry_Init(UART_Instance_s* uart);
 
 /**
  * @brief Build and send one frame, at the divided rate.

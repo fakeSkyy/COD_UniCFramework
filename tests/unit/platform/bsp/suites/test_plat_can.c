@@ -85,6 +85,61 @@ static void test_init_and_create_cover_allocator_paths(void)
     TEST_ASSERT_NOT_NULL(saved_err);
 }
 
+static const CAN_NodeConfig_s range = {.tx_id = 0x7FFu, .rx_id_first = 0u, .rx_id_last = 0x7FFu};
+static unsigned               bind_calls;
+static bool                   accept_node;
+
+static bool bind_node(void* ctx, CAN_Instance_s* node, const CAN_NodeConfig_s* config)
+{
+    TEST_ASSERT_EQUAL_PTR(backend_ctx, ctx);
+    TEST_ASSERT_EQUAL_PTR(&range, config);
+    bind_calls++;
+    return accept_node && PLAT_CAN_Init(node, &can_ops, ctx);
+}
+
+static void test_node_creation_rejects_invalid_inputs_before_allocation(void)
+{
+    const CAN_Bus_s        bus       = {.ctx = backend_ctx, .init_node = bind_node};
+    const CAN_NodeConfig_s invalid[] = {
+        {.tx_id = 0x800u},
+        {.rx_id_first = 2u, .rx_id_last = 1u},
+        {.rx_id_first = 0x800u, .rx_id_last = 0x800u},
+        {.rx_id_last = 0x800u},
+    };
+    bind_calls = 0u;
+    TEST_ASSERT_NULL(PLAT_CAN_CreateNode(NULL, &range));
+    TEST_ASSERT_NULL(PLAT_CAN_CreateNode(&bus, NULL));
+    TEST_ASSERT_NULL(PLAT_CAN_CreateNode(&(CAN_Bus_s) {.ctx = backend_ctx}, &range));
+    TEST_ASSERT_NULL(PLAT_CAN_CreateNode(&(CAN_Bus_s) {.init_node = bind_node}, &range));
+    for (size_t i = 0; i < sizeof invalid / sizeof invalid[0]; ++i)
+    {
+        TEST_ASSERT_NULL(PLAT_CAN_CreateNode(&bus, &invalid[i]));
+    }
+    TEST_ASSERT_EQUAL_UINT(0u, bind_calls);
+}
+
+static void test_node_allocation_precedes_binding_and_failure_releases_storage(void)
+{
+    const CAN_Bus_s bus = {.ctx = backend_ctx, .init_node = bind_node};
+    CAN_Instance_s  storage;
+    bind_calls = 0u;
+    PLAT_malloc_ExpectAndReturn(sizeof storage, NULL);
+    TEST_ASSERT_NULL(PLAT_CAN_CreateNode(&bus, &range));
+    TEST_ASSERT_EQUAL_UINT(0u, bind_calls);
+
+    accept_node = false;
+    PLAT_malloc_ExpectAndReturn(sizeof storage, &storage);
+    PLAT_free_Expect(&storage);
+    TEST_ASSERT_NULL(PLAT_CAN_CreateNode(&bus, &range));
+    TEST_ASSERT_EQUAL_UINT(1u, bind_calls);
+
+    accept_node = true;
+    PLAT_malloc_ExpectAndReturn(sizeof storage, &storage);
+    TEST_ASSERT_EQUAL_PTR(&storage, PLAT_CAN_CreateNode(&bus, &range));
+    TEST_ASSERT_EQUAL_PTR(&storage, saved_arg);
+    TEST_ASSERT_EQUAL_UINT(2u, bind_calls);
+}
+
 static void test_ops_forward_arguments_and_returns(void)
 {
     CAN_Instance_s can;
@@ -126,6 +181,8 @@ int main(void)
 {
     UNITY_BEGIN();
     RUN_TEST(test_init_and_create_cover_allocator_paths);
+    RUN_TEST(test_node_creation_rejects_invalid_inputs_before_allocation);
+    RUN_TEST(test_node_allocation_precedes_binding_and_failure_releases_storage);
     RUN_TEST(test_ops_forward_arguments_and_returns);
     RUN_TEST(test_backend_events_reach_registered_callbacks);
     return UNITY_END();

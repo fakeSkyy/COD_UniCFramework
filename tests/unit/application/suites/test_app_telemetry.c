@@ -45,9 +45,8 @@ static bool capture_send(UART_Instance_s* instance, const uint8_t* data, uint16_
 
 static void init_ok(void)
 {
-    Board_DebugUart_ExpectAndReturn(&uart);
     PLAT_UART_OnSendComplete_StubWithCallback(capture_registration);
-    TEST_ASSERT_TRUE(App_Telemetry_Init());
+    TEST_ASSERT_TRUE(App_Telemetry_Init(&uart));
     TEST_ASSERT_NOT_NULL(completion);
 }
 
@@ -84,8 +83,7 @@ static void test_step_before_init_is_noop(void)
 
 static void test_init_rejects_missing_uart(void)
 {
-    Board_DebugUart_ExpectAndReturn(NULL);
-    TEST_ASSERT_FALSE(App_Telemetry_Init());
+    TEST_ASSERT_FALSE(App_Telemetry_Init(NULL));
     step_n(5u, NULL);
     TEST_ASSERT_EQUAL_UINT(0u, sends);
 }

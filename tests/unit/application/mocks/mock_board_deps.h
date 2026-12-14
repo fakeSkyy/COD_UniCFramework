@@ -793,30 +793,6 @@ void PLAT_Flash_Init_CMockIgnoreArg_inst(UNITY_LINE_TYPE cmock_line);
 void PLAT_Flash_Init_CMockIgnoreArg_ops(UNITY_LINE_TYPE cmock_line);
 #define PLAT_Flash_Init_IgnoreArg_ctx() PLAT_Flash_Init_CMockIgnoreArg_ctx(__LINE__)
 void PLAT_Flash_Init_CMockIgnoreArg_ctx(UNITY_LINE_TYPE cmock_line);
-#define PLAT_CAN_Create_Ignore() TEST_FAIL_MESSAGE("PLAT_CAN_Create requires _IgnoreAndReturn");
-#define PLAT_CAN_Create_IgnoreAndReturn(cmock_retval) PLAT_CAN_Create_CMockIgnoreAndReturn(__LINE__, cmock_retval)
-void PLAT_CAN_Create_CMockIgnoreAndReturn(UNITY_LINE_TYPE cmock_line, CAN_Instance_s* cmock_to_return);
-#define PLAT_CAN_Create_StopIgnore() PLAT_CAN_Create_CMockStopIgnore()
-void PLAT_CAN_Create_CMockStopIgnore(void);
-#define PLAT_CAN_Create_ExpectAnyArgs() TEST_FAIL_MESSAGE("PLAT_CAN_Create requires _ExpectAnyArgsAndReturn");
-#define PLAT_CAN_Create_ExpectAnyArgsAndReturn(cmock_retval) PLAT_CAN_Create_CMockExpectAnyArgsAndReturn(__LINE__, cmock_retval)
-void PLAT_CAN_Create_CMockExpectAnyArgsAndReturn(UNITY_LINE_TYPE cmock_line, CAN_Instance_s* cmock_to_return);
-#define PLAT_CAN_Create_Expect(ops, ctx) TEST_FAIL_MESSAGE("PLAT_CAN_Create requires _ExpectAndReturn");
-#define PLAT_CAN_Create_ExpectAndReturn(ops, ctx, cmock_retval) PLAT_CAN_Create_CMockExpectAndReturn(__LINE__, ops, ctx, cmock_retval)
-void PLAT_CAN_Create_CMockExpectAndReturn(UNITY_LINE_TYPE cmock_line, const CAN_Ops_s* ops, void* ctx, CAN_Instance_s* cmock_to_return);
-typedef CAN_Instance_s* (* CMOCK_PLAT_CAN_Create_CALLBACK)(const CAN_Ops_s* ops, void* ctx, int cmock_num_calls);
-void PLAT_CAN_Create_AddCallback(CMOCK_PLAT_CAN_Create_CALLBACK Callback);
-void PLAT_CAN_Create_Stub(CMOCK_PLAT_CAN_Create_CALLBACK Callback);
-#define PLAT_CAN_Create_StubWithCallback PLAT_CAN_Create_Stub
-int PLAT_CAN_Create_CallCount(void);
-#define PLAT_CAN_Create_ReturnThruPtr_ctx(ctx) PLAT_CAN_Create_CMockReturnMemThruPtr_ctx(__LINE__, ctx, sizeof(*ctx))
-#define PLAT_CAN_Create_ReturnArrayThruPtr_ctx(ctx, cmock_len) PLAT_CAN_Create_CMockReturnMemThruPtr_ctx(__LINE__, ctx, (cmock_len * sizeof(*ctx)))
-#define PLAT_CAN_Create_ReturnMemThruPtr_ctx(ctx, cmock_size) PLAT_CAN_Create_CMockReturnMemThruPtr_ctx(__LINE__, ctx, (cmock_size))
-void PLAT_CAN_Create_CMockReturnMemThruPtr_ctx(UNITY_LINE_TYPE cmock_line, void const* ctx, size_t cmock_size);
-#define PLAT_CAN_Create_IgnoreArg_ops() PLAT_CAN_Create_CMockIgnoreArg_ops(__LINE__)
-void PLAT_CAN_Create_CMockIgnoreArg_ops(UNITY_LINE_TYPE cmock_line);
-#define PLAT_CAN_Create_IgnoreArg_ctx() PLAT_CAN_Create_CMockIgnoreArg_ctx(__LINE__)
-void PLAT_CAN_Create_CMockIgnoreArg_ctx(UNITY_LINE_TYPE cmock_line);
 
 #ifdef __cplusplus
 }

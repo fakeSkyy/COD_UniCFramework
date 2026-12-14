@@ -300,6 +300,13 @@ static void task_suspend(Task_s* t, int calls)
     longjmp(task_exit, 2);
 }
 
+/* Heater and persistence are optional in this sensor-to-wire test. */
+static const App_Imu_Resources_s resources = {
+    .spi_accel = &accel_spi,
+    .spi_gyro  = &gyro_spi,
+    .timebase  = &timebase,
+};
+
 void setUp(void)
 {
     mock_imu_contract_Init();
@@ -331,21 +338,7 @@ void setUp(void)
     TEST_ASSERT_TRUE(PLAT_SPI_Init(&gyro_spi, &spi_ops, &gyro_ctx));
     TEST_ASSERT_TRUE(PLAT_DWT_Init(&timebase, &dwt_ops, &dwt_ctx));
     TEST_ASSERT_TRUE(PLAT_UART_Init(&uart, &uart_ops, &uart_ctx));
-    Board_ImuAccel_IgnoreAndReturn(&accel_spi);
-    Board_ImuGyro_IgnoreAndReturn(&gyro_spi);
-    Board_Timebase_IgnoreAndReturn(&timebase);
-    Board_DebugUart_IgnoreAndReturn(&uart);
-    /* Not exercised by this integration test: it targets the sensor-to-AHRS-
-     * to-telemetry chain, and the heater is unrelated to that. NULL takes
-     * heater_init's non-fatal early-return branch, which is what proves it
-     * never reaches UTIL_PID_Init/PLAT_PWM_Start — no stub is installed for
-     * either, so CMock fails the test if production code called them. */
-    Board_ImuHeater_IgnoreAndReturn(NULL);
-    /* NULL for the same reason: bring-up's calibration path asks for the
-     * parameter region, and a NULL one takes the "not persisted" branch without
-     * reaching DEV_BMI088_SaveBias -- which links here for real, and would
-     * otherwise erase a flash sector through a mock backend. */
-    Board_ParamFlash_IgnoreAndReturn(NULL);
+    TEST_ASSERT_TRUE(App_Telemetry_Init(&uart));
     PLAT_Task_Create_StubWithCallback(task_create);
     PLAT_Task_TickNow_StubWithCallback(task_tick);
     PLAT_Task_DelayUntil_StubWithCallback(task_delay);
@@ -360,7 +353,7 @@ void tearDown(void)
 }
 static int run_task(void)
 {
-    TEST_ASSERT_TRUE(App_Imu_StartTask(5u));
+    TEST_ASSERT_TRUE(App_Imu_StartTask(5u, &resources));
     TEST_ASSERT_NOT_NULL(task_entry);
     int why = setjmp(task_exit);
     if (why == 0)
@@ -417,7 +410,7 @@ static void test_stationary_bias_then_real_rotation(void)
 {
     accel_z_raw         = 5453; /* 9.794 m/s^2 at the configured +/-6g range. */
     dynamic_gyro_raw[2] = 1;
-    TEST_ASSERT_TRUE(App_Imu_StartTask(5u));
+    TEST_ASSERT_TRUE(App_Imu_StartTask(5u, &resources));
     TEST_ASSERT_NOT_NULL(task_entry);
     TEST_ASSERT_TRUE(App_Imu_Calibrated());
     resume_task(1000u);
@@ -451,7 +444,7 @@ static void test_stationary_bias_then_real_rotation(void)
 static void test_bottom_failure_suspends_offline(void)
 {
     spi_available = false;
-    TEST_ASSERT_TRUE(App_Imu_StartTask(5u));
+    TEST_ASSERT_TRUE(App_Imu_StartTask(5u, &resources));
     TEST_ASSERT_NULL(task_entry);
     TEST_ASSERT_FALSE(App_Imu_Online());
     TEST_ASSERT_NULL(App_Imu_Quat());

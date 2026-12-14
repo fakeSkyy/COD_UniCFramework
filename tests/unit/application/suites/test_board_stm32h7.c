@@ -67,21 +67,21 @@ static void* accessor(unsigned device)
     switch (device)
     {
     case DEVICE_TIMEBASE:
-        return Board_Timebase();
+        return Board_GetResources()->timebase;
     case DEVICE_IMU_ACCEL:
-        return Board_ImuAccel();
+        return Board_GetResources()->imu_accel;
     case DEVICE_IMU_GYRO:
-        return Board_ImuGyro();
+        return Board_GetResources()->imu_gyro;
     case DEVICE_STATUS_LED:
-        return Board_StatusLed();
+        return Board_GetResources()->status_led;
     case DEVICE_DEBUG_UART:
-        return Board_DebugUart();
+        return Board_GetResources()->debug_uart;
     case DEVICE_BUZZER_PWM:
-        return Board_BuzzerPWM();
+        return Board_GetResources()->buzzer_pwm;
     case DEVICE_IMU_HEATER:
-        return Board_ImuHeater();
+        return Board_GetResources()->imu_heater;
     case DEVICE_PARAM_FLASH:
-        return Board_ParamFlash();
+        return Board_GetResources()->param_flash;
     default:
         return NULL;
     }
@@ -175,10 +175,7 @@ static void expect_device(unsigned device, bool ctx_ok, bool init_ok)
 
 static void test_accessors_are_null_before_first_init(void)
 {
-    for (unsigned i = 0u; i < DEVICE_COUNT; i++)
-    {
-        TEST_ASSERT_NULL(accessor(i));
-    }
+    TEST_ASSERT_NULL(Board_GetResources());
     TEST_ASSERT_NULL(Board_FailedDevice());
 }
 
@@ -189,6 +186,7 @@ static void test_eight_devices_initialize_in_strict_table_order(void)
         expect_device(i, true, true);
     }
     TEST_ASSERT_TRUE(Board_Init());
+    TEST_ASSERT_NOT_NULL(Board_GetResources());
     TEST_ASSERT_NULL(Board_FailedDevice());
     void* initial[DEVICE_COUNT];
     for (unsigned i = 0u; i < DEVICE_COUNT; i++)
@@ -219,17 +217,7 @@ static void assert_failure(unsigned failed, bool ctx_failure)
     TEST_ASSERT_FALSE(Board_Init());
     TEST_ASSERT_FALSE(Board_Init());
     TEST_ASSERT_EQUAL_STRING(device_names[failed], Board_FailedDevice());
-    for (unsigned i = 0u; i < DEVICE_COUNT; i++)
-    {
-        if (i < failed)
-        {
-            TEST_ASSERT_NOT_NULL(accessor(i));
-        }
-        else
-        {
-            TEST_ASSERT_NULL(accessor(i));
-        }
-    }
+    TEST_ASSERT_NULL(Board_GetResources());
 }
 
 static void test_context_failure_0(void) { assert_failure(0u, true); }
@@ -249,113 +237,80 @@ static void test_platform_failure_6(void) { assert_failure(6u, false); }
 static void test_context_failure_7(void) { assert_failure(7u, true); }
 static void test_platform_failure_7(void) { assert_failure(7u, false); }
 
-static void test_can_rejects_invalid_config_without_backend_calls(void)
+static const Board_Resources_s* start_board(void)
 {
-    TEST_ASSERT_NULL(Board_CANCreate(NULL));
-    const Board_CAN_Config_s invalid[] = {
-        {.bus = (Board_CANBus_e) -1, .tx_id = 0x200u, .rx_id_first = 0x201u, .rx_id_last = 0x201u},
-        {.bus = BOARD_CAN_COUNT, .tx_id = 0x200u, .rx_id_first = 0x201u, .rx_id_last = 0x201u},
-        {.bus = BOARD_CAN1, .tx_id = 0x200u, .rx_id_first = 0x204u, .rx_id_last = 0x201u},
-        {.bus = BOARD_CAN1, .tx_id = 0x800u, .rx_id_first = 0x201u, .rx_id_last = 0x201u},
-        {.bus = BOARD_CAN1, .tx_id = 0x200u, .rx_id_first = 0x800u, .rx_id_last = 0x800u},
-        {.bus = BOARD_CAN1, .tx_id = 0x200u, .rx_id_first = 0x201u, .rx_id_last = 0x800u},
-    };
-    for (unsigned i = 0u; i < sizeof invalid / sizeof invalid[0]; i++)
+    for (unsigned i = 0; i < DEVICE_COUNT; ++i)
     {
-        TEST_ASSERT_NULL(Board_CANCreate(&invalid[i]));
+        expect_device(i, true, true);
     }
+    TEST_ASSERT_TRUE(Board_Init());
+    const Board_Resources_s* resources = Board_GetResources();
+    TEST_ASSERT_NOT_NULL(resources);
+    TEST_ASSERT_NOT_NULL(resources->can1);
+    TEST_ASSERT_NOT_NULL(resources->can2);
+    return resources;
+}
+
+static void test_can_buses_persist_without_claiming_nodes(void)
+{
+    const Board_Resources_s* board  = start_board();
+    const CAN_Bus_s*         first  = board->can1;
+    const CAN_Bus_s*         second = board->can2;
+    TEST_ASSERT_EQUAL_PTR(&hfdcan1, first->ctx);
+    TEST_ASSERT_EQUAL_PTR(&hfdcan2, second->ctx);
+    TEST_ASSERT_TRUE(Board_Init());
+    TEST_ASSERT_EQUAL_PTR(first, Board_GetResources()->can1);
+    TEST_ASSERT_EQUAL_PTR(second, Board_GetResources()->can2);
 }
 
 static void test_can_range_forwarding_boundaries_and_failure(void)
 {
-    const Board_CAN_Config_s range = {
-        .bus         = BOARD_CAN2,
-        .tx_id       = 0x7FFu,
-        .rx_id_first = 0u,
-        .rx_id_last  = 0x7FFu,
-    };
+    const CAN_Bus_s*       bus   = start_board()->can2;
+    const CAN_NodeConfig_s range = {0x7FFu, 0u, 0x7FFu};
     IMPL_STM32_CAN_CreateCtxRange_ExpectAndReturn(&hfdcan2, 0x7FFu, 0u, 0x7FFu, &contexts[0]);
     IMPL_STM32_CAN_GetOps_ExpectAndReturn(&can_ops);
-    PLAT_CAN_Create_ExpectAndReturn(&can_ops, &contexts[0], &can_instances[0]);
-    TEST_ASSERT_EQUAL_PTR(&can_instances[0], Board_CANCreate(&range));
+    PLAT_CAN_Init_ExpectAndReturn(&can_instances[0], &can_ops, &contexts[0], true);
+    TEST_ASSERT_TRUE(bus->init_node(bus->ctx, &can_instances[0], &range));
     IMPL_STM32_CAN_CreateCtxRange_ExpectAndReturn(&hfdcan2, 0x7FFu, 0u, 0x7FFu, NULL);
-    TEST_ASSERT_NULL(Board_CANCreate(&range));
+    TEST_ASSERT_FALSE(bus->init_node(bus->ctx, &can_instances[1], &range));
 }
 
 static void test_can1_and_can2_forward_handle_and_ids(void)
 {
-    IMPL_STM32_CAN_CreateCtx_ExpectAndReturn(&hfdcan1, 0x111u, 0x211u, &contexts[0]);
-    IMPL_STM32_CAN_GetOps_ExpectAndReturn(&can_ops);
-    PLAT_CAN_Create_ExpectAndReturn(&can_ops, &contexts[0], &can_instances[0]);
-    TEST_ASSERT_EQUAL_PTR(&can_instances[0], Board_CANCreate(&(Board_CAN_Config_s) {
-                                                 BOARD_CAN1, 0x111u, 0x211u, 0x211u}));
-
-    IMPL_STM32_CAN_CreateCtx_ExpectAndReturn(&hfdcan2, 0x122u, 0x222u, &contexts[1]);
-    IMPL_STM32_CAN_GetOps_ExpectAndReturn(&can_ops);
-    PLAT_CAN_Create_ExpectAndReturn(&can_ops, &contexts[1], &can_instances[1]);
-    TEST_ASSERT_EQUAL_PTR(&can_instances[1], Board_CANCreate(&(Board_CAN_Config_s) {
-                                                 BOARD_CAN2, 0x122u, 0x222u, 0x222u}));
+    const Board_Resources_s* board     = start_board();
+    const CAN_NodeConfig_s   config    = {0x111u, 0x211u, 0x211u};
+    const CAN_Bus_s*         buses[]   = {board->can1, board->can2};
+    FDCAN_HandleTypeDef*     handles[] = {&hfdcan1, &hfdcan2};
+    for (unsigned i = 0; i < 2; ++i)
+    {
+        IMPL_STM32_CAN_CreateCtx_ExpectAndReturn(handles[i], 0x111u, 0x211u, &contexts[i]);
+        IMPL_STM32_CAN_GetOps_ExpectAndReturn(&can_ops);
+        PLAT_CAN_Init_ExpectAndReturn(&can_instances[i], &can_ops, &contexts[i], true);
+        TEST_ASSERT_TRUE(buses[i]->init_node(buses[i]->ctx, &can_instances[i], &config));
+    }
 }
 
 static void test_can_null_context_short_circuits_before_ops_and_create(void)
 {
+    const CAN_Bus_s*       bus    = start_board()->can1;
+    const CAN_NodeConfig_s config = {0x123u, 0x321u, 0x321u};
     IMPL_STM32_CAN_CreateCtx_ExpectAndReturn(&hfdcan1, 0x123u, 0x321u, NULL);
-    TEST_ASSERT_NULL(Board_CANCreate(&(Board_CAN_Config_s) {BOARD_CAN1, 0x123u, 0x321u, 0x321u}));
+    TEST_ASSERT_FALSE(bus->init_node(bus->ctx, &can_instances[0], &config));
 }
 
 static void test_can_create_failure_is_returned(void)
 {
+    const CAN_Bus_s*       bus    = start_board()->can2;
+    const CAN_NodeConfig_s config = {0x124u, 0x421u, 0x421u};
     IMPL_STM32_CAN_CreateCtx_ExpectAndReturn(&hfdcan2, 0x124u, 0x421u, &contexts[0]);
     IMPL_STM32_CAN_GetOps_ExpectAndReturn(&can_ops);
-    PLAT_CAN_Create_ExpectAndReturn(&can_ops, &contexts[0], NULL);
-    TEST_ASSERT_NULL(Board_CANCreate(&(Board_CAN_Config_s) {BOARD_CAN2, 0x124u, 0x421u, 0x421u}));
+    PLAT_CAN_Init_ExpectAndReturn(&can_instances[0], &can_ops, &contexts[0], false);
+    TEST_ASSERT_FALSE(bus->init_node(bus->ctx, &can_instances[0], &config));
 }
-
-#ifdef BOARD_TEST_EXTENSION
-static void test_extra_declaration_creates_accessor_and_initializes(void)
-{
-    TEST_ASSERT_NULL(Board_ExtraPWM());
-    for (unsigned i = 0u; i < DEVICE_COUNT; i++)
-    {
-        expect_device(i, true, true);
-    }
-    unsigned extra_context;
-    IMPL_STM32_PWM_CreateCtx_ExpectAndReturn(&htim12, TIM_CHANNEL_4, &extra_context);
-    IMPL_STM32_PWM_GetOps_ExpectAndReturn(&pwm_ops);
-    PLAT_PWM_Init_ExpectAndReturn(NULL, &pwm_ops, &extra_context, true);
-    PLAT_PWM_Init_IgnoreArg_inst();
-    TEST_ASSERT_TRUE(Board_Init());
-    PWM_Instance_s* extra = Board_ExtraPWM();
-    TEST_ASSERT_NOT_NULL(extra);
-    TEST_ASSERT_NULL(Board_FailedDevice());
-    reset_mocks();
-    TEST_ASSERT_TRUE(Board_Init());
-    TEST_ASSERT_EQUAL_PTR(extra, Board_ExtraPWM());
-}
-
-static void test_extra_declaration_reports_failure(void)
-{
-    for (unsigned i = 0u; i < DEVICE_COUNT; i++)
-    {
-        expect_device(i, true, true);
-    }
-    IMPL_STM32_PWM_CreateCtx_ExpectAndReturn(&htim12, TIM_CHANNEL_4, NULL);
-    TEST_ASSERT_FALSE(Board_Init());
-    TEST_ASSERT_EQUAL_STRING("extra_pwm", Board_FailedDevice());
-    TEST_ASSERT_NULL(Board_ExtraPWM());
-    TEST_ASSERT_NOT_NULL(Board_ParamFlash());
-    reset_mocks();
-    TEST_ASSERT_FALSE(Board_Init());
-}
-#endif
 
 int main(int argc, char** argv)
 {
     APP_CASES_BEGIN();
-#ifdef BOARD_TEST_EXTENSION
-    APP_CASE(extra_declaration_creates_accessor_and_initializes);
-    APP_CASE(extra_declaration_reports_failure);
-#endif
     APP_CASE(accessors_are_null_before_first_init);
     APP_CASE(eight_devices_initialize_in_strict_table_order);
     APP_CASE(context_failure_0);
@@ -374,7 +329,7 @@ int main(int argc, char** argv)
     APP_CASE(platform_failure_6);
     APP_CASE(context_failure_7);
     APP_CASE(platform_failure_7);
-    APP_CASE(can_rejects_invalid_config_without_backend_calls);
+    APP_CASE(can_buses_persist_without_claiming_nodes);
     APP_CASE(can_range_forwarding_boundaries_and_failure);
     APP_CASE(can1_and_can2_forward_handle_and_ids);
     APP_CASE(can_null_context_short_circuits_before_ops_and_create);

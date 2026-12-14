@@ -217,10 +217,8 @@ void tearDown(void)
 static void run_task(unsigned loops)
 {
     loop_limit = loops;
-    TEST_ASSERT_TRUE(App_Indicator_StartTask(0u));
+    TEST_ASSERT_TRUE(App_Indicator_StartTask(0u, &spi, &pwm));
     TEST_ASSERT_NOT_NULL(task_entry);
-    Board_StatusLed_ExpectAndReturn(&spi);
-    Board_BuzzerPWM_ExpectAndReturn(&pwm);
     if (setjmp(done) == 0)
     {
         task_entry(task_arg);

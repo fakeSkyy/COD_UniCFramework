@@ -11,7 +11,6 @@
 #include <stdint.h>
 #include <string.h> /* memcpy */
 
-#include "board.h"
 #include "plat_uart.h"
 #include "util_fast_math.h" /* UTIL_RAD_TO_DEG */
 
@@ -208,9 +207,9 @@ static void on_sent(UART_Instance_s* uart)
 /**
  * @brief Resolve the port and register the completion callback.
  */
-bool App_Telemetry_Init(void)
+bool App_Telemetry_Init(UART_Instance_s* uart)
 {
-    port = Board_DebugUart();
+    port = uart;
 
     if (port == NULL)
     {

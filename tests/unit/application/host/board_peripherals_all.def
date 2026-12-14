@@ -1,9 +1,0 @@
-/* Replace the defaults to also check that unused bindings need no linked backend. */
-BOARD_DEVICE(ADC, analog, Analog, init_adc, .handle = &hadc1, .channel = ADC_CHANNEL_0)
-BOARD_DEVICE(GPIO, output, Output, init_gpio, .port = ACCEL_CS_GPIO_Port, .pin = ACCEL_CS_Pin)
-BOARD_DEVICE(IIC, sensor, Sensor, init_iic, .handle = &hi2c1, .dev_addr = 0x68u,
-             .mode = IIC_XFER_IT)
-BOARD_DEVICE(CAN, can_single, CanSingle, init_can, .bus = BOARD_CAN1, .tx_id = 0x200u,
-             .rx_id_first = 0x201u, .rx_id_last = 0x201u)
-BOARD_DEVICE(CAN, can_range, CanRange, init_can, .bus = BOARD_CAN2, .tx_id = 0x300u,
-             .rx_id_first = 0x301u, .rx_id_last = 0x304u)

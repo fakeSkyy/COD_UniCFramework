@@ -14,6 +14,24 @@
 #include "impl_can.h"
 
 typedef struct CAN_Instance_s CAN_Instance_s;
+typedef struct CAN_Bus_s      CAN_Bus_s;
+
+/** @brief Standard 11-bit identifiers. Equal receive endpoints select one ID. */
+typedef struct
+{
+    uint32_t tx_id;
+    uint32_t rx_id_first;
+    uint32_t rx_id_last;
+} CAN_NodeConfig_s;
+
+/**
+ * @brief Claim an inclusive receive range during single-threaded startup.
+ * @param bus Board-owned physical bus, valid until reset.
+ * @param config Consumed synchronously. Receive IDs must be unique on this bus.
+ * @return Node valid until reset, or NULL on invalid input, allocation or binding failure.
+ *         Attach receive callbacks before calling PLAT_CAN_Start on each node.
+ */
+CAN_Instance_s* PLAT_CAN_CreateNode(const CAN_Bus_s* bus, const CAN_NodeConfig_s* config);
 
 /**
  * @brief User callback invoked when a frame addressed to this node arrives.
@@ -159,6 +177,13 @@ void PLAT_CAN_OnError(CAN_Instance_s* can, PLAT_CAN_ErrCallback cb);
  * Everything above this line takes an already-built handle and never mentions a
  * vendor, so it stays available to every layer. */
 #ifdef PLAT_ALLOW_CONSTRUCTION
+
+/** @brief Static bus binding. A failed bind must not retain the node storage. */
+struct CAN_Bus_s
+{
+    void* ctx;
+    bool (*init_node)(void* ctx, CAN_Instance_s* node, const CAN_NodeConfig_s* config);
+};
 
 /**
  * @brief Initialize a CAN instance over caller-provided storage.

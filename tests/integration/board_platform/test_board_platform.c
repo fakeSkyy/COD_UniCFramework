@@ -328,48 +328,57 @@ static void expect_all(void)
     IMPL_STM32_FLASH_CreateCtx_ExpectAndReturn(7u, 1u, &contexts[7]);
     IMPL_STM32_FLASH_GetOps_ExpectAndReturn(&flash_ops);
 }
-static void test_real_platform_init_order_accessors_and_can_factory(void)
+static void test_real_platform_init_order_accessors_and_can_buses(void)
 {
     expect_all();
     TEST_ASSERT_TRUE(Board_Init());
+    TEST_ASSERT_NOT_NULL(Board_GetResources());
     TEST_ASSERT_NULL(Board_FailedDevice());
-    TEST_ASSERT_NOT_NULL(Board_Timebase());
-    TEST_ASSERT_NOT_NULL(Board_ImuAccel());
-    TEST_ASSERT_NOT_NULL(Board_ImuGyro());
-    TEST_ASSERT_NOT_NULL(Board_StatusLed());
-    TEST_ASSERT_NOT_NULL(Board_DebugUart());
-    TEST_ASSERT_NOT_NULL(Board_BuzzerPWM());
-    TEST_ASSERT_NOT_NULL(Board_ImuHeater());
-    TEST_ASSERT_NOT_NULL(Board_ParamFlash());
+    TEST_ASSERT_NOT_NULL(Board_GetResources()->timebase);
+    TEST_ASSERT_NOT_NULL(Board_GetResources()->imu_accel);
+    TEST_ASSERT_NOT_NULL(Board_GetResources()->imu_gyro);
+    TEST_ASSERT_NOT_NULL(Board_GetResources()->status_led);
+    TEST_ASSERT_NOT_NULL(Board_GetResources()->debug_uart);
+    TEST_ASSERT_NOT_NULL(Board_GetResources()->buzzer_pwm);
+    TEST_ASSERT_NOT_NULL(Board_GetResources()->imu_heater);
+    TEST_ASSERT_NOT_NULL(Board_GetResources()->param_flash);
     TEST_ASSERT_EQUAL_UINT(3u, spi_attaches);
     TEST_ASSERT_EQUAL_UINT(1u, uart_attaches);
     IMPL_STM32_CAN_CreateCtx_ExpectAndReturn(&hfdcan2, 0x200u, 0x205u, &contexts[8]);
     IMPL_STM32_CAN_GetOps_ExpectAndReturn(&can_ops);
-    const Board_CAN_Config_s config = {
-        .bus         = BOARD_CAN2,
+    const CAN_NodeConfig_s config = {
         .tx_id       = 0x200u,
         .rx_id_first = 0x205u,
         .rx_id_last  = 0x205u,
     };
-    CAN_Instance_s* can = Board_CANCreate(&config);
+    CAN_Instance_s* can = PLAT_CAN_CreateNode(Board_GetResources()->can2, &config);
     TEST_ASSERT_NOT_NULL(can);
-    TEST_ASSERT_EQUAL_UINT(1u, can_attaches);
+    TEST_ASSERT_EQUAL_PTR(&contexts[8], can->ctx);
+    const CAN_NodeConfig_s range = {0x200u, 0x201u, 0x204u};
+    IMPL_STM32_CAN_CreateCtxRange_ExpectAndReturn(&hfdcan1, 0x200u, 0x201u, 0x204u, &contexts[0]);
+    IMPL_STM32_CAN_GetOps_ExpectAndReturn(&can_ops);
+    CAN_Instance_s* feedback = PLAT_CAN_CreateNode(Board_GetResources()->can1, &range);
+    TEST_ASSERT_NOT_NULL(feedback);
+    TEST_ASSERT_EQUAL_PTR(&contexts[0], feedback->ctx);
+    TEST_ASSERT_EQUAL_UINT(2u, can_attaches);
 }
 static void test_repeated_init_preserves_real_platform_bindings(void)
 {
-    SPI_Instance_s*  accel = Board_ImuAccel();
-    UART_Instance_s* uart  = Board_DebugUart();
+    SPI_Instance_s*  accel = Board_GetResources()->imu_accel;
+    UART_Instance_s* uart  = Board_GetResources()->debug_uart;
     TEST_ASSERT_TRUE(Board_Init());
+    TEST_ASSERT_NOT_NULL(Board_GetResources());
     TEST_ASSERT_NULL(Board_FailedDevice());
-    TEST_ASSERT_EQUAL_PTR(accel, Board_ImuAccel());
-    TEST_ASSERT_EQUAL_PTR(uart, Board_DebugUart());
+    TEST_ASSERT_EQUAL_PTR(accel, Board_GetResources()->imu_accel);
+    TEST_ASSERT_EQUAL_PTR(uart, Board_GetResources()->debug_uart);
     TEST_ASSERT_EQUAL_UINT(0u, spi_attaches);
     TEST_ASSERT_EQUAL_UINT(0u, uart_attaches);
 }
 
 static void test_bound_contexts_and_callback_routes(void)
 {
-    SPI_Instance_s* devices[] = {Board_ImuAccel(), Board_ImuGyro(), Board_StatusLed()};
+    SPI_Instance_s* devices[] = {Board_GetResources()->imu_accel, Board_GetResources()->imu_gyro,
+                                 Board_GetResources()->status_led};
     for (unsigned i = 0u; i < 3u; i++)
     {
         TEST_ASSERT_EQUAL_PTR(&spi_ops, devices[i]->ops);
@@ -377,15 +386,15 @@ static void test_bound_contexts_and_callback_routes(void)
         TEST_ASSERT_EQUAL_PTR(devices[i], spi_callback_args[i]);
         PLAT_SPI_OnSendComplete(devices[i], on_spi_tx);
     }
-    UART_Instance_s* uart = Board_DebugUart();
+    UART_Instance_s* uart = Board_GetResources()->debug_uart;
     TEST_ASSERT_EQUAL_PTR(&uart_ops, uart->ops);
     TEST_ASSERT_EQUAL_PTR(&contexts[4], uart->ctx);
     TEST_ASSERT_EQUAL_PTR(uart, uart_callback_arg);
     PLAT_UART_OnSendComplete(uart, on_uart_tx);
-    TEST_ASSERT_EQUAL_PTR(&contexts[0], Board_Timebase()->ctx);
-    TEST_ASSERT_EQUAL_PTR(&contexts[5], Board_BuzzerPWM()->ctx);
-    TEST_ASSERT_EQUAL_PTR(&contexts[6], Board_ImuHeater()->ctx);
-    TEST_ASSERT_EQUAL_PTR(&contexts[7], Board_ParamFlash()->ctx);
+    TEST_ASSERT_EQUAL_PTR(&contexts[0], Board_GetResources()->timebase->ctx);
+    TEST_ASSERT_EQUAL_PTR(&contexts[5], Board_GetResources()->buzzer_pwm->ctx);
+    TEST_ASSERT_EQUAL_PTR(&contexts[6], Board_GetResources()->imu_heater->ctx);
+    TEST_ASSERT_EQUAL_PTR(&contexts[7], Board_GetResources()->param_flash->ctx);
 
     /* Repeated initialization must preserve installed application callbacks. */
     TEST_ASSERT_TRUE(Board_Init());
@@ -402,7 +411,7 @@ static void test_bound_contexts_and_callback_routes(void)
 int main(void)
 {
     UNITY_BEGIN();
-    RUN_TEST(test_real_platform_init_order_accessors_and_can_factory);
+    RUN_TEST(test_real_platform_init_order_accessors_and_can_buses);
     RUN_TEST(test_repeated_init_preserves_real_platform_bindings);
     RUN_TEST(test_bound_contexts_and_callback_routes);
     return UNITY_END();

@@ -45,8 +45,13 @@ add_executable(integration_telemetry_uart
     ${PLAT}/bsp/uart/plat_uart.c
     ${UTIL}/util_ringbuf/util_ringbuf.c
     ${UTIL}/util_fast_math/util_fast_math.c)
-integration_mock_support(integration_telemetry_uart telemetry_uart mock_telemetry_contract.c)
-integration_test(integration_telemetry_uart)
+target_sources(integration_telemetry_uart PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/../unity/unity.c
+    ${TEST_ALLOC_SUPPORT}/host_alloc_tracker.c)
+target_include_directories(integration_telemetry_uart PRIVATE ${INTEGRATION_COMMON_INCLUDES})
+target_link_libraries(integration_telemetry_uart PRIVATE m)
+add_test(NAME integration_telemetry_uart COMMAND integration_telemetry_uart)
+set_tests_properties(integration_telemetry_uart PROPERTIES LABELS "integration;host")
 
 add_executable(integration_remote_uart
     remote_uart/test_remote_uart.c

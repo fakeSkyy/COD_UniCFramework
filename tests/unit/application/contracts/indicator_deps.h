@@ -14,8 +14,6 @@
 #include "util_log.h"
 #include "util_seq.h"
 
-SPI_Instance_s* Board_StatusLed(void);
-PWM_Instance_s* Board_BuzzerPWM(void);
 bool DEV_WS2812_Init(DEV_WS2812_s* dev, SPI_Instance_s* spi, uint8_t* buf, uint16_t bytes,
                      uint16_t count);
 void DEV_WS2812_SetPixel(DEV_WS2812_s* dev, uint16_t index, uint8_t r, uint8_t g, uint8_t b);

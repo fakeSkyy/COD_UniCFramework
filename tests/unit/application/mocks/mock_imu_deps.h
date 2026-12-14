@@ -28,71 +28,6 @@ void mock_imu_deps_Verify(void);
 
 
 
-#define Board_ImuAccel_Ignore() TEST_FAIL_MESSAGE("Board_ImuAccel requires _IgnoreAndReturn");
-#define Board_ImuAccel_IgnoreAndReturn(cmock_retval) Board_ImuAccel_CMockIgnoreAndReturn(__LINE__, cmock_retval)
-void Board_ImuAccel_CMockIgnoreAndReturn(UNITY_LINE_TYPE cmock_line, SPI_Instance_s* cmock_to_return);
-#define Board_ImuAccel_StopIgnore() Board_ImuAccel_CMockStopIgnore()
-void Board_ImuAccel_CMockStopIgnore(void);
-#define Board_ImuAccel_Expect() TEST_FAIL_MESSAGE("Board_ImuAccel requires _ExpectAndReturn");
-#define Board_ImuAccel_ExpectAndReturn(cmock_retval) Board_ImuAccel_CMockExpectAndReturn(__LINE__, cmock_retval)
-void Board_ImuAccel_CMockExpectAndReturn(UNITY_LINE_TYPE cmock_line, SPI_Instance_s* cmock_to_return);
-typedef SPI_Instance_s* (* CMOCK_Board_ImuAccel_CALLBACK)(int cmock_num_calls);
-void Board_ImuAccel_AddCallback(CMOCK_Board_ImuAccel_CALLBACK Callback);
-void Board_ImuAccel_Stub(CMOCK_Board_ImuAccel_CALLBACK Callback);
-#define Board_ImuAccel_StubWithCallback Board_ImuAccel_Stub
-int Board_ImuAccel_CallCount(void);
-#define Board_ImuGyro_Ignore() TEST_FAIL_MESSAGE("Board_ImuGyro requires _IgnoreAndReturn");
-#define Board_ImuGyro_IgnoreAndReturn(cmock_retval) Board_ImuGyro_CMockIgnoreAndReturn(__LINE__, cmock_retval)
-void Board_ImuGyro_CMockIgnoreAndReturn(UNITY_LINE_TYPE cmock_line, SPI_Instance_s* cmock_to_return);
-#define Board_ImuGyro_StopIgnore() Board_ImuGyro_CMockStopIgnore()
-void Board_ImuGyro_CMockStopIgnore(void);
-#define Board_ImuGyro_Expect() TEST_FAIL_MESSAGE("Board_ImuGyro requires _ExpectAndReturn");
-#define Board_ImuGyro_ExpectAndReturn(cmock_retval) Board_ImuGyro_CMockExpectAndReturn(__LINE__, cmock_retval)
-void Board_ImuGyro_CMockExpectAndReturn(UNITY_LINE_TYPE cmock_line, SPI_Instance_s* cmock_to_return);
-typedef SPI_Instance_s* (* CMOCK_Board_ImuGyro_CALLBACK)(int cmock_num_calls);
-void Board_ImuGyro_AddCallback(CMOCK_Board_ImuGyro_CALLBACK Callback);
-void Board_ImuGyro_Stub(CMOCK_Board_ImuGyro_CALLBACK Callback);
-#define Board_ImuGyro_StubWithCallback Board_ImuGyro_Stub
-int Board_ImuGyro_CallCount(void);
-#define Board_Timebase_Ignore() TEST_FAIL_MESSAGE("Board_Timebase requires _IgnoreAndReturn");
-#define Board_Timebase_IgnoreAndReturn(cmock_retval) Board_Timebase_CMockIgnoreAndReturn(__LINE__, cmock_retval)
-void Board_Timebase_CMockIgnoreAndReturn(UNITY_LINE_TYPE cmock_line, DWT_Instance_s* cmock_to_return);
-#define Board_Timebase_StopIgnore() Board_Timebase_CMockStopIgnore()
-void Board_Timebase_CMockStopIgnore(void);
-#define Board_Timebase_Expect() TEST_FAIL_MESSAGE("Board_Timebase requires _ExpectAndReturn");
-#define Board_Timebase_ExpectAndReturn(cmock_retval) Board_Timebase_CMockExpectAndReturn(__LINE__, cmock_retval)
-void Board_Timebase_CMockExpectAndReturn(UNITY_LINE_TYPE cmock_line, DWT_Instance_s* cmock_to_return);
-typedef DWT_Instance_s* (* CMOCK_Board_Timebase_CALLBACK)(int cmock_num_calls);
-void Board_Timebase_AddCallback(CMOCK_Board_Timebase_CALLBACK Callback);
-void Board_Timebase_Stub(CMOCK_Board_Timebase_CALLBACK Callback);
-#define Board_Timebase_StubWithCallback Board_Timebase_Stub
-int Board_Timebase_CallCount(void);
-#define Board_ImuHeater_Ignore() TEST_FAIL_MESSAGE("Board_ImuHeater requires _IgnoreAndReturn");
-#define Board_ImuHeater_IgnoreAndReturn(cmock_retval) Board_ImuHeater_CMockIgnoreAndReturn(__LINE__, cmock_retval)
-void Board_ImuHeater_CMockIgnoreAndReturn(UNITY_LINE_TYPE cmock_line, PWM_Instance_s* cmock_to_return);
-#define Board_ImuHeater_StopIgnore() Board_ImuHeater_CMockStopIgnore()
-void Board_ImuHeater_CMockStopIgnore(void);
-#define Board_ImuHeater_Expect() TEST_FAIL_MESSAGE("Board_ImuHeater requires _ExpectAndReturn");
-#define Board_ImuHeater_ExpectAndReturn(cmock_retval) Board_ImuHeater_CMockExpectAndReturn(__LINE__, cmock_retval)
-void Board_ImuHeater_CMockExpectAndReturn(UNITY_LINE_TYPE cmock_line, PWM_Instance_s* cmock_to_return);
-typedef PWM_Instance_s* (* CMOCK_Board_ImuHeater_CALLBACK)(int cmock_num_calls);
-void Board_ImuHeater_AddCallback(CMOCK_Board_ImuHeater_CALLBACK Callback);
-void Board_ImuHeater_Stub(CMOCK_Board_ImuHeater_CALLBACK Callback);
-#define Board_ImuHeater_StubWithCallback Board_ImuHeater_Stub
-int Board_ImuHeater_CallCount(void);
-#define Board_ParamFlash_Ignore() TEST_FAIL_MESSAGE("Board_ParamFlash requires _IgnoreAndReturn");
-#define Board_ParamFlash_IgnoreAndReturn(cmock_retval) Board_ParamFlash_CMockIgnoreAndReturn(__LINE__, cmock_retval)
-void Board_ParamFlash_CMockIgnoreAndReturn(UNITY_LINE_TYPE cmock_line, Flash_Instance_s* cmock_to_return);
-#define Board_ParamFlash_StopIgnore() Board_ParamFlash_CMockStopIgnore()
-void Board_ParamFlash_CMockStopIgnore(void);
-#define Board_ParamFlash_Expect() TEST_FAIL_MESSAGE("Board_ParamFlash requires _ExpectAndReturn");
-#define Board_ParamFlash_ExpectAndReturn(cmock_retval) Board_ParamFlash_CMockExpectAndReturn(__LINE__, cmock_retval)
-void Board_ParamFlash_CMockExpectAndReturn(UNITY_LINE_TYPE cmock_line, Flash_Instance_s* cmock_to_return);
-typedef Flash_Instance_s* (* CMOCK_Board_ParamFlash_CALLBACK)(int cmock_num_calls);
-void Board_ParamFlash_AddCallback(CMOCK_Board_ParamFlash_CALLBACK Callback);
-void Board_ParamFlash_Stub(CMOCK_Board_ParamFlash_CALLBACK Callback);
-#define Board_ParamFlash_StubWithCallback Board_ParamFlash_Stub
-int Board_ParamFlash_CallCount(void);
 #define DEV_BMI088_Init_Ignore() TEST_FAIL_MESSAGE("DEV_BMI088_Init requires _IgnoreAndReturn");
 #define DEV_BMI088_Init_IgnoreAndReturn(cmock_retval) DEV_BMI088_Init_CMockIgnoreAndReturn(__LINE__, cmock_retval)
 void DEV_BMI088_Init_CMockIgnoreAndReturn(UNITY_LINE_TYPE cmock_line, DEV_BMI088_Status_e cmock_to_return);
@@ -459,19 +394,6 @@ void PLAT_DWT_GetDeltaT_CMockReturnMemThruPtr_tick_last(UNITY_LINE_TYPE cmock_li
 void PLAT_DWT_GetDeltaT_CMockIgnoreArg_dwt(UNITY_LINE_TYPE cmock_line);
 #define PLAT_DWT_GetDeltaT_IgnoreArg_tick_last() PLAT_DWT_GetDeltaT_CMockIgnoreArg_tick_last(__LINE__)
 void PLAT_DWT_GetDeltaT_CMockIgnoreArg_tick_last(UNITY_LINE_TYPE cmock_line);
-#define App_Telemetry_Init_Ignore() TEST_FAIL_MESSAGE("App_Telemetry_Init requires _IgnoreAndReturn");
-#define App_Telemetry_Init_IgnoreAndReturn(cmock_retval) App_Telemetry_Init_CMockIgnoreAndReturn(__LINE__, cmock_retval)
-void App_Telemetry_Init_CMockIgnoreAndReturn(UNITY_LINE_TYPE cmock_line, bool cmock_to_return);
-#define App_Telemetry_Init_StopIgnore() App_Telemetry_Init_CMockStopIgnore()
-void App_Telemetry_Init_CMockStopIgnore(void);
-#define App_Telemetry_Init_Expect() TEST_FAIL_MESSAGE("App_Telemetry_Init requires _ExpectAndReturn");
-#define App_Telemetry_Init_ExpectAndReturn(cmock_retval) App_Telemetry_Init_CMockExpectAndReturn(__LINE__, cmock_retval)
-void App_Telemetry_Init_CMockExpectAndReturn(UNITY_LINE_TYPE cmock_line, bool cmock_to_return);
-typedef bool (* CMOCK_App_Telemetry_Init_CALLBACK)(int cmock_num_calls);
-void App_Telemetry_Init_AddCallback(CMOCK_App_Telemetry_Init_CALLBACK Callback);
-void App_Telemetry_Init_Stub(CMOCK_App_Telemetry_Init_CALLBACK Callback);
-#define App_Telemetry_Init_StubWithCallback App_Telemetry_Init_Stub
-int App_Telemetry_Init_CallCount(void);
 #define App_Telemetry_Step_IgnoreAndReturn(cmock_retval) TEST_FAIL_MESSAGE("App_Telemetry_Step requires _Ignore (not AndReturn)");
 #define App_Telemetry_Step_Ignore() App_Telemetry_Step_CMockIgnore()
 void App_Telemetry_Step_CMockIgnore(void);

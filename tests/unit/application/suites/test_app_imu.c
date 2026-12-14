@@ -37,7 +37,6 @@ static bool                ahrs_init_result;
 static bool                calibrate_result;
 static bool                initial_read_result;
 static bool                align_result;
-static bool                telemetry_init_result;
 static bool                watchdog_result;
 static DEV_BMI088_s*       imu_seen;
 static UTIL_AHRS_s*        ahrs_seen;
@@ -349,6 +348,7 @@ static void capture_telemetry(float roll, float pitch, float yaw, const float* r
 static void capture_fault(uint8_t code, int calls)
 {
     (void) calls;
+    TEST_ASSERT_LESS_THAN_UINT(sizeof indicator_codes, indicator_calls);
     indicator_codes[indicator_calls++] = code;
 }
 
@@ -402,7 +402,7 @@ static void capture_duty(PWM_Instance_s* pwm, float percent, int calls)
 /**
  * @brief Install the heater-side stubs, on top of install_common_stubs.
  *
- * Board_ImuHeater_IgnoreAndReturn deliberately hands out either the fixture or
+ * start_imu deliberately hands out either the fixture or
  * NULL depending on heater_pwm_present, rather than every heater test setting
  * it up individually — the NULL path is exercised by leaving it false, which
  * is also what proves heater_init's non-fatal branch never touches
@@ -411,7 +411,6 @@ static void capture_duty(PWM_Instance_s* pwm, float percent, int calls)
  */
 static void install_heater_stubs(void)
 {
-    Board_ImuHeater_IgnoreAndReturn(heater_pwm_present ? &heater_pwm_fixture : NULL);
     if (heater_pwm_present)
     {
         PLAT_PWM_Start_StubWithCallback(capture_pwm_start);
@@ -421,9 +420,6 @@ static void install_heater_stubs(void)
 
 static void install_common_stubs(void)
 {
-    Board_ImuAccel_IgnoreAndReturn(&accel_spi);
-    Board_ImuGyro_IgnoreAndReturn(&gyro_spi);
-    Board_Timebase_IgnoreAndReturn(&timebase);
     DEV_BMI088_Init_StubWithCallback(capture_bmi_init);
     UTIL_AHRS_Init_StubWithCallback(capture_ahrs_init);
     DEV_BMI088_CalibrateGyroWithHook_StubWithCallback(capture_calibrate);
@@ -432,7 +428,6 @@ static void install_common_stubs(void)
     UTIL_AHRS_AlignToAccel_StubWithCallback(capture_align);
     PLAT_DWT_GetTick_StubWithCallback(capture_tick);
     PLAT_DWT_GetDeltaT_StubWithCallback(capture_delta);
-    App_Telemetry_Init_IgnoreAndReturn(telemetry_init_result);
     DEV_Watchdog_Register_IgnoreAndReturn(watchdog_result);
     UTIL_AHRS_Update_StubWithCallback(capture_update);
     App_Telemetry_Step_StubWithCallback(capture_telemetry);
@@ -441,7 +436,6 @@ static void install_common_stubs(void)
     PLAT_Task_DelayUntil_StubWithCallback(capture_delay);
     UTIL_Log_Write_StubWithCallback(capture_log);
     PLAT_DWT_Delay_ms_Ignore();
-    Board_ParamFlash_IgnoreAndReturn(param_flash_present ? &param_flash_fixture : NULL);
     DEV_BMI088_SaveBias_StubWithCallback(capture_save);
     DEV_BMI088_LoadBias_IgnoreAndReturn(true);
     install_heater_stubs();
@@ -456,10 +450,22 @@ static void install_common_stubs(void)
  * stubs have to be live for the call rather than installed afterward the way the
  * old task-body-does-init design allowed.
  */
+static bool start_imu(void)
+{
+    const App_Imu_Resources_s resources = {
+        .spi_accel = &accel_spi,
+        .spi_gyro  = &gyro_spi,
+        .timebase  = &timebase,
+        .heater    = heater_pwm_present ? &heater_pwm_fixture : NULL,
+        .flash     = param_flash_present ? &param_flash_fixture : NULL,
+    };
+    return App_Imu_StartTask(5u, &resources);
+}
+
 static void capture_task(void)
 {
     PLAT_Task_Create_StubWithCallback(capture_create);
-    TEST_ASSERT_EQUAL(create_result, App_Imu_StartTask(5u));
+    TEST_ASSERT_EQUAL(create_result, start_imu());
 
     /* Bring-up itself drives the heater now: IMU_CALIB_ON_BOOT waits for the die
      * to reach setpoint and steps the controller to get there, so by the time the
@@ -509,7 +515,6 @@ void setUp(void)
     calibrate_result       = true;
     initial_read_result    = true;
     align_result           = true;
-    telemetry_init_result  = true;
     watchdog_result        = true;
     param_flash_present    = true;
     accel_shake            = 0.0f;
@@ -670,6 +675,25 @@ static void test_stationary_learning_requires_calibration_and_finite_samples(voi
     TEST_ASSERT_TRUE(bias_updates > 0u);
 }
 
+static void test_missing_sensor_inputs_raise_fault_before_binding(void)
+{
+    App_Imu_Resources_s inputs = {.spi_accel = &accel_spi, .spi_gyro = &gyro_spi};
+    UTIL_Log_Write_Ignore();
+    App_Indicator_SetFault_Expect(INDICATOR_FAULT_IMU_INIT);
+    TEST_ASSERT_TRUE(App_Imu_StartTask(5u, NULL));
+    App_Indicator_SetFault_Expect(INDICATOR_FAULT_IMU_INIT);
+    TEST_ASSERT_TRUE(App_Imu_StartTask(5u, &inputs));
+    inputs.timebase  = &timebase;
+    inputs.spi_accel = NULL;
+    App_Indicator_SetFault_Expect(INDICATOR_FAULT_IMU_INIT);
+    TEST_ASSERT_TRUE(App_Imu_StartTask(5u, &inputs));
+    inputs.spi_accel = &accel_spi;
+    inputs.spi_gyro  = NULL;
+    App_Indicator_SetFault_Expect(INDICATOR_FAULT_IMU_INIT);
+    TEST_ASSERT_TRUE(App_Imu_StartTask(5u, &inputs));
+    TEST_ASSERT_FALSE(App_Imu_Online());
+}
+
 static void test_start_task_forwards_parameters(void)
 {
     install_common_stubs();
@@ -768,18 +792,16 @@ static void test_all_bmi_failure_statuses_do_not_create_task_and_raise_fault(voi
     for (unsigned i = 0u; i < sizeof(statuses) / sizeof(statuses[0]); i++)
     {
         install_common_stubs();
-        init_status = statuses[i];
-        TEST_ASSERT_TRUE(App_Imu_StartTask(5u));
+        indicator_calls = 0u;
+        init_status     = statuses[i];
+        TEST_ASSERT_TRUE(start_imu());
         TEST_ASSERT_NULL(captured_entry);
+        TEST_ASSERT_EQUAL_UINT(1u, indicator_calls);
+        TEST_ASSERT_EQUAL_UINT8(INDICATOR_FAULT_IMU_INIT, indicator_codes[0]);
     }
     /* Two per status: imu_init names the stage that failed, and
      * App_Imu_StartTask reports that the loop is not running. */
     TEST_ASSERT_EQUAL_UINT(2u * (sizeof(statuses) / sizeof(statuses[0])), error_logs);
-    TEST_ASSERT_EQUAL_UINT(sizeof(statuses) / sizeof(statuses[0]), indicator_calls);
-    for (unsigned i = 0u; i < indicator_calls; i++)
-    {
-        TEST_ASSERT_EQUAL_UINT8(2u, indicator_codes[i]);
-    }
     TEST_ASSERT_FALSE(App_Imu_Online());
 }
 
@@ -791,7 +813,7 @@ static void test_ahrs_failure_does_not_create_task_and_raises_fault(void)
 {
     ahrs_init_result = false;
     install_common_stubs();
-    TEST_ASSERT_TRUE(App_Imu_StartTask(5u));
+    TEST_ASSERT_TRUE(start_imu());
     TEST_ASSERT_NULL(captured_entry);
     TEST_ASSERT_EQUAL_UINT(2u, error_logs);
     TEST_ASSERT_EQUAL_UINT(1u, indicator_calls);
@@ -807,7 +829,7 @@ static void test_accessors_safe_after_failed_start_task(void)
 {
     install_common_stubs();
     init_status = DEV_BMI088_ERR_SPI;
-    TEST_ASSERT_TRUE(App_Imu_StartTask(5u));
+    TEST_ASSERT_TRUE(start_imu());
     TEST_ASSERT_NULL(captured_entry);
 
     TEST_ASSERT_FALSE(App_Imu_Online());
@@ -821,18 +843,14 @@ static void test_accessors_safe_after_failed_start_task(void)
 
 static void test_success_config_warnings_sample_overrun_and_accessors(void)
 {
-    calibrate_result      = false;
-    align_result          = false;
-    telemetry_init_result = false;
-    watchdog_result       = false;
-    last_delay_result     = false;
+    calibrate_result  = false;
+    align_result      = false;
+    watchdog_result   = false;
+    last_delay_result = false;
     install_common_stubs();
     capture_task();
     TEST_ASSERT_EQUAL_INT(1, run_body(1u));
-    /* 4: heater_pwm_present defaults false in setUp, so heater_init's "no heater
-     * PWM" WARN fires here too. One fewer than before the refactor, which dropped
-     * the "initial alignment rejected" line. */
-    TEST_ASSERT_EQUAL_UINT(4u, warning_logs);
+    TEST_ASSERT_EQUAL_UINT(3u, warning_logs);
     TEST_ASSERT_EQUAL_UINT(1u, update_calls);
     TEST_ASSERT_EQUAL_UINT(1u, telemetry_calls);
     TEST_ASSERT_TRUE(App_Imu_Online());
@@ -901,7 +919,7 @@ static void test_persistent_failure_after_threshold_faults_only_once(void)
 }
 
 /**
- * @brief A NULL Board_ImuHeater() must leave the attitude loop running exactly
+ * @brief A NULL heater must leave the attitude loop running exactly
  * as if no heater existed, and must never touch PLAT_PWM_Start or
  * PLAT_PWM_SetDutyPercent.
  *
@@ -1050,6 +1068,7 @@ int main(int argc, char** argv)
     APP_CASE(stationary_learning_rejects_motion_and_recovers);
     APP_CASE(stationary_learning_rejects_temperature_and_time_gaps);
     APP_CASE(stationary_learning_requires_calibration_and_finite_samples);
+    APP_CASE(missing_sensor_inputs_raise_fault_before_binding);
     APP_CASE(start_task_forwards_parameters);
     APP_CASE(calibration_waits_for_stability_and_keeps_heater_running);
     APP_CASE(unstable_calibration_does_not_persist_bias);

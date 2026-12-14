@@ -28,13 +28,15 @@ static unsigned        recovery_logs;
 static unsigned        report_logs;
 static const char*     failed_name;
 
+static DWT_Instance_s timebase;
+
 static bool capture_create(Task_s* task, PLAT_Task_Entry entry, void* arg, const char* name,
                            void* stack, size_t bytes, uint8_t priority, int calls)
 {
     (void) calls;
     TEST_ASSERT_NOT_NULL(task);
     TEST_ASSERT_NOT_NULL(entry);
-    TEST_ASSERT_NULL(arg);
+    TEST_ASSERT_EQUAL_PTR(&timebase, arg);
     TEST_ASSERT_EQUAL_STRING("health", name);
     TEST_ASSERT_NOT_NULL(stack);
     TEST_ASSERT_EQUAL_size_t(1024u, bytes);
@@ -44,18 +46,7 @@ static bool capture_create(Task_s* task, PLAT_Task_Entry entry, void* arg, const
     return create_result;
 }
 
-/* Stands in for the DWT instance. Only its address is used. */
-static int timebase_token;
-
 static uint32_t tick_now(int calls) { return 100u + (uint32_t) calls; }
-
-/* A non-NULL token: the task only ever passes it back to PLAT_DWT_GetTimeline_ms,
- * which is mocked too, so its target is never dereferenced. */
-static DWT_Instance_s* timebase_stub(int calls)
-{
-    (void) calls;
-    return (DWT_Instance_s*) &timebase_token;
-}
 
 /* The clock the supervisor must read. Deliberately offset far from tick_now's
  * values so a regression that goes back to the FreeRTOS tick fails the assertion
@@ -63,7 +54,7 @@ static DWT_Instance_s* timebase_stub(int calls)
  * is the bug this suite now exists to catch. */
 static uint64_t timeline_ms(DWT_Instance_s* dwt, int calls)
 {
-    TEST_ASSERT_EQUAL_PTR((DWT_Instance_s*) &timebase_token, dwt);
+    TEST_ASSERT_EQUAL_PTR(&timebase, dwt);
     return 900000u + (uint64_t) calls;
 }
 
@@ -140,7 +131,7 @@ static void two_nodes(void (*fn)(const DEV_Watchdog_s*, void*), void* arg, int c
 static void capture_task(void)
 {
     PLAT_Task_Create_StubWithCallback(capture_create);
-    TEST_ASSERT_EQUAL(create_result, App_Health_StartTask(7u));
+    TEST_ASSERT_EQUAL(create_result, App_Health_StartTask(7u, &timebase));
 }
 
 static void run_task(unsigned loops)
@@ -149,7 +140,6 @@ static void run_task(unsigned loops)
     DEV_Watchdog_Count_IgnoreAndReturn(0u);
     DEV_Watchdog_ForEach_StubWithCallback(empty_foreach);
     PLAT_Task_TickNow_StubWithCallback(tick_now);
-    Board_Timebase_StubWithCallback(timebase_stub);
     PLAT_DWT_GetTimeline_ms_StubWithCallback(timeline_ms);
     DEV_Watchdog_Step_StubWithCallback(watchdog_step);
     DEV_Watchdog_FailedDevice_StubWithCallback(first_failed);

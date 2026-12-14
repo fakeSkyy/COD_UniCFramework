@@ -171,24 +171,258 @@ $ grep -rl impl_stm32_ --include=*.c 01_application 02_device
 
 **这两条 grep 只返回一个文件,是这整套机制唯一的对外承诺。** 别的都是内部安排。
 
-### 为什么固定外设走 Init 而不是 Create
+### 固定实例与按需创建的 CAN 节点
 
-`PLAT_<Class>_Create(ops, ctx)` 是 `PLAT_malloc` + `Init` 的薄包装。板上外设数量编译期
-就定了,所以组合根给的是静态存储:
+固定平台实例由 `bind_resources()` 提供静态存储，再调用 `PLAT_<Class>_Init(inst, ops, ctx)`。
+后端 context 仍可能在初始化时分配。板级静态 `CAN_Bus_s` 只描述物理总线和绑定函数。
 
-```c
-static SPI_Instance_s s_imu_accel;
-```
-
-分配在这里没有任何好处,只多一条**与硬件无关**的失败路径(堆不够)。后果可以在镜像里看到:
+底盘通过公开的 `PLAT_CAN_CreateNode(bus, &config)` 申请逻辑节点。该入口校验 ID、分配
+节点存储，再委托总线绑定函数创建 context 并调用 `PLAT_CAN_Init()`。申请失败时返回
+`NULL`。可用以下命令查看最终固件里的绑定和节点创建符号。
 
 ```bash
-$ arm-none-eabi-nm build/COD_UniFramework_H7.elf | grep -E 'T PLAT_[A-Z]+_Create'
-080094e8 T PLAT_CAN_Create      ← 只剩这一个
+arm-none-eabi-nm build/COD_UniFramework_H7.elf | grep -E ' (PLAT_SPI_Init|PLAT_CAN_CreateNode)## 六、RTOS 类不带 ops 参数
+
+`plat_task` / `plat_mutex` / `plat_sem` / `plat_memory` 的公开 API **既不收 ops 也不收
+context**:
+
+```c
+bool PLAT_Sem_InitBinary(Sem_s* s);                 /* 没有 ops 参数 */
+bool PLAT_Task_Create(Task_s* task, PLAT_Task_Entry entry, ...);
 ```
 
-CAN 是例外,而且理由和 vtable 无关:一个机器人上有几个 CAN 节点是**运行时**决定的,没有
-固定存储可以交进去。
+因为一次构建里只可能有一个 RTOS 后端,所以它们直接调 `IMPL_<X>_GetOps()`:
+
+```c
+const IMPL_Sem_Ops_s* ops = IMPL_Sem_GetOps();
+if (ops == NULL || ops->init_binary == NULL) return false;
+```
+
+这不是偷懒,而是**让 `06_utils` 能用一把锁而不必指名厂商**。`util_msgbus` 就是这么用
+`plat_mutex.h` 的 —— 它是全仓库唯一被批准向上依赖 `03_platform` 的 util,理由写在
+`structure.md` 里。
+
+代价是 ctx 没地方放,而 RTOS 对象是有状态的。解法是**调用方持有的不透明存储块**:
+
+```c
+#define PLAT_SEM_STORAGE_BYTES 96u
+
+typedef struct
+{
+    union { uint64_t align; uint8_t bytes[PLAT_SEM_STORAGE_BYTES]; } storage;
+    bool initialized;
+} Sem_s;
+```
+
+96 这个数由**平台层**定,而不是从 impl 层取 —— 这正是让 `plat_sem.h` 不含 impl 类型的
+原因。后端在编译期断言自己装得下:
+
+```c
+/* 04_impl/rtos/freertos/sem/impl_sem.c */
+_Static_assert(sizeof(StaticSemaphore_t) <= 96u, ...);
+```
+
+所以换一个对象更大的 RTOS 会**构建失败**,而不是溢出这个块。union 里那个 `uint64_t`
+是为了 8 字节对齐,因为后端可能在里面放指针或 64 位计数器。
+
+`impl_task.h` 里 `start_scheduler` 的注释值得一读:表里别的成员都是固件跑起来之后调的,
+换后端时可以想象没有它们;这一个存在的理由不同 —— **没有它,组装应用任务列表的那个文件
+就得指名 RTOS 才能启动它**,那是唯一会把任务组装钉死在 impl 层的符号。有了它,
+`app_tasks.c` 就是普通的应用代码。
+
+## 七、转发器的代价,量化
+
+平台层每次调用都是一次 vtable 转发。`-O2` 下它编成一次尾调用:
+
+```
+08009360 <PLAT_SPI_Send>:
+ 8009360:  ldrd  ip, r0, [r0]      ; 同时取 ops 和 ctx(相邻字段,一条指令)
+ 8009364:  push  {lr}
+ 8009366:  ldr.w lr, [ip]          ; ops->transmit
+ 800936a:  mov   ip, lr
+ 800936c:  ldr.w lr, [sp], #4
+ 8009370:  bx    ip                ; 尾跳,不建栈帧
+```
+
+6 条指令,加一条对齐用的 `nop`,`nm --print-size` 报 18 字节。`ops` 和 `ctx` 是实例结构的
+前两个字段,所以一条 `ldrd` 就取到两个 —— 这不是巧合,字段顺序是照这个排的。
+
+镜像里 `PLAT_*` 导出函数共 34 个,最小的 4 字节(`PLAT_CAN_OnReceive`,只是一次赋值),
+纯转发的多在 8~18 字节。带参数校验或单位换算的那几个更大(`PLAT_PWM_SetDutyPercent`
+104 字节,因为它做了钳位和百分比→CCR 的换算):
+
+```bash
+$ arm-none-eabi-nm --print-size --size-sort build/COD_UniFramework_H7.elf | grep ' T PLAT_'
+```
+
+**`-O0` 对这个架构不是中性选择。** 每个转发器变成 14 条指令带完整栈帧,`BUILD_TYPE`
+从 `Debug` 换成 `RelWithDebInfo` 省下 63 KB text —— 这是 2026-09-03 换默认构建类型的
+实测理由,不是猜测。
+
+## 八、回调怎么穿过这一层
+
+五个类有 `attach_cb`(`spi` `uart` `adc` `can` `iic`)。中断在后端里发生,用户回调注册
+在平台层,中间靠 **trampoline** 连:
+
+```c
+/* plat_uart.c —— 中立的,不认识厂商 */
+static void plat_uart_rx_tramp(void* arg, const uint8_t* data, uint16_t len)
+{
+    UART_Instance_s* uart = arg;
+    if (uart->ring_on) UTIL_RingBuf_PutN(&uart->rx_ring, data, len);
+    if (uart->rx_cb != NULL) uart->rx_cb(uart, data, len);
+}
+
+bool PLAT_UART_Init(UART_Instance_s* inst, const UART_Ops_s* ops, void* ctx)
+{
+    ...
+    /* 一次性挂上;用户回调是懒查的,所以后来注册不需要重新 attach */
+    ops->attach_cb(ctx, plat_uart_rx_tramp, plat_uart_tx_tramp, plat_uart_err_tramp, inst);
+}
+```
+
+`arg` 就是平台实例本身。后端把它原样存着,中断里原样传回来 —— 后端因此不需要知道
+`UART_Instance_s` 是什么。
+
+**关键的一点:trampoline 挂一次就够了。** `PLAT_UART_OnReceive` 只是写 `inst->rx_cb`,
+它是在 trampoline 里被**懒查**的,所以先 Init 后注册、注册两次、注册 NULL 都不需要
+重新 attach。平台层一共 14 个这样的 trampoline。
+
+错误码也在契约里中立化。后端把自己的硬件标志位映射到公共集合:
+
+```c
+#define UART_ERR_FRAMING 0x01u
+#define UART_ERR_PARITY  0x02u
+#define UART_ERR_NOISE   0x04u
+#define UART_ERR_OVERRUN 0x08u
+#define UART_ERR_DMA     0x10u
+```
+
+所以上层永远看不到厂商错误码。
+
+## 九、契约相同,实现可以不同 —— 而这正是这层该干的事
+
+两个后端的目录集合完全一样:
+
+```bash
+$ diff <(ls 04_impl/bsp/stm32h7) <(ls 04_impl/bsp/stm32f4)
+(无差异)
+```
+
+**对称的是签名,不是实现。** CAN 的"一个节点认领一段 id"是最好的例子:
+
+- FDCAN 有 `FDCAN_FILTER_RANGE`,H7 后端**一个滤波元件**覆盖整段。
+- bxCAN 没有精确范围滤波器。而 `0x201..0x204` 既不是 2 的幂长度也不对齐,用掩码会
+  **多收** —— 最窄的掩码同时放进 `0x200..0x207`,把 DJI 的控制 id 和三个 GM6020 的
+  反馈一起收了。所以 F4 后端把整段**展开成逐 id 的滤波槽和注册表条目**。
+
+调用方两边都是:一个节点,一个回调,一次 teardown。**差异被吸收在后端里,而不是泄漏成
+两套 API。** 每个后端的头文件里写着自己这么做的硬件理由。
+
+同一件事的另一个例子:`SPI_Ops_s` 的 `cs_assert` 返回 `bool`。它不只是拉低片选,还
+**认领总线** —— BMI088 的两个 die 共用 `hspi2`,如果持有 CS 跨越一个事务而仲裁只跨越
+单次传输,另一个器件就能在一个事务的两次传输之间抢到总线,于是两个片选同时为低、两个
+die 同时驱动 MISO,数据错了而任何一层都没有错误。契约把这件事写成了返回值,
+`dev_bmi088` 就必须检查它。
+
+## 十、这层是怎么被测的
+
+ops 表是个普通结构体,所以主机测试**填一张假的**就能测真的平台层:
+
+```c
+/* tests/unit/platform/bsp/suites/test_plat_uart.c */
+#define PLAT_ALLOW_CONSTRUCTION      /* 测试有权构造 */
+#include "plat_uart.h"
+
+static const UART_Ops_s uart_ops = {
+    .transmit       = PBSP_UART_Transmit,      /* CMock 生成的桩 */
+    .receive        = PBSP_UART_Receive,
+    .transmit_async = PBSP_UART_TransmitAsync,
+    .attach_cb      = PBSP_UART_AttachCb,
+    .start_rx       = PBSP_UART_StartRx,
+    .stop_rx        = PBSP_UART_StopRx,
+};
+
+/* 然后逐个断言转发正确 */
+PBSP_UART_Receive_ExpectAndReturn(backend_ctx, data, 8u, 21u, 3u);
+TEST_ASSERT_EQUAL_UINT16(3u, PLAT_UART_Receive(&uart, data, 8u, 21u));
+```
+
+`backend_ctx` 在测试里就是 `(void*) 0xAA71u` —— 一个假地址。这**能跑**,而且它能跑
+本身就是"平台层从不解引用 ctx"这条性质的证明。
+
+组合根也是这么测的:`test_board_stm32h7.c` 声明六张空 ops 表(八个设备只用到六个类)和
+一个 `unsigned contexts[DEVICE_COUNT]` 当假 context,验证 bring-up 顺序、失败时停在第一个
+出错的设备、以及重复调用不再创建或注册实例。固定外设集中在
+`01_application/board/board_stm32h7.c` 的 `bind_resources()` 中装配。
+`Board_Init()` 只在单线程启动阶段执行首次初始化，并缓存成功或失败结果；失败后需复位。
+平台实例静态存储，后端 context 仍在启动时分配并保留至复位，不做反序 teardown。
+
+板级私有 `init_spi`、`init_pwm` 等函数接收有类型的实例和配置，负责
+`CreateCtx -> GetOps -> PLAT_*_Init` 的绑定。全部绑定成功后，`Board_GetResources()` 才会返回只读资源表。
+`app_tasks.c` 将所需的平台指针分配给各任务，任务不依赖 `board.h`。
+新增固定实例时，在 `Board_Resources_s` 声明字段并在 `bind_resources()` 中配置、绑定和赋值。
+新增外设类型还需补充配置类型和绑定函数。
+当前已覆盖 ADC、GPIO、IIC、CAN、DWT、SPI、UART、PWM、Flash 九类 BSP；
+`test_board_all_peripherals` 验证新增类型和两种 CAN 接收配置的绑定及失败路径。
+SPI 总线仲裁仍由后端按硬件句柄共享；
+平台初始化负责安装回调转接，不能仅用静态赋值替代。集成测试验证 context 对应关系和
+回调路由，并确认重复初始化保留应用回调。
+
+Board 为两条物理总线提供静态 `CAN_Bus_s` 实例。启动入口向底盘传入 `board->can1`。
+底盘填写 `CAN_NodeConfig_s`，调用 `PLAT_CAN_CreateNode(can_bus, &config)`。
+同一总线的接收 ID 不得重复声明。
+`rx_id_first == rx_id_last` 表示单 ID，递增端点表示闭区间；空配置、非法总线、
+超过 11 位的 ID 和倒序范围在创建后端 context 前拒绝。配置只在调用期间使用，
+可放在栈上。硬件句柄映射仍由板级管理，电机 ID 和反馈范围仍属于应用。
+创建后仍须先注册回调，再调用 `PLAT_CAN_Start`。
+
+## 十一、加一个后端要做什么
+
+1. 在 `04_impl/bsp/<vendor>/<class>/` 下实现契约的**每一个**成员。
+2. 暴露三件套:`IMPL_<VENDOR>_<CLASS>_CreateCtx()` / `_GetOps()` / `_DestroyCtx()`。
+3. 写 `board_<vendor>.c`,把上面那三个调用抄一遍。
+4. 改 `CMakeLists.txt` 的源文件列表**一行**。
+
+`03_platform` 里**一个文件都不改**。两个组合根同时在构建里是链接错误(同名符号),
+这是有意的 —— 一块板子只有一个组合根。
+
+注意第 3 步现在还是**没有实例的**:`01_application/board/` 下只有 `board.h` 和
+`board_stm32h7.c`,没有 `board_stm32f4.c`。F4 那半边(`04_impl/bsp/stm32f4/`)是完整的,
+组合根那一半还没写过 —— 所以"换芯片只改一行 CMake"这句话,前四步里第 1、2、4 步有实证,
+第 3 步没有。
+
+## 十二、几个容易踩的地方
+
+**契约头必须在没有 HAL 的情况下能编译。** 这是 `04_impl/common/` 的硬性约束,它保证了
+`03_platform` 的主机测试不需要任何厂商 SDK。往契约头里 include 一个 `stm32*.h` 会立刻
+毁掉整个测试树。
+
+**后端不许向上调 `03_platform`。** 后端要分配内存用 `IMPL_malloc`,不是 `PLAT_malloc`
+(同一个 ops,但不跨层向上),更不是 `pvPortMalloc` —— 直接调后者会绕过
+`04_impl/rtos/freertos/memory/impl_memory.c` 里那个唯一的分配开关。
+
+**ops 表里的成员可以是 NULL,而平台层必须容忍。** `impl_task.h` 的 `fault_init` 就是
+这么设计的:没有可分离故障的核心可以留 NULL,平台层把缺失的条目当作"无事可做"。
+`impl_mutex.h` 的 `init_recursive` 同理 —— 没有递归锁的后端留 NULL,平台层在 Init 时
+报告失败。**加成员时想清楚缺失是失败还是无操作,并写进契约。**
+
+**没有调用者的东西不在镜像里。** ops 表也一样。今天镜像里有 8 张:
+
+```bash
+$ arm-none-eabi-nm build/COD_UniFramework_H7.elf | grep -E '_ops$'
+0801a198 r stm32_can_ops       0801a0e0 r stm32_dwt_ops
+0801a15c r stm32_flash_ops     0801a0cc r stm32_pwm_ops
+0801a134 r stm32_spi_ops       0801a0b4 r stm32_uart_ops
+0801a014 r impl_task_ops       0801a04c r impl_memory_ops
+```
+
+缺席的是 `gpio` `adc` `iic` `mutex` `sem` —— 组合根没有注册这些设备,或者还没有任务用
+到那把锁。这**不是缺陷**,但它意味着**这五个类唯一被执行过的地方是 `tests/`**。所以
+"这个后端能用"这句话的依据是主机测试,不是任何在硬件上跑过的东西。这份清单是关于**今天
+的调用图**的说法,不是关于这些模块的 —— 重新测量,别复用上面的结果。
+
+```
 
 ## 六、RTOS 类不带 ops 参数
 
@@ -362,29 +596,28 @@ TEST_ASSERT_EQUAL_UINT16(3u, PLAT_UART_Receive(&uart, data, 8u, 21u));
 
 组合根也是这么测的:`test_board_stm32h7.c` 声明六张空 ops 表(八个设备只用到六个类)和
 一个 `unsigned contexts[DEVICE_COUNT]` 当假 context,验证 bring-up 顺序、失败时停在第一个
-出错的设备、以及重复调用不再创建或注册实例。固定外设集中声明在
-`01_application/board/board_peripherals.def` 中，
+出错的设备、以及重复调用不再创建或注册实例。固定外设集中在
+`01_application/board/board_stm32h7.c` 的 `bind_resources()` 中装配。
 `Board_Init()` 只在单线程启动阶段执行首次初始化，并缓存成功或失败结果；失败后需复位。
 平台实例静态存储，后端 context 仍在启动时分配并保留至复位，不做反序 teardown。
 
 板级私有 `init_spi`、`init_pwm` 等函数接收有类型的实例和配置，负责
-`CreateCtx -> GetOps -> PLAT_*_Init` 的绑定。清单通过三次宏展开分别生成公开声明、
-私有配置/存储/访问器，以及 `Board_Init()` 中按清单顺序执行的调用和失败检查。
-新增已有类型的实例只需追加一条记录，无需修改头文件或初始化函数；
-`test_board_extension` 验证这个扩展流程。新增外设类型仍需补对应的类型配置和绑定函数。
+`CreateCtx -> GetOps -> PLAT_*_Init` 的绑定。全部绑定成功后，`Board_GetResources()` 才会返回只读资源表。
+`app_tasks.c` 将所需的平台指针分配给各任务，任务不依赖 `board.h`。
+新增固定实例时，在 `Board_Resources_s` 声明字段并在 `bind_resources()` 中配置、绑定和赋值。
+新增外设类型还需补充配置类型和绑定函数。
 当前已覆盖 ADC、GPIO、IIC、CAN、DWT、SPI、UART、PWM、Flash 九类 BSP；
 `test_board_all_peripherals` 验证新增类型和两种 CAN 接收配置的绑定及失败路径。
 SPI 总线仲裁仍由后端按硬件句柄共享；
 平台初始化负责安装回调转接，不能仅用静态赋值替代。集成测试验证 context 对应关系和
 回调路由，并确认重复初始化保留应用回调。
 
-应用创建的 CAN 节点提供 `Board_CAN_Config_s`，调用 `Board_CANCreate(&config)`。
-固定 CAN 节点也可使用清单中的 `init_can`，两条路径共享配置验证和 context 创建；
-同一接收 ID 不得重复声明，现有底盘仍由应用创建节点。
+Board 为两条物理总线提供静态 `CAN_Bus_s` 实例。启动入口向底盘传入 `board->can1`。
+底盘填写 `CAN_NodeConfig_s`，调用 `PLAT_CAN_CreateNode(can_bus, &config)`。
+同一总线的接收 ID 不得重复声明。
 `rx_id_first == rx_id_last` 表示单 ID，递增端点表示闭区间；空配置、非法总线、
 超过 11 位的 ID 和倒序范围在创建后端 context 前拒绝。配置只在调用期间使用，
 可放在栈上。硬件句柄映射仍由板级管理，电机 ID 和反馈范围仍属于应用。
-旧的三参数 `Board_CANCreate` 和 `Board_CANCreateRange` 调用需迁移到此配置接口；
 创建后仍须先注册回调，再调用 `PLAT_CAN_Start`。
 
 ## 十一、加一个后端要做什么

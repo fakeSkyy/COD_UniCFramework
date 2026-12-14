@@ -11,15 +11,14 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#include "board.h"
+#define PLAT_ALLOW_CONSTRUCTION
 #include "dev_dji_motor.h"
 #include "plat_can.h"
 #include "plat_dwt.h"
 #include "plat_task.h"
 #include "util_log.h"
 
-DWT_Instance_s* Board_Timebase(void);
-CAN_Instance_s* Board_CANCreate(const Board_CAN_Config_s* config);
+CAN_Instance_s* PLAT_CAN_CreateNode(const CAN_Bus_s* bus, const CAN_NodeConfig_s* config);
 
 void     PLAT_CAN_OnReceive(CAN_Instance_s* can, PLAT_CAN_RxCallback cb);
 bool     PLAT_CAN_Start(CAN_Instance_s* can);
@@ -43,7 +42,6 @@ void     DEV_DJIMotor_SetTarget(DEV_DJI_Motor_s* motor, float target);
 bool     DEV_DJIMotor_CommitBus(DEV_DJI_Bus_s* bus, float dt_s);
 
 void UTIL_Log_Write(UTIL_Log_Level_e level, const char* tag, const char* fmt, ...);
-
 
 /* app_chassis reads the attitude for a debugger-visible readout of yaw/pitch/roll.
  * Mocked rather than linked so the chassis suite stays independent of the IMU. */

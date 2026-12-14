@@ -5,6 +5,9 @@
 
 ## 构建与启动
 
+- `CAN_Bus_s` 是 Board 提供的物理总线，业务模块只接收 `const CAN_Bus_s*`。
+- 单线程启动时调用 `PLAT_CAN_CreateNode(bus, &config)`。配置类型为 `CAN_NodeConfig_s`，包含发送 ID 和接收范围。配置可在栈上，节点保留到复位。
+- 平台先校验标准帧 ID，再分配节点并绑定后端。失败返回 `NULL`。创建成功后先注册接收回调，再启动节点。
 - `CAN_Instance_s` 保存 ops、后端 ctx、收帧及错误回调。
 - `PLAT_CAN_Init(inst, ops, ctx)` 使用调用方存储，成功 true，失败 false。
 - `PLAT_CAN_Create(ops, ctx)` 分配实例，失败 NULL；两者仅向定义 `PLAT_ALLOW_CONSTRUCTION` 的组合根开放。

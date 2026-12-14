@@ -5,22 +5,12 @@
 #include "cmock.h"
 #include "mock_telemetry_deps.h"
 
-static const char* CMockString_Board_DebugUart = "Board_DebugUart";
 static const char* CMockString_PLAT_UART_OnSendComplete = "PLAT_UART_OnSendComplete";
 static const char* CMockString_PLAT_UART_SendAsync = "PLAT_UART_SendAsync";
 static const char* CMockString_cb = "cb";
 static const char* CMockString_data = "data";
 static const char* CMockString_len = "len";
 static const char* CMockString_uart = "uart";
-
-typedef struct _CMOCK_Board_DebugUart_CALL_INSTANCE
-{
-  UNITY_LINE_TYPE LineNumber;
-  char ExpectAnyArgsBool;
-  UART_Instance_s* ReturnVal;
-  int CallOrder;
-
-} CMOCK_Board_DebugUart_CALL_INSTANCE;
 
 typedef struct _CMOCK_PLAT_UART_OnSendComplete_CALL_INSTANCE
 {
@@ -57,12 +47,6 @@ typedef struct _CMOCK_PLAT_UART_SendAsync_CALL_INSTANCE
 
 static struct mock_telemetry_depsInstance
 {
-  char Board_DebugUart_IgnoreBool;
-  UART_Instance_s* Board_DebugUart_FinalReturn;
-  char Board_DebugUart_CallbackBool;
-  CMOCK_Board_DebugUart_CALLBACK Board_DebugUart_CallbackFunctionPointer;
-  int Board_DebugUart_CallbackCalls;
-  CMOCK_MEM_INDEX_TYPE Board_DebugUart_CallInstance;
   char PLAT_UART_OnSendComplete_IgnoreBool;
   char PLAT_UART_OnSendComplete_CallbackBool;
   CMOCK_PLAT_UART_OnSendComplete_CALLBACK PLAT_UART_OnSendComplete_CallbackFunctionPointer;
@@ -83,19 +67,6 @@ void mock_telemetry_deps_Verify(void)
 {
   UNITY_LINE_TYPE cmock_line = TEST_LINE_NUM;
   CMOCK_MEM_INDEX_TYPE call_instance;
-  call_instance = Mock.Board_DebugUart_CallInstance;
-  if (Mock.Board_DebugUart_IgnoreBool)
-    call_instance = CMOCK_GUTS_NONE;
-  if (CMOCK_GUTS_NONE != call_instance)
-  {
-    UNITY_SET_DETAIL(CMockString_Board_DebugUart);
-    UNITY_TEST_FAIL(cmock_line, CMockStringCalledLess);
-  }
-  if (Mock.Board_DebugUart_CallbackFunctionPointer != NULL)
-  {
-    call_instance = CMOCK_GUTS_NONE;
-    (void)call_instance;
-  }
   call_instance = Mock.PLAT_UART_OnSendComplete_CallInstance;
   if (Mock.PLAT_UART_OnSendComplete_IgnoreBool)
     call_instance = CMOCK_GUTS_NONE;
@@ -135,99 +106,6 @@ void mock_telemetry_deps_Destroy(void)
   memset(&Mock, 0, sizeof(Mock));
   GlobalExpectCount = 0;
   GlobalVerifyOrder = 0;
-}
-
-UART_Instance_s* Board_DebugUart(void)
-{
-  UNITY_LINE_TYPE cmock_line = TEST_LINE_NUM;
-  CMOCK_Board_DebugUart_CALL_INSTANCE* cmock_call_instance;
-  UNITY_SET_DETAIL(CMockString_Board_DebugUart);
-  cmock_call_instance = (CMOCK_Board_DebugUart_CALL_INSTANCE*)CMock_Guts_GetAddressFor(Mock.Board_DebugUart_CallInstance);
-  Mock.Board_DebugUart_CallInstance = CMock_Guts_MemNext(Mock.Board_DebugUart_CallInstance);
-  if (Mock.Board_DebugUart_IgnoreBool)
-  {
-    UNITY_CLR_DETAILS();
-    if (cmock_call_instance == NULL)
-      return Mock.Board_DebugUart_FinalReturn;
-    Mock.Board_DebugUart_FinalReturn = cmock_call_instance->ReturnVal;
-    return cmock_call_instance->ReturnVal;
-  }
-  if (!Mock.Board_DebugUart_CallbackBool &&
-      Mock.Board_DebugUart_CallbackFunctionPointer != NULL)
-  {
-    UART_Instance_s* cmock_cb_ret = Mock.Board_DebugUart_CallbackFunctionPointer(Mock.Board_DebugUart_CallbackCalls++);
-    UNITY_CLR_DETAILS();
-    return cmock_cb_ret;
-  }
-  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringCalledMore);
-  cmock_line = cmock_call_instance->LineNumber;
-  if (cmock_call_instance->CallOrder > ++GlobalVerifyOrder)
-    UNITY_TEST_FAIL(cmock_line, CMockStringCalledEarly);
-  if (cmock_call_instance->CallOrder < GlobalVerifyOrder)
-    UNITY_TEST_FAIL(cmock_line, CMockStringCalledLate);
-  if (Mock.Board_DebugUart_CallbackFunctionPointer != NULL)
-  {
-    UNITY_SET_DETAIL(CMockString_Board_DebugUart);
-    cmock_call_instance->ReturnVal = Mock.Board_DebugUart_CallbackFunctionPointer(Mock.Board_DebugUart_CallbackCalls++);
-  }
-  UNITY_CLR_DETAILS();
-  return cmock_call_instance->ReturnVal;
-}
-
-void Board_DebugUart_CMockIgnoreAndReturn(UNITY_LINE_TYPE cmock_line, UART_Instance_s* cmock_to_return)
-{
-  CMOCK_MEM_INDEX_TYPE cmock_guts_index = CMock_Guts_MemNew(sizeof(CMOCK_Board_DebugUart_CALL_INSTANCE));
-  CMOCK_Board_DebugUart_CALL_INSTANCE* cmock_call_instance = (CMOCK_Board_DebugUart_CALL_INSTANCE*)CMock_Guts_GetAddressFor(cmock_guts_index);
-  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringOutOfMemory);
-  memset(cmock_call_instance, 0, sizeof(*cmock_call_instance));
-  Mock.Board_DebugUart_CallInstance = CMock_Guts_MemChain(Mock.Board_DebugUart_CallInstance, cmock_guts_index);
-  Mock.Board_DebugUart_IgnoreBool = (char)0;
-  cmock_call_instance->LineNumber = cmock_line;
-  cmock_call_instance->ExpectAnyArgsBool = (char)0;
-  cmock_call_instance->ReturnVal = cmock_to_return;
-  Mock.Board_DebugUart_IgnoreBool = (char)1;
-}
-
-void Board_DebugUart_CMockStopIgnore(void)
-{
-  if(Mock.Board_DebugUart_IgnoreBool)
-    Mock.Board_DebugUart_CallInstance = CMock_Guts_MemNext(Mock.Board_DebugUart_CallInstance);
-  Mock.Board_DebugUart_IgnoreBool = (char)0;
-}
-
-void Board_DebugUart_CMockExpectAndReturn(UNITY_LINE_TYPE cmock_line, UART_Instance_s* cmock_to_return)
-{
-  CMOCK_MEM_INDEX_TYPE cmock_guts_index = CMock_Guts_MemNew(sizeof(CMOCK_Board_DebugUart_CALL_INSTANCE));
-  CMOCK_Board_DebugUart_CALL_INSTANCE* cmock_call_instance = (CMOCK_Board_DebugUart_CALL_INSTANCE*)CMock_Guts_GetAddressFor(cmock_guts_index);
-  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringOutOfMemory);
-  memset(cmock_call_instance, 0, sizeof(*cmock_call_instance));
-  Mock.Board_DebugUart_CallInstance = CMock_Guts_MemChain(Mock.Board_DebugUart_CallInstance, cmock_guts_index);
-  Mock.Board_DebugUart_IgnoreBool = (char)0;
-  cmock_call_instance->LineNumber = cmock_line;
-  cmock_call_instance->CallOrder = ++GlobalExpectCount;
-  cmock_call_instance->ExpectAnyArgsBool = (char)0;
-  cmock_call_instance->ReturnVal = cmock_to_return;
-}
-
-void Board_DebugUart_AddCallback(CMOCK_Board_DebugUart_CALLBACK Callback)
-{
-  Mock.Board_DebugUart_IgnoreBool = (char)0;
-  Mock.Board_DebugUart_CallbackBool = (char)1;
-  Mock.Board_DebugUart_CallbackCalls = 0;
-  Mock.Board_DebugUart_CallbackFunctionPointer = Callback;
-}
-
-int Board_DebugUart_CallCount(void)
-{
-  return Mock.Board_DebugUart_CallbackCalls;
-}
-
-void Board_DebugUart_Stub(CMOCK_Board_DebugUart_CALLBACK Callback)
-{
-  Mock.Board_DebugUart_IgnoreBool = (char)0;
-  Mock.Board_DebugUart_CallbackBool = (char)0;
-  Mock.Board_DebugUart_CallbackCalls = 0;
-  Mock.Board_DebugUart_CallbackFunctionPointer = Callback;
 }
 
 void PLAT_UART_OnSendComplete(UART_Instance_s* uart, PLAT_UART_TxCallback cb)

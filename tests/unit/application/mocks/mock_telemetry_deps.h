@@ -28,19 +28,6 @@ void mock_telemetry_deps_Verify(void);
 
 
 
-#define Board_DebugUart_Ignore() TEST_FAIL_MESSAGE("Board_DebugUart requires _IgnoreAndReturn");
-#define Board_DebugUart_IgnoreAndReturn(cmock_retval) Board_DebugUart_CMockIgnoreAndReturn(__LINE__, cmock_retval)
-void Board_DebugUart_CMockIgnoreAndReturn(UNITY_LINE_TYPE cmock_line, UART_Instance_s* cmock_to_return);
-#define Board_DebugUart_StopIgnore() Board_DebugUart_CMockStopIgnore()
-void Board_DebugUart_CMockStopIgnore(void);
-#define Board_DebugUart_Expect() TEST_FAIL_MESSAGE("Board_DebugUart requires _ExpectAndReturn");
-#define Board_DebugUart_ExpectAndReturn(cmock_retval) Board_DebugUart_CMockExpectAndReturn(__LINE__, cmock_retval)
-void Board_DebugUart_CMockExpectAndReturn(UNITY_LINE_TYPE cmock_line, UART_Instance_s* cmock_to_return);
-typedef UART_Instance_s* (* CMOCK_Board_DebugUart_CALLBACK)(int cmock_num_calls);
-void Board_DebugUart_AddCallback(CMOCK_Board_DebugUart_CALLBACK Callback);
-void Board_DebugUart_Stub(CMOCK_Board_DebugUart_CALLBACK Callback);
-#define Board_DebugUart_StubWithCallback Board_DebugUart_Stub
-int Board_DebugUart_CallCount(void);
 #define PLAT_UART_OnSendComplete_IgnoreAndReturn(cmock_retval) TEST_FAIL_MESSAGE("PLAT_UART_OnSendComplete requires _Ignore (not AndReturn)");
 #define PLAT_UART_OnSendComplete_Ignore() PLAT_UART_OnSendComplete_CMockIgnore()
 void PLAT_UART_OnSendComplete_CMockIgnore(void);

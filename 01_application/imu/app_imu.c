@@ -12,7 +12,6 @@
 
 #include "app_indicator.h"
 #include "app_telemetry.h"
-#include "board.h"
 #include "dev_bmi088.h"
 #include "dev_bmi088_store.h"
 #include "dev_watchdog.h"
@@ -171,6 +170,7 @@ static uint32_t overruns;
 
 static UTIL_PID_s      heater_pid;
 static PWM_Instance_s* heater_pwm;
+static DWT_Instance_s* imu_clock;
 static unsigned        heater_countdown;
 static float           heater_duty;
 
@@ -260,9 +260,9 @@ static const float* filtered_accel(void)
 /*  Heater                                                                   */
 /* ========================================================================= */
 
-static void heater_init(void)
+static void heater_init(PWM_Instance_s* pwm)
 {
-    heater_pwm = Board_ImuHeater();
+    heater_pwm = pwm;
 
     if (heater_pwm == NULL)
     {
@@ -421,13 +421,9 @@ static bool calibration_step(void* arg, bool sample_ok)
  *
  * Runs before the scheduler, so every wait is a blocking DWT delay.
  */
-static bool calibrate_or_load(void)
+static bool calibrate_or_load(Flash_Instance_s* flash)
 {
-    Flash_Instance_s* const flash = Board_ParamFlash();
-
 #if IMU_CALIB_ON_BOOT
-    DWT_Instance_s* const timebase = Board_Timebase();
-
     /* The heater normally runs from the task loop, which does not exist yet, so
      * drive it here or the die would sit at its self-heating baseline and this
      * wait would always time out. Reads happen at the task rate because the
@@ -441,7 +437,7 @@ static bool calibrate_or_load(void)
         {
             const bool sample_ok = DEV_BMI088_Read(&imu);
             (void) calibration_step(&window, sample_ok);
-            PLAT_DWT_Delay_ms(timebase, IMU_PERIOD_MS);
+            PLAT_DWT_Delay_ms(imu_clock, IMU_PERIOD_MS);
         }
 
         if (window.stable_ms < IMU_CALIB_STABLE_MS)
@@ -493,12 +489,18 @@ static bool calibrate_or_load(void)
 #endif
 }
 
-static bool imu_init(void)
+static bool imu_init(const App_Imu_Resources_s* resources)
 {
+    if (resources == NULL || resources->timebase == NULL || resources->spi_accel == NULL ||
+        resources->spi_gyro == NULL)
+    {
+        return false;
+    }
+    imu_clock                  = resources->timebase;
     const DEV_BMI088_Cfg_s cfg = {
-        .spi_accel = Board_ImuAccel(),
-        .spi_gyro  = Board_ImuGyro(),
-        .timebase  = Board_Timebase(),
+        .spi_accel = resources->spi_accel,
+        .spi_gyro  = resources->spi_gyro,
+        .timebase  = imu_clock,
 
         /* 6g, matching the COD_H7_Template reference on this same vehicle. It was
          * 3g here, argued from resolution -- the accelerometer only has to find
@@ -549,14 +551,14 @@ static bool imu_init(void)
     /* Before the calibration, which drives the heater to reach temperature and
      * dereferences heater_pwm. Calling it after left that pointer NULL through
      * the whole warm-up wait, observed as a BusFault at pc 0x00000000. */
-    heater_init();
+    heater_init(resources->heater);
 
     /* Calibrated before the first Update: the estimator models only the x and y
      * bias, so a z bias left in place turns straight into yaw drift. Not fatal —
      * roll and pitch still converge, and yaw was never trustworthy — but raised
      * as a fault, because the silent version of this went unnoticed for months
      * while every calibration on this board was being rejected. */
-    if (!calibrate_or_load())
+    if (!calibrate_or_load(resources->flash))
     {
         UTIL_LOG_W("imu", "gyro not calibrated; yaw will drift");
         App_Indicator_SetFault(INDICATOR_FAULT_IMU_UNCALIBRATED);
@@ -574,15 +576,10 @@ static bool imu_init(void)
     }
 
     /* Seeded last so the first dt measures one loop period, not all of the above. */
-    dt_cursor       = PLAT_DWT_GetTick(Board_Timebase());
+    dt_cursor       = PLAT_DWT_GetTick(imu_clock);
     fail_streak     = 0u;
     outage_reported = false;
     ready           = true;
-
-    if (!App_Telemetry_Init())
-    {
-        UTIL_LOG_W("imu", "telemetry unavailable");
-    }
 
     if (!DEV_Watchdog_Register(&imu.wd, NULL))
     {
@@ -599,7 +596,7 @@ static bool imu_init(void)
 
 static void imu_step(void)
 {
-    const float dt = PLAT_DWT_GetDeltaT(Board_Timebase(), &dt_cursor);
+    const float dt = PLAT_DWT_GetDeltaT(imu_clock, &dt_cursor);
 
     if (!DEV_BMI088_Read(&imu))
     {
@@ -661,7 +658,7 @@ static void body(void* arg)
     }
 }
 
-bool App_Imu_StartTask(uint8_t priority)
+bool App_Imu_StartTask(uint8_t priority, const App_Imu_Resources_s* resources)
 {
     /* A bring-up failure returns true, and deliberately: App_StartTasks treats
      * false as fatal to the whole scheduler, and a missing IMU is not that --
@@ -670,7 +667,7 @@ bool App_Imu_StartTask(uint8_t priority)
      * only parks itself would hold its stack for the life of the program.
      *
      * False is reserved for PLAT_Task_Create itself failing. */
-    if (!imu_init())
+    if (!imu_init(resources))
     {
         /* The fault code is what a bystander sees on the LED; imu_init's own log
          * says which stage failed, and only reaches an attached RTT viewer. */

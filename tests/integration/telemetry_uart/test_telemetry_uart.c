@@ -6,7 +6,6 @@
  */
 #define PLAT_ALLOW_CONSTRUCTION
 #include "app_telemetry.h"
-#include "mock_telemetry_contract.h"
 #include "plat_uart.h"
 #include "unity.h"
 
@@ -66,7 +65,6 @@ static const UART_Ops_s ops = {tx_block, rx_block, tx_async, attach, start_rx, s
 
 void setUp(void)
 {
-    mock_telemetry_contract_Init();
     memset(&uart, 0, sizeof uart);
     memset(wire, 0, sizeof wire);
     backend_rx  = NULL;
@@ -77,11 +75,7 @@ void setUp(void)
     TEST_ASSERT_TRUE(PLAT_UART_Init(&uart, &ops, &backend_ctx));
 }
 
-void tearDown(void)
-{
-    mock_telemetry_contract_Verify();
-    mock_telemetry_contract_Destroy();
-}
+void tearDown(void) {}
 
 static void step_five(void)
 {
@@ -94,8 +88,7 @@ static void step_five(void)
 
 static void test_real_trampoline_wire_busy_completion_and_failure(void)
 {
-    Board_DebugUart_ExpectAndReturn(&uart);
-    TEST_ASSERT_TRUE(App_Telemetry_Init());
+    TEST_ASSERT_TRUE(App_Telemetry_Init(&uart));
     TEST_ASSERT_NOT_NULL(backend_tx);
 
     step_five();

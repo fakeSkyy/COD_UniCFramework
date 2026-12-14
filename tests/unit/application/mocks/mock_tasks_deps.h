@@ -28,6 +28,41 @@ void mock_tasks_deps_Verify(void);
 
 
 
+#define Board_GetResources_Ignore() TEST_FAIL_MESSAGE("Board_GetResources requires _IgnoreAndReturn");
+#define Board_GetResources_IgnoreAndReturn(cmock_retval) Board_GetResources_CMockIgnoreAndReturn(__LINE__, cmock_retval)
+void Board_GetResources_CMockIgnoreAndReturn(UNITY_LINE_TYPE cmock_line, const Board_Resources_s* cmock_to_return);
+#define Board_GetResources_StopIgnore() Board_GetResources_CMockStopIgnore()
+void Board_GetResources_CMockStopIgnore(void);
+#define Board_GetResources_Expect() TEST_FAIL_MESSAGE("Board_GetResources requires _ExpectAndReturn");
+#define Board_GetResources_ExpectAndReturn(cmock_retval) Board_GetResources_CMockExpectAndReturn(__LINE__, cmock_retval)
+void Board_GetResources_CMockExpectAndReturn(UNITY_LINE_TYPE cmock_line, const Board_Resources_s* cmock_to_return);
+typedef const Board_Resources_s* (* CMOCK_Board_GetResources_CALLBACK)(int cmock_num_calls);
+void Board_GetResources_AddCallback(CMOCK_Board_GetResources_CALLBACK Callback);
+void Board_GetResources_Stub(CMOCK_Board_GetResources_CALLBACK Callback);
+#define Board_GetResources_StubWithCallback Board_GetResources_Stub
+int Board_GetResources_CallCount(void);
+#define App_Telemetry_Init_Ignore() TEST_FAIL_MESSAGE("App_Telemetry_Init requires _IgnoreAndReturn");
+#define App_Telemetry_Init_IgnoreAndReturn(cmock_retval) App_Telemetry_Init_CMockIgnoreAndReturn(__LINE__, cmock_retval)
+void App_Telemetry_Init_CMockIgnoreAndReturn(UNITY_LINE_TYPE cmock_line, bool cmock_to_return);
+#define App_Telemetry_Init_StopIgnore() App_Telemetry_Init_CMockStopIgnore()
+void App_Telemetry_Init_CMockStopIgnore(void);
+#define App_Telemetry_Init_ExpectAnyArgs() TEST_FAIL_MESSAGE("App_Telemetry_Init requires _ExpectAnyArgsAndReturn");
+#define App_Telemetry_Init_ExpectAnyArgsAndReturn(cmock_retval) App_Telemetry_Init_CMockExpectAnyArgsAndReturn(__LINE__, cmock_retval)
+void App_Telemetry_Init_CMockExpectAnyArgsAndReturn(UNITY_LINE_TYPE cmock_line, bool cmock_to_return);
+#define App_Telemetry_Init_Expect(uart) TEST_FAIL_MESSAGE("App_Telemetry_Init requires _ExpectAndReturn");
+#define App_Telemetry_Init_ExpectAndReturn(uart, cmock_retval) App_Telemetry_Init_CMockExpectAndReturn(__LINE__, uart, cmock_retval)
+void App_Telemetry_Init_CMockExpectAndReturn(UNITY_LINE_TYPE cmock_line, UART_Instance_s* uart, bool cmock_to_return);
+typedef bool (* CMOCK_App_Telemetry_Init_CALLBACK)(UART_Instance_s* uart, int cmock_num_calls);
+void App_Telemetry_Init_AddCallback(CMOCK_App_Telemetry_Init_CALLBACK Callback);
+void App_Telemetry_Init_Stub(CMOCK_App_Telemetry_Init_CALLBACK Callback);
+#define App_Telemetry_Init_StubWithCallback App_Telemetry_Init_Stub
+int App_Telemetry_Init_CallCount(void);
+#define App_Telemetry_Init_ReturnThruPtr_uart(uart) App_Telemetry_Init_CMockReturnMemThruPtr_uart(__LINE__, uart, sizeof(UART_Instance_s))
+#define App_Telemetry_Init_ReturnArrayThruPtr_uart(uart, cmock_len) App_Telemetry_Init_CMockReturnMemThruPtr_uart(__LINE__, uart, (cmock_len * sizeof(*uart)))
+#define App_Telemetry_Init_ReturnMemThruPtr_uart(uart, cmock_size) App_Telemetry_Init_CMockReturnMemThruPtr_uart(__LINE__, uart, (cmock_size))
+void App_Telemetry_Init_CMockReturnMemThruPtr_uart(UNITY_LINE_TYPE cmock_line, UART_Instance_s const* uart, size_t cmock_size);
+#define App_Telemetry_Init_IgnoreArg_uart() App_Telemetry_Init_CMockIgnoreArg_uart(__LINE__)
+void App_Telemetry_Init_CMockIgnoreArg_uart(UNITY_LINE_TYPE cmock_line);
 #define PLAT_Task_FaultInit_IgnoreAndReturn(cmock_retval) TEST_FAIL_MESSAGE("PLAT_Task_FaultInit requires _Ignore (not AndReturn)");
 #define PLAT_Task_FaultInit_Ignore() PLAT_Task_FaultInit_CMockIgnore()
 void PLAT_Task_FaultInit_CMockIgnore(void);
@@ -49,16 +84,28 @@ void App_Indicator_StartTask_CMockStopIgnore(void);
 #define App_Indicator_StartTask_ExpectAnyArgs() TEST_FAIL_MESSAGE("App_Indicator_StartTask requires _ExpectAnyArgsAndReturn");
 #define App_Indicator_StartTask_ExpectAnyArgsAndReturn(cmock_retval) App_Indicator_StartTask_CMockExpectAnyArgsAndReturn(__LINE__, cmock_retval)
 void App_Indicator_StartTask_CMockExpectAnyArgsAndReturn(UNITY_LINE_TYPE cmock_line, bool cmock_to_return);
-#define App_Indicator_StartTask_Expect(priority) TEST_FAIL_MESSAGE("App_Indicator_StartTask requires _ExpectAndReturn");
-#define App_Indicator_StartTask_ExpectAndReturn(priority, cmock_retval) App_Indicator_StartTask_CMockExpectAndReturn(__LINE__, priority, cmock_retval)
-void App_Indicator_StartTask_CMockExpectAndReturn(UNITY_LINE_TYPE cmock_line, uint8_t priority, bool cmock_to_return);
-typedef bool (* CMOCK_App_Indicator_StartTask_CALLBACK)(uint8_t priority, int cmock_num_calls);
+#define App_Indicator_StartTask_Expect(priority, led_spi, buzzer_pwm) TEST_FAIL_MESSAGE("App_Indicator_StartTask requires _ExpectAndReturn");
+#define App_Indicator_StartTask_ExpectAndReturn(priority, led_spi, buzzer_pwm, cmock_retval) App_Indicator_StartTask_CMockExpectAndReturn(__LINE__, priority, led_spi, buzzer_pwm, cmock_retval)
+void App_Indicator_StartTask_CMockExpectAndReturn(UNITY_LINE_TYPE cmock_line, uint8_t priority, SPI_Instance_s* led_spi, PWM_Instance_s* buzzer_pwm, bool cmock_to_return);
+typedef bool (* CMOCK_App_Indicator_StartTask_CALLBACK)(uint8_t priority, SPI_Instance_s* led_spi, PWM_Instance_s* buzzer_pwm, int cmock_num_calls);
 void App_Indicator_StartTask_AddCallback(CMOCK_App_Indicator_StartTask_CALLBACK Callback);
 void App_Indicator_StartTask_Stub(CMOCK_App_Indicator_StartTask_CALLBACK Callback);
 #define App_Indicator_StartTask_StubWithCallback App_Indicator_StartTask_Stub
 int App_Indicator_StartTask_CallCount(void);
+#define App_Indicator_StartTask_ReturnThruPtr_led_spi(led_spi) App_Indicator_StartTask_CMockReturnMemThruPtr_led_spi(__LINE__, led_spi, sizeof(SPI_Instance_s))
+#define App_Indicator_StartTask_ReturnArrayThruPtr_led_spi(led_spi, cmock_len) App_Indicator_StartTask_CMockReturnMemThruPtr_led_spi(__LINE__, led_spi, (cmock_len * sizeof(*led_spi)))
+#define App_Indicator_StartTask_ReturnMemThruPtr_led_spi(led_spi, cmock_size) App_Indicator_StartTask_CMockReturnMemThruPtr_led_spi(__LINE__, led_spi, (cmock_size))
+void App_Indicator_StartTask_CMockReturnMemThruPtr_led_spi(UNITY_LINE_TYPE cmock_line, SPI_Instance_s const* led_spi, size_t cmock_size);
+#define App_Indicator_StartTask_ReturnThruPtr_buzzer_pwm(buzzer_pwm) App_Indicator_StartTask_CMockReturnMemThruPtr_buzzer_pwm(__LINE__, buzzer_pwm, sizeof(PWM_Instance_s))
+#define App_Indicator_StartTask_ReturnArrayThruPtr_buzzer_pwm(buzzer_pwm, cmock_len) App_Indicator_StartTask_CMockReturnMemThruPtr_buzzer_pwm(__LINE__, buzzer_pwm, (cmock_len * sizeof(*buzzer_pwm)))
+#define App_Indicator_StartTask_ReturnMemThruPtr_buzzer_pwm(buzzer_pwm, cmock_size) App_Indicator_StartTask_CMockReturnMemThruPtr_buzzer_pwm(__LINE__, buzzer_pwm, (cmock_size))
+void App_Indicator_StartTask_CMockReturnMemThruPtr_buzzer_pwm(UNITY_LINE_TYPE cmock_line, PWM_Instance_s const* buzzer_pwm, size_t cmock_size);
 #define App_Indicator_StartTask_IgnoreArg_priority() App_Indicator_StartTask_CMockIgnoreArg_priority(__LINE__)
 void App_Indicator_StartTask_CMockIgnoreArg_priority(UNITY_LINE_TYPE cmock_line);
+#define App_Indicator_StartTask_IgnoreArg_led_spi() App_Indicator_StartTask_CMockIgnoreArg_led_spi(__LINE__)
+void App_Indicator_StartTask_CMockIgnoreArg_led_spi(UNITY_LINE_TYPE cmock_line);
+#define App_Indicator_StartTask_IgnoreArg_buzzer_pwm() App_Indicator_StartTask_CMockIgnoreArg_buzzer_pwm(__LINE__)
+void App_Indicator_StartTask_CMockIgnoreArg_buzzer_pwm(UNITY_LINE_TYPE cmock_line);
 #define App_Health_StartTask_Ignore() TEST_FAIL_MESSAGE("App_Health_StartTask requires _IgnoreAndReturn");
 #define App_Health_StartTask_IgnoreAndReturn(cmock_retval) App_Health_StartTask_CMockIgnoreAndReturn(__LINE__, cmock_retval)
 void App_Health_StartTask_CMockIgnoreAndReturn(UNITY_LINE_TYPE cmock_line, bool cmock_to_return);
@@ -67,16 +114,22 @@ void App_Health_StartTask_CMockStopIgnore(void);
 #define App_Health_StartTask_ExpectAnyArgs() TEST_FAIL_MESSAGE("App_Health_StartTask requires _ExpectAnyArgsAndReturn");
 #define App_Health_StartTask_ExpectAnyArgsAndReturn(cmock_retval) App_Health_StartTask_CMockExpectAnyArgsAndReturn(__LINE__, cmock_retval)
 void App_Health_StartTask_CMockExpectAnyArgsAndReturn(UNITY_LINE_TYPE cmock_line, bool cmock_to_return);
-#define App_Health_StartTask_Expect(priority) TEST_FAIL_MESSAGE("App_Health_StartTask requires _ExpectAndReturn");
-#define App_Health_StartTask_ExpectAndReturn(priority, cmock_retval) App_Health_StartTask_CMockExpectAndReturn(__LINE__, priority, cmock_retval)
-void App_Health_StartTask_CMockExpectAndReturn(UNITY_LINE_TYPE cmock_line, uint8_t priority, bool cmock_to_return);
-typedef bool (* CMOCK_App_Health_StartTask_CALLBACK)(uint8_t priority, int cmock_num_calls);
+#define App_Health_StartTask_Expect(priority, timebase) TEST_FAIL_MESSAGE("App_Health_StartTask requires _ExpectAndReturn");
+#define App_Health_StartTask_ExpectAndReturn(priority, timebase, cmock_retval) App_Health_StartTask_CMockExpectAndReturn(__LINE__, priority, timebase, cmock_retval)
+void App_Health_StartTask_CMockExpectAndReturn(UNITY_LINE_TYPE cmock_line, uint8_t priority, DWT_Instance_s* timebase, bool cmock_to_return);
+typedef bool (* CMOCK_App_Health_StartTask_CALLBACK)(uint8_t priority, DWT_Instance_s* timebase, int cmock_num_calls);
 void App_Health_StartTask_AddCallback(CMOCK_App_Health_StartTask_CALLBACK Callback);
 void App_Health_StartTask_Stub(CMOCK_App_Health_StartTask_CALLBACK Callback);
 #define App_Health_StartTask_StubWithCallback App_Health_StartTask_Stub
 int App_Health_StartTask_CallCount(void);
+#define App_Health_StartTask_ReturnThruPtr_timebase(timebase) App_Health_StartTask_CMockReturnMemThruPtr_timebase(__LINE__, timebase, sizeof(DWT_Instance_s))
+#define App_Health_StartTask_ReturnArrayThruPtr_timebase(timebase, cmock_len) App_Health_StartTask_CMockReturnMemThruPtr_timebase(__LINE__, timebase, (cmock_len * sizeof(*timebase)))
+#define App_Health_StartTask_ReturnMemThruPtr_timebase(timebase, cmock_size) App_Health_StartTask_CMockReturnMemThruPtr_timebase(__LINE__, timebase, (cmock_size))
+void App_Health_StartTask_CMockReturnMemThruPtr_timebase(UNITY_LINE_TYPE cmock_line, DWT_Instance_s const* timebase, size_t cmock_size);
 #define App_Health_StartTask_IgnoreArg_priority() App_Health_StartTask_CMockIgnoreArg_priority(__LINE__)
 void App_Health_StartTask_CMockIgnoreArg_priority(UNITY_LINE_TYPE cmock_line);
+#define App_Health_StartTask_IgnoreArg_timebase() App_Health_StartTask_CMockIgnoreArg_timebase(__LINE__)
+void App_Health_StartTask_CMockIgnoreArg_timebase(UNITY_LINE_TYPE cmock_line);
 #define App_Imu_StartTask_Ignore() TEST_FAIL_MESSAGE("App_Imu_StartTask requires _IgnoreAndReturn");
 #define App_Imu_StartTask_IgnoreAndReturn(cmock_retval) App_Imu_StartTask_CMockIgnoreAndReturn(__LINE__, cmock_retval)
 void App_Imu_StartTask_CMockIgnoreAndReturn(UNITY_LINE_TYPE cmock_line, bool cmock_to_return);
@@ -85,16 +138,18 @@ void App_Imu_StartTask_CMockStopIgnore(void);
 #define App_Imu_StartTask_ExpectAnyArgs() TEST_FAIL_MESSAGE("App_Imu_StartTask requires _ExpectAnyArgsAndReturn");
 #define App_Imu_StartTask_ExpectAnyArgsAndReturn(cmock_retval) App_Imu_StartTask_CMockExpectAnyArgsAndReturn(__LINE__, cmock_retval)
 void App_Imu_StartTask_CMockExpectAnyArgsAndReturn(UNITY_LINE_TYPE cmock_line, bool cmock_to_return);
-#define App_Imu_StartTask_Expect(priority) TEST_FAIL_MESSAGE("App_Imu_StartTask requires _ExpectAndReturn");
-#define App_Imu_StartTask_ExpectAndReturn(priority, cmock_retval) App_Imu_StartTask_CMockExpectAndReturn(__LINE__, priority, cmock_retval)
-void App_Imu_StartTask_CMockExpectAndReturn(UNITY_LINE_TYPE cmock_line, uint8_t priority, bool cmock_to_return);
-typedef bool (* CMOCK_App_Imu_StartTask_CALLBACK)(uint8_t priority, int cmock_num_calls);
+#define App_Imu_StartTask_Expect(priority, resources) TEST_FAIL_MESSAGE("App_Imu_StartTask requires _ExpectAndReturn");
+#define App_Imu_StartTask_ExpectAndReturn(priority, resources, cmock_retval) App_Imu_StartTask_CMockExpectAndReturn(__LINE__, priority, resources, cmock_retval)
+void App_Imu_StartTask_CMockExpectAndReturn(UNITY_LINE_TYPE cmock_line, uint8_t priority, const App_Imu_Resources_s* resources, bool cmock_to_return);
+typedef bool (* CMOCK_App_Imu_StartTask_CALLBACK)(uint8_t priority, const App_Imu_Resources_s* resources, int cmock_num_calls);
 void App_Imu_StartTask_AddCallback(CMOCK_App_Imu_StartTask_CALLBACK Callback);
 void App_Imu_StartTask_Stub(CMOCK_App_Imu_StartTask_CALLBACK Callback);
 #define App_Imu_StartTask_StubWithCallback App_Imu_StartTask_Stub
 int App_Imu_StartTask_CallCount(void);
 #define App_Imu_StartTask_IgnoreArg_priority() App_Imu_StartTask_CMockIgnoreArg_priority(__LINE__)
 void App_Imu_StartTask_CMockIgnoreArg_priority(UNITY_LINE_TYPE cmock_line);
+#define App_Imu_StartTask_IgnoreArg_resources() App_Imu_StartTask_CMockIgnoreArg_resources(__LINE__)
+void App_Imu_StartTask_CMockIgnoreArg_resources(UNITY_LINE_TYPE cmock_line);
 #define App_Chassis_StartTask_Ignore() TEST_FAIL_MESSAGE("App_Chassis_StartTask requires _IgnoreAndReturn");
 #define App_Chassis_StartTask_IgnoreAndReturn(cmock_retval) App_Chassis_StartTask_CMockIgnoreAndReturn(__LINE__, cmock_retval)
 void App_Chassis_StartTask_CMockIgnoreAndReturn(UNITY_LINE_TYPE cmock_line, bool cmock_to_return);
@@ -103,16 +158,24 @@ void App_Chassis_StartTask_CMockStopIgnore(void);
 #define App_Chassis_StartTask_ExpectAnyArgs() TEST_FAIL_MESSAGE("App_Chassis_StartTask requires _ExpectAnyArgsAndReturn");
 #define App_Chassis_StartTask_ExpectAnyArgsAndReturn(cmock_retval) App_Chassis_StartTask_CMockExpectAnyArgsAndReturn(__LINE__, cmock_retval)
 void App_Chassis_StartTask_CMockExpectAnyArgsAndReturn(UNITY_LINE_TYPE cmock_line, bool cmock_to_return);
-#define App_Chassis_StartTask_Expect(priority) TEST_FAIL_MESSAGE("App_Chassis_StartTask requires _ExpectAndReturn");
-#define App_Chassis_StartTask_ExpectAndReturn(priority, cmock_retval) App_Chassis_StartTask_CMockExpectAndReturn(__LINE__, priority, cmock_retval)
-void App_Chassis_StartTask_CMockExpectAndReturn(UNITY_LINE_TYPE cmock_line, uint8_t priority, bool cmock_to_return);
-typedef bool (* CMOCK_App_Chassis_StartTask_CALLBACK)(uint8_t priority, int cmock_num_calls);
+#define App_Chassis_StartTask_Expect(priority, clock, can_bus) TEST_FAIL_MESSAGE("App_Chassis_StartTask requires _ExpectAndReturn");
+#define App_Chassis_StartTask_ExpectAndReturn(priority, clock, can_bus, cmock_retval) App_Chassis_StartTask_CMockExpectAndReturn(__LINE__, priority, clock, can_bus, cmock_retval)
+void App_Chassis_StartTask_CMockExpectAndReturn(UNITY_LINE_TYPE cmock_line, uint8_t priority, DWT_Instance_s* clock, const CAN_Bus_s* can_bus, bool cmock_to_return);
+typedef bool (* CMOCK_App_Chassis_StartTask_CALLBACK)(uint8_t priority, DWT_Instance_s* clock, const CAN_Bus_s* can_bus, int cmock_num_calls);
 void App_Chassis_StartTask_AddCallback(CMOCK_App_Chassis_StartTask_CALLBACK Callback);
 void App_Chassis_StartTask_Stub(CMOCK_App_Chassis_StartTask_CALLBACK Callback);
 #define App_Chassis_StartTask_StubWithCallback App_Chassis_StartTask_Stub
 int App_Chassis_StartTask_CallCount(void);
+#define App_Chassis_StartTask_ReturnThruPtr_clock(clock) App_Chassis_StartTask_CMockReturnMemThruPtr_clock(__LINE__, clock, sizeof(DWT_Instance_s))
+#define App_Chassis_StartTask_ReturnArrayThruPtr_clock(clock, cmock_len) App_Chassis_StartTask_CMockReturnMemThruPtr_clock(__LINE__, clock, (cmock_len * sizeof(*clock)))
+#define App_Chassis_StartTask_ReturnMemThruPtr_clock(clock, cmock_size) App_Chassis_StartTask_CMockReturnMemThruPtr_clock(__LINE__, clock, (cmock_size))
+void App_Chassis_StartTask_CMockReturnMemThruPtr_clock(UNITY_LINE_TYPE cmock_line, DWT_Instance_s const* clock, size_t cmock_size);
 #define App_Chassis_StartTask_IgnoreArg_priority() App_Chassis_StartTask_CMockIgnoreArg_priority(__LINE__)
 void App_Chassis_StartTask_CMockIgnoreArg_priority(UNITY_LINE_TYPE cmock_line);
+#define App_Chassis_StartTask_IgnoreArg_clock() App_Chassis_StartTask_CMockIgnoreArg_clock(__LINE__)
+void App_Chassis_StartTask_CMockIgnoreArg_clock(UNITY_LINE_TYPE cmock_line);
+#define App_Chassis_StartTask_IgnoreArg_can_bus() App_Chassis_StartTask_CMockIgnoreArg_can_bus(__LINE__)
+void App_Chassis_StartTask_CMockIgnoreArg_can_bus(UNITY_LINE_TYPE cmock_line);
 #define App_Indicator_SetFault_IgnoreAndReturn(cmock_retval) TEST_FAIL_MESSAGE("App_Indicator_SetFault requires _Ignore (not AndReturn)");
 #define App_Indicator_SetFault_Ignore() App_Indicator_SetFault_CMockIgnore()
 void App_Indicator_SetFault_CMockIgnore(void);

@@ -13,8 +13,7 @@
 
 #include "plat_uart.h"
 
-UART_Instance_s* Board_DebugUart(void);
-void             PLAT_UART_OnSendComplete(UART_Instance_s* uart, PLAT_UART_TxCallback cb);
-bool             PLAT_UART_SendAsync(UART_Instance_s* uart, const uint8_t* data, uint16_t len);
+void PLAT_UART_OnSendComplete(UART_Instance_s* uart, PLAT_UART_TxCallback cb);
+bool PLAT_UART_SendAsync(UART_Instance_s* uart, const uint8_t* data, uint16_t len);
 
 #endif /* TELEMETRY_DEPS_H */

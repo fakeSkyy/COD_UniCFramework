@@ -12,7 +12,6 @@
 
 #include "app_imu.h"
 #include "app_indicator.h"
-#include "board.h"
 #include "dev_watchdog.h"
 #include "plat_dwt.h"
 #include "plat_task.h"
@@ -120,11 +119,11 @@ void App_Health_Report(void)
 /**
  * @brief Evaluate every node, then mirror the result onto the indicator.
  *
- * @param arg  Unused.
+ * @param arg  Borrowed watchdog timebase.
  */
 static void health_task(void* arg)
 {
-    (void) arg;
+    DWT_Instance_s* const timebase = arg;
 
     uint32_t cursor = PLAT_Task_TickNow();
 
@@ -132,12 +131,6 @@ static void health_task(void* arg)
      * what this firmware believes is on the robot, which is the first thing to
      * check when a device is missing. */
     App_Health_Report();
-
-    /* Resolved once, not per iteration: it is a table lookup behind a flag, and a
-     * timebase that came up cannot go away. NULL only if the DWT peripheral itself
-     * failed Board_Init, in which case this task cannot judge any age at all --
-     * see the fallback inside the loop. */
-    DWT_Instance_s* const timebase = Board_Timebase();
 
     for (;;)
     {
@@ -208,7 +201,7 @@ static void health_task(void* arg)
     }
 }
 
-bool App_Health_StartTask(uint8_t priority)
+bool App_Health_StartTask(uint8_t priority, DWT_Instance_s* timebase)
 {
-    return PLAT_Task_Create(&task, health_task, NULL, "health", stack, sizeof stack, priority);
+    return PLAT_Task_Create(&task, health_task, timebase, "health", stack, sizeof stack, priority);
 }

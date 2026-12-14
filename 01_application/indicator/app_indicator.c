@@ -10,7 +10,6 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#include "board.h"
 #include "dev_buzzer.h"
 #include "dev_ws2812.h"
 #include "plat_task.h"
@@ -270,8 +269,10 @@ _Static_assert(INDICATOR_ALERT_BEEP_MS % INDICATOR_TICK_MS == 0u &&
  * SPI backend would then refuse the transfer rather than send nothing. The fix at
  * that point is a linker section in AXI SRAM, not a change here.
  */
-static DEV_WS2812_s led_dev;
-static uint8_t      led_buf[DEV_WS2812_BUF_BYTES(1u)];
+static SPI_Instance_s* status_led;
+static PWM_Instance_s* buzzer_output;
+static DEV_WS2812_s    led_dev;
+static uint8_t         led_buf[DEV_WS2812_BUF_BYTES(1u)];
 
 /** @brief Whether the LED is usable; false when its Init failed. */
 static bool led_ready;
@@ -279,10 +280,7 @@ static bool led_ready;
 /**
  * @brief The buzzer, or NULL when it never came up.
  *
- * NULL either because Board_BuzzerPWM() itself returned NULL (that peripheral did
- * not come up) or because DEV_Buzzer_Create rejected it — same handling either
- * way, everywhere this is used: a missing buzzer degrades the indicator to LED-only
- * rather than making it fail, mirroring how led_ready already covers a missing LED.
+ * A missing output or failed allocation leaves the LED usable.
  */
 static DEV_Buzzer_s* buzzer;
 
@@ -479,7 +477,7 @@ static void beat_init(void)
         }
     }
 
-    led_ready = DEV_WS2812_Init(&led_dev, Board_StatusLed(), led_buf, sizeof led_buf, 1u);
+    led_ready = DEV_WS2812_Init(&led_dev, status_led, led_buf, sizeof led_buf, 1u);
 
     if (!led_ready)
     {
@@ -495,15 +493,8 @@ static void beat_init(void)
         (void) DEV_Watchdog_Register(&led_dev.wd, NULL);
     }
 
-    /* Board_BuzzerPWM() returns NULL when that peripheral did not come up, and
-     * DEV_Buzzer_Create returns NULL on top of that for bad arguments or an
-     * allocation failure — passing a NULL pwm through is one of those bad
-     * arguments, so this needs no separate branch for it. Either way buzzer stays
-     * NULL and every other buzzer call in this file already checks for that,
-     * same as led_ready covers a missing LED: a degraded indicator, not a dead
-     * one. */
-    buzzer =
-        DEV_Buzzer_Create(Board_BuzzerPWM(), INDICATOR_BUZZER_TICK_HZ, INDICATOR_BUZZER_VOLUME);
+    /* DEV_Buzzer_Create accepts a missing output and returns NULL. */
+    buzzer = DEV_Buzzer_Create(buzzer_output, INDICATOR_BUZZER_TICK_HZ, INDICATOR_BUZZER_VOLUME);
 
     if (buzzer == NULL)
     {
@@ -644,8 +635,10 @@ static void body(void* arg)
 /*  API                                                                      */
 /* ========================================================================= */
 
-bool App_Indicator_StartTask(uint8_t priority)
+bool App_Indicator_StartTask(uint8_t priority, SPI_Instance_s* led_spi, PWM_Instance_s* buzzer_pwm)
 {
+    status_led    = led_spi;
+    buzzer_output = buzzer_pwm;
     return PLAT_Task_Create(&task, body, NULL, "indicator", stack, sizeof stack, priority);
 }
 

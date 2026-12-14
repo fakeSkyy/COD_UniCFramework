@@ -27,7 +27,6 @@
 	],
 	"commentTranslate.hover.enabled": true,
 	"files.associations": {
-		"board_peripherals*.def": "c",
 		"*.h": "c"
 	},
 	"[c]": {

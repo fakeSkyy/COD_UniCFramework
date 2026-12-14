@@ -31,7 +31,6 @@ static const char* CMockString_IMPL_STM32_UART_CreateCtx = "IMPL_STM32_UART_Crea
 static const char* CMockString_IMPL_STM32_UART_DestroyCtx = "IMPL_STM32_UART_DestroyCtx";
 static const char* CMockString_IMPL_STM32_UART_GetOps = "IMPL_STM32_UART_GetOps";
 static const char* CMockString_PLAT_ADC_Init = "PLAT_ADC_Init";
-static const char* CMockString_PLAT_CAN_Create = "PLAT_CAN_Create";
 static const char* CMockString_PLAT_CAN_Init = "PLAT_CAN_Init";
 static const char* CMockString_PLAT_DWT_Init = "PLAT_DWT_Init";
 static const char* CMockString_PLAT_Flash_Init = "PLAT_Flash_Init";
@@ -579,22 +578,6 @@ typedef struct _CMOCK_PLAT_Flash_Init_CALL_INSTANCE
 
 } CMOCK_PLAT_Flash_Init_CALL_INSTANCE;
 
-typedef struct _CMOCK_PLAT_CAN_Create_CALL_INSTANCE
-{
-  UNITY_LINE_TYPE LineNumber;
-  char ExpectAnyArgsBool;
-  CAN_Instance_s* ReturnVal;
-  int CallOrder;
-  const CAN_Ops_s* Expected_ops;
-  void* Expected_ctx;
-  char ReturnThruPtr_ctx_Used;
-  void const* ReturnThruPtr_ctx_Val;
-  size_t ReturnThruPtr_ctx_Size;
-  char IgnoreArg_ops;
-  char IgnoreArg_ctx;
-
-} CMOCK_PLAT_CAN_Create_CALL_INSTANCE;
-
 static struct mock_board_depsInstance
 {
   char IMPL_STM32_ADC_CreateCtx_IgnoreBool;
@@ -795,12 +778,6 @@ static struct mock_board_depsInstance
   CMOCK_PLAT_Flash_Init_CALLBACK PLAT_Flash_Init_CallbackFunctionPointer;
   int PLAT_Flash_Init_CallbackCalls;
   CMOCK_MEM_INDEX_TYPE PLAT_Flash_Init_CallInstance;
-  char PLAT_CAN_Create_IgnoreBool;
-  CAN_Instance_s* PLAT_CAN_Create_FinalReturn;
-  char PLAT_CAN_Create_CallbackBool;
-  CMOCK_PLAT_CAN_Create_CALLBACK PLAT_CAN_Create_CallbackFunctionPointer;
-  int PLAT_CAN_Create_CallbackCalls;
-  CMOCK_MEM_INDEX_TYPE PLAT_CAN_Create_CallInstance;
 } Mock;
 
 extern int GlobalExpectCount;
@@ -1248,19 +1225,6 @@ void mock_board_deps_Verify(void)
     UNITY_TEST_FAIL(cmock_line, CMockStringCalledLess);
   }
   if (Mock.PLAT_Flash_Init_CallbackFunctionPointer != NULL)
-  {
-    call_instance = CMOCK_GUTS_NONE;
-    (void)call_instance;
-  }
-  call_instance = Mock.PLAT_CAN_Create_CallInstance;
-  if (Mock.PLAT_CAN_Create_IgnoreBool)
-    call_instance = CMOCK_GUTS_NONE;
-  if (CMOCK_GUTS_NONE != call_instance)
-  {
-    UNITY_SET_DETAIL(CMockString_PLAT_CAN_Create);
-    UNITY_TEST_FAIL(cmock_line, CMockStringCalledLess);
-  }
-  if (Mock.PLAT_CAN_Create_CallbackFunctionPointer != NULL)
   {
     call_instance = CMOCK_GUTS_NONE;
     (void)call_instance;
@@ -6927,187 +6891,6 @@ void PLAT_Flash_Init_CMockIgnoreArg_ops(UNITY_LINE_TYPE cmock_line)
 void PLAT_Flash_Init_CMockIgnoreArg_ctx(UNITY_LINE_TYPE cmock_line)
 {
   CMOCK_PLAT_Flash_Init_CALL_INSTANCE* cmock_call_instance = (CMOCK_PLAT_Flash_Init_CALL_INSTANCE*)CMock_Guts_GetAddressFor(CMock_Guts_MemEndOfChain(Mock.PLAT_Flash_Init_CallInstance));
-  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringIgnPreExp);
-  cmock_call_instance->IgnoreArg_ctx = 1;
-}
-
-CAN_Instance_s* PLAT_CAN_Create(const CAN_Ops_s* ops, void* ctx)
-{
-  UNITY_LINE_TYPE cmock_line = TEST_LINE_NUM;
-  CMOCK_PLAT_CAN_Create_CALL_INSTANCE* cmock_call_instance;
-  UNITY_SET_DETAIL(CMockString_PLAT_CAN_Create);
-  cmock_call_instance = (CMOCK_PLAT_CAN_Create_CALL_INSTANCE*)CMock_Guts_GetAddressFor(Mock.PLAT_CAN_Create_CallInstance);
-  Mock.PLAT_CAN_Create_CallInstance = CMock_Guts_MemNext(Mock.PLAT_CAN_Create_CallInstance);
-  if (Mock.PLAT_CAN_Create_IgnoreBool && cmock_call_instance != NULL &&
-      cmock_call_instance->ReturnThruPtr_ctx_Used)
-  {
-    UNITY_TEST_ASSERT_NOT_NULL(ctx, cmock_line, CMockStringPtrIsNULL);
-    CMOCK_MEMCPY((void*)ctx, (const void*)cmock_call_instance->ReturnThruPtr_ctx_Val,
-      cmock_call_instance->ReturnThruPtr_ctx_Size);
-  }
-  if (Mock.PLAT_CAN_Create_IgnoreBool)
-  {
-    UNITY_CLR_DETAILS();
-    if (cmock_call_instance == NULL)
-      return Mock.PLAT_CAN_Create_FinalReturn;
-    Mock.PLAT_CAN_Create_FinalReturn = cmock_call_instance->ReturnVal;
-    return cmock_call_instance->ReturnVal;
-  }
-  if (!Mock.PLAT_CAN_Create_CallbackBool &&
-      Mock.PLAT_CAN_Create_CallbackFunctionPointer != NULL)
-  {
-    CAN_Instance_s* cmock_cb_ret = Mock.PLAT_CAN_Create_CallbackFunctionPointer(ops, ctx, Mock.PLAT_CAN_Create_CallbackCalls++);
-    UNITY_CLR_DETAILS();
-    return cmock_cb_ret;
-  }
-  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringCalledMore);
-  cmock_line = cmock_call_instance->LineNumber;
-  if (cmock_call_instance->CallOrder > ++GlobalVerifyOrder)
-    UNITY_TEST_FAIL(cmock_line, CMockStringCalledEarly);
-  if (cmock_call_instance->CallOrder < GlobalVerifyOrder)
-    UNITY_TEST_FAIL(cmock_line, CMockStringCalledLate);
-  if (!cmock_call_instance->ExpectAnyArgsBool)
-  {
-  if (!cmock_call_instance->IgnoreArg_ops)
-  {
-    UNITY_SET_DETAILS(CMockString_PLAT_CAN_Create,CMockString_ops);
-    UNITY_TEST_ASSERT_EQUAL_MEMORY(cmock_call_instance->Expected_ops, ops, sizeof(const CAN_Ops_s), cmock_line, CMockStringMismatch);
-  }
-  if (!cmock_call_instance->IgnoreArg_ctx)
-  {
-    UNITY_SET_DETAILS(CMockString_PLAT_CAN_Create,CMockString_ctx);
-    UNITY_TEST_ASSERT_EQUAL_PTR(cmock_call_instance->Expected_ctx, ctx, cmock_line, CMockStringMismatch);
-  }
-  }
-  if (Mock.PLAT_CAN_Create_CallbackFunctionPointer != NULL)
-  {
-    UNITY_SET_DETAIL(CMockString_PLAT_CAN_Create);
-    cmock_call_instance->ReturnVal = Mock.PLAT_CAN_Create_CallbackFunctionPointer(ops, ctx, Mock.PLAT_CAN_Create_CallbackCalls++);
-  }
-  if (cmock_call_instance->ReturnThruPtr_ctx_Used)
-  {
-    UNITY_TEST_ASSERT_NOT_NULL(ctx, cmock_line, CMockStringPtrIsNULL);
-    CMOCK_MEMCPY((void*)ctx, (const void*)cmock_call_instance->ReturnThruPtr_ctx_Val,
-      cmock_call_instance->ReturnThruPtr_ctx_Size);
-  }
-  UNITY_CLR_DETAILS();
-  return cmock_call_instance->ReturnVal;
-}
-
-void CMockExpectParameters_PLAT_CAN_Create(CMOCK_PLAT_CAN_Create_CALL_INSTANCE* cmock_call_instance, const CAN_Ops_s* ops, void* ctx);
-void CMockExpectParameters_PLAT_CAN_Create(CMOCK_PLAT_CAN_Create_CALL_INSTANCE* cmock_call_instance, const CAN_Ops_s* ops, void* ctx)
-{
-  cmock_call_instance->Expected_ops = ops;
-  cmock_call_instance->IgnoreArg_ops = 0;
-  cmock_call_instance->Expected_ctx = ctx;
-  cmock_call_instance->IgnoreArg_ctx = 0;
-  cmock_call_instance->ReturnThruPtr_ctx_Used = 0;
-}
-
-void PLAT_CAN_Create_CMockIgnoreAndReturn(UNITY_LINE_TYPE cmock_line, CAN_Instance_s* cmock_to_return)
-{
-  CMOCK_MEM_INDEX_TYPE cmock_guts_index = CMock_Guts_MemNew(sizeof(CMOCK_PLAT_CAN_Create_CALL_INSTANCE));
-  CMOCK_PLAT_CAN_Create_CALL_INSTANCE* cmock_call_instance = (CMOCK_PLAT_CAN_Create_CALL_INSTANCE*)CMock_Guts_GetAddressFor(cmock_guts_index);
-  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringOutOfMemory);
-  memset(cmock_call_instance, 0, sizeof(*cmock_call_instance));
-  Mock.PLAT_CAN_Create_CallInstance = CMock_Guts_MemChain(Mock.PLAT_CAN_Create_CallInstance, cmock_guts_index);
-  Mock.PLAT_CAN_Create_IgnoreBool = (char)0;
-  cmock_call_instance->LineNumber = cmock_line;
-  cmock_call_instance->ExpectAnyArgsBool = (char)0;
-  cmock_call_instance->ReturnVal = cmock_to_return;
-  Mock.PLAT_CAN_Create_IgnoreBool = (char)1;
-}
-
-void PLAT_CAN_Create_CMockStopIgnore(void)
-{
-  if(Mock.PLAT_CAN_Create_IgnoreBool)
-    Mock.PLAT_CAN_Create_CallInstance = CMock_Guts_MemNext(Mock.PLAT_CAN_Create_CallInstance);
-  Mock.PLAT_CAN_Create_IgnoreBool = (char)0;
-}
-
-void PLAT_CAN_Create_CMockExpectAnyArgsAndReturn(UNITY_LINE_TYPE cmock_line, CAN_Instance_s* cmock_to_return)
-{
-  CMOCK_MEM_INDEX_TYPE cmock_guts_index = CMock_Guts_MemNew(sizeof(CMOCK_PLAT_CAN_Create_CALL_INSTANCE));
-  CMOCK_PLAT_CAN_Create_CALL_INSTANCE* cmock_call_instance = (CMOCK_PLAT_CAN_Create_CALL_INSTANCE*)CMock_Guts_GetAddressFor(cmock_guts_index);
-  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringOutOfMemory);
-  memset(cmock_call_instance, 0, sizeof(*cmock_call_instance));
-  Mock.PLAT_CAN_Create_CallInstance = CMock_Guts_MemChain(Mock.PLAT_CAN_Create_CallInstance, cmock_guts_index);
-  Mock.PLAT_CAN_Create_IgnoreBool = (char)0;
-  cmock_call_instance->LineNumber = cmock_line;
-  cmock_call_instance->CallOrder = ++GlobalExpectCount;
-  cmock_call_instance->ExpectAnyArgsBool = (char)0;
-  cmock_call_instance->ReturnVal = cmock_to_return;
-  cmock_call_instance->ExpectAnyArgsBool = (char)1;
-}
-
-void PLAT_CAN_Create_CMockExpectAndReturn(UNITY_LINE_TYPE cmock_line, const CAN_Ops_s* ops, void* ctx, CAN_Instance_s* cmock_to_return)
-{
-  CMOCK_MEM_INDEX_TYPE cmock_guts_index = CMock_Guts_MemNew(sizeof(CMOCK_PLAT_CAN_Create_CALL_INSTANCE));
-  CMOCK_PLAT_CAN_Create_CALL_INSTANCE* cmock_call_instance = (CMOCK_PLAT_CAN_Create_CALL_INSTANCE*)CMock_Guts_GetAddressFor(cmock_guts_index);
-  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringOutOfMemory);
-  memset(cmock_call_instance, 0, sizeof(*cmock_call_instance));
-  Mock.PLAT_CAN_Create_CallInstance = CMock_Guts_MemChain(Mock.PLAT_CAN_Create_CallInstance, cmock_guts_index);
-  Mock.PLAT_CAN_Create_IgnoreBool = (char)0;
-  cmock_call_instance->LineNumber = cmock_line;
-  cmock_call_instance->CallOrder = ++GlobalExpectCount;
-  cmock_call_instance->ExpectAnyArgsBool = (char)0;
-  CMockExpectParameters_PLAT_CAN_Create(cmock_call_instance, ops, ctx);
-  cmock_call_instance->ReturnVal = cmock_to_return;
-}
-
-void PLAT_CAN_Create_AddCallback(CMOCK_PLAT_CAN_Create_CALLBACK Callback)
-{
-  Mock.PLAT_CAN_Create_IgnoreBool = (char)0;
-  Mock.PLAT_CAN_Create_CallbackBool = (char)1;
-  Mock.PLAT_CAN_Create_CallbackCalls = 0;
-  Mock.PLAT_CAN_Create_CallbackFunctionPointer = Callback;
-}
-
-int PLAT_CAN_Create_CallCount(void)
-{
-  return Mock.PLAT_CAN_Create_CallbackCalls;
-}
-
-void PLAT_CAN_Create_Stub(CMOCK_PLAT_CAN_Create_CALLBACK Callback)
-{
-  Mock.PLAT_CAN_Create_IgnoreBool = (char)0;
-  Mock.PLAT_CAN_Create_CallbackBool = (char)0;
-  Mock.PLAT_CAN_Create_CallbackCalls = 0;
-  Mock.PLAT_CAN_Create_CallbackFunctionPointer = Callback;
-}
-
-void PLAT_CAN_Create_CMockReturnMemThruPtr_ctx(UNITY_LINE_TYPE cmock_line, void const* ctx, size_t cmock_size)
-{
-  CMOCK_PLAT_CAN_Create_CALL_INSTANCE* cmock_call_instance = (CMOCK_PLAT_CAN_Create_CALL_INSTANCE*)CMock_Guts_GetAddressFor(CMock_Guts_MemEndOfChain(Mock.PLAT_CAN_Create_CallInstance));
-  if (Mock.PLAT_CAN_Create_IgnoreBool &&
-      (cmock_call_instance == NULL || cmock_call_instance->ReturnThruPtr_ctx_Used))
-  {
-    CMOCK_MEM_INDEX_TYPE cmock_guts_index = CMock_Guts_MemNew(sizeof(CMOCK_PLAT_CAN_Create_CALL_INSTANCE));
-    CMOCK_PLAT_CAN_Create_CALL_INSTANCE* new_instance = (CMOCK_PLAT_CAN_Create_CALL_INSTANCE*)CMock_Guts_GetAddressFor(cmock_guts_index);
-    UNITY_TEST_ASSERT_NOT_NULL(new_instance, cmock_line, CMockStringOutOfMemory);
-    memset(new_instance, 0, sizeof(*new_instance));
-    new_instance->LineNumber = cmock_line;
-    if (cmock_call_instance != NULL)
-      new_instance->ReturnVal = cmock_call_instance->ReturnVal;
-    Mock.PLAT_CAN_Create_CallInstance = CMock_Guts_MemChain(Mock.PLAT_CAN_Create_CallInstance, cmock_guts_index);
-    cmock_call_instance = new_instance;
-  }
-  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringPtrPreExp);
-  cmock_call_instance->ReturnThruPtr_ctx_Used = 1;
-  cmock_call_instance->ReturnThruPtr_ctx_Val = ctx;
-  cmock_call_instance->ReturnThruPtr_ctx_Size = cmock_size;
-}
-
-void PLAT_CAN_Create_CMockIgnoreArg_ops(UNITY_LINE_TYPE cmock_line)
-{
-  CMOCK_PLAT_CAN_Create_CALL_INSTANCE* cmock_call_instance = (CMOCK_PLAT_CAN_Create_CALL_INSTANCE*)CMock_Guts_GetAddressFor(CMock_Guts_MemEndOfChain(Mock.PLAT_CAN_Create_CallInstance));
-  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringIgnPreExp);
-  cmock_call_instance->IgnoreArg_ops = 1;
-}
-
-void PLAT_CAN_Create_CMockIgnoreArg_ctx(UNITY_LINE_TYPE cmock_line)
-{
-  CMOCK_PLAT_CAN_Create_CALL_INSTANCE* cmock_call_instance = (CMOCK_PLAT_CAN_Create_CALL_INSTANCE*)CMock_Guts_GetAddressFor(CMock_Guts_MemEndOfChain(Mock.PLAT_CAN_Create_CallInstance));
   UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringIgnPreExp);
   cmock_call_instance->IgnoreArg_ctx = 1;
 }

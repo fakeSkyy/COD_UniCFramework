@@ -11,6 +11,9 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+typedef struct SPI_Instance_s SPI_Instance_s;
+typedef struct PWM_Instance_s PWM_Instance_s;
+
 /* ========================================================================= */
 /*  Conditions                                                               */
 /* ========================================================================= */
@@ -86,10 +89,12 @@ typedef enum
  * lowest priority a starved system shows a stuttering or stopped light instead, which
  * is the symptom, visible without a debugger.
  *
+ * @param led_spi  Borrowed LED port, valid until reset.
+ * @param buzzer_pwm  Optional buzzer output, valid until reset.
  * @param priority  0 is lowest. Pass 0 unless the task list has a reason not to.
  * @return true when the task was created.
  */
-bool App_Indicator_StartTask(uint8_t priority);
+bool App_Indicator_StartTask(uint8_t priority, SPI_Instance_s* led_spi, PWM_Instance_s* buzzer_pwm);
 
 /* ========================================================================= */
 /*  Reporting                                                                */

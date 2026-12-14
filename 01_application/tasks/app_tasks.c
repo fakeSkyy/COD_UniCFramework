@@ -13,18 +13,18 @@
 #include "app_health.h"
 #include "app_imu.h"
 #include "app_indicator.h"
+#include "app_telemetry.h"
+#include "board.h"
 #include "plat_task.h"
 #include "util_log.h"
+#include <stddef.h>
 
 /* ==========================================================================
  * The application's task list
  * ==========================================================================
  *
- * Which tasks this firmware runs, and how their priorities rank against each other.
- * That is all: each module creates its own task, because everything else about one —
- * the stack depth, the period, the body, the work — follows from what that module
- * does, and only the module knows it. This file's job is the one property that is
- * not local.
+ * This is the application composition root. Select the ports here, and let each
+ * module own its task stack, period and body.
  *
  * @par Why priority is the exception
  * A priority number means nothing on its own. It is a claim about the other tasks:
@@ -46,7 +46,7 @@
  *
  * @par Adding a task
  * Two things. In the module: a file-scope stack and Task_s, a body that never
- * returns, and one App_<Name>_StartTask(uint8_t priority) that calls
+ * returns, and one App_<Name>_StartTask that calls
  * PLAT_Task_Create over them — see app_indicator.c, which is the smallest complete
  * example. Then one call below, placed in rank order with a note saying why it sits
  * where it does relative to its neighbours.
@@ -63,9 +63,7 @@
  * PLAT_Mutex_Lock refuse rather than wait, and code that ignores the return value
  * proceeds unsynchronised.
  *
- * Blocking bring-up therefore belongs inside the task, not here. app_imu's sensor
- * bring-up takes over two seconds; before the scheduler that would delay every other
- * task's creation and the point at which anything is visibly alive.
+ * IMU startup uses the injected hardware clock for its pre-scheduler delays.
  * ==========================================================================
  */
 
@@ -136,31 +134,50 @@ bool App_StartTasks(void)
      * earlier as well is fine — a fault during Board_Init is worth naming too. */
     PLAT_Task_FaultInit();
 
+    const Board_Resources_s* board = Board_GetResources();
+    if (board == NULL)
+    {
+        UTIL_LOG_E("app", "board resources unavailable");
+        return false;
+    }
+
     /* In rank order, lowest first, so the list reads as the priority table it is. */
-    if (!App_Indicator_StartTask(PRIO_INDICATOR))
+    if (!App_Indicator_StartTask(PRIO_INDICATOR, board->status_led, board->buzzer_pwm))
     {
         UTIL_LOG_E("app", "could not create indicator task");
         return false;
     }
 
-    if (!App_Health_StartTask(PRIO_HEALTH))
+    if (!App_Health_StartTask(PRIO_HEALTH, board->timebase))
     {
         UTIL_LOG_E("app", "could not create health task");
         return false;
     }
 
-    if (!App_Imu_StartTask(PRIO_IMU))
+    const App_Imu_Resources_s imu = {
+        .spi_accel = board->imu_accel,
+        .spi_gyro  = board->imu_gyro,
+        .timebase  = board->timebase,
+        .heater    = board->imu_heater,
+        .flash     = board->param_flash,
+    };
+    if (!App_Imu_StartTask(PRIO_IMU, &imu))
     {
         UTIL_LOG_E("app", "could not create imu task");
         return false;
     }
 
+    if (!App_Telemetry_Init(board->debug_uart))
+    {
+        UTIL_LOG_W("app", "telemetry unavailable");
+    }
+
     /* Not fatal, unlike the three above. The chassis is the only task here whose
-     * bring-up depends on hardware outside this board — five FDCAN nodes, and
+     * bring-up depends on hardware outside this board — two CAN nodes, and
      * feedback from four ESCs that may simply not be powered on a bench. Refusing to
      * start the firmware because the wheels are unplugged would make every
      * bench session require a full robot. */
-    if (!App_Chassis_StartTask(PRIO_CHASSIS))
+    if (!App_Chassis_StartTask(PRIO_CHASSIS, board->timebase, board->can1))
     {
         UTIL_LOG_W("app", "chassis unavailable; wheels will not be driven");
         App_Indicator_SetFault(INDICATOR_FAULT_CHASSIS);

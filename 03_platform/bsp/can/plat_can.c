@@ -75,6 +75,29 @@ CAN_Instance_s* PLAT_CAN_Create(const CAN_Ops_s* ops, void* ctx)
     return inst;
 }
 
+CAN_Instance_s* PLAT_CAN_CreateNode(const CAN_Bus_s* bus, const CAN_NodeConfig_s* config)
+{
+    if (bus == NULL || bus->ctx == NULL || bus->init_node == NULL || config == NULL ||
+        config->tx_id > 0x7FFu || config->rx_id_first > config->rx_id_last ||
+        config->rx_id_last > 0x7FFu)
+    {
+        return NULL;
+    }
+
+    /* Binding may reserve IDs until reset. Allocate the node before claiming them. */
+    CAN_Instance_s* node = PLAT_malloc(sizeof *node);
+    if (node == NULL)
+    {
+        return NULL;
+    }
+    if (!bus->init_node(bus->ctx, node, config))
+    {
+        PLAT_free(node);
+        return NULL;
+    }
+    return node;
+}
+
 bool PLAT_CAN_Start(CAN_Instance_s* can) { return can->ops->start(can->ctx); }
 
 /* ------------------------------------------------------------------------- */

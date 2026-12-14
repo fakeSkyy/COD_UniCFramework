@@ -5,9 +5,7 @@
  * @version 1.0
  */
 
-/* Fixed devices are declared only in board_peripherals.def.
- * This file owns typed backend bindings and expands that list into C objects.
- * See docs/build/board-peripherals.md for extension and hardware constraints. */
+/* See docs/build/board-peripherals.md for wiring and hardware constraints. */
 #define PLAT_ALLOW_CONSTRUCTION
 #include "adc.h"
 #include "board.h"
@@ -93,20 +91,10 @@ typedef struct
 
 #pragma GCC diagnostic error "-Wmissing-prototypes"
 
-/* Concatenate Class directly: vendor headers also define DWT/SPI-like macros. */
-#define BOARD_DEVICE(Class, name, Getter, bind, ...)                                               \
-    static const Board_##Class##_Config_s s_##name##_config = {__VA_ARGS__};                       \
-    static Class##_Instance_s             s_##name;                                                \
-    static bool                           s_##name##_up;                                           \
-    Class##_Instance_s* Board_##Getter(void) { return s_##name##_up ? &s_##name : NULL; }
-#include BOARD_PERIPHERALS_FILE
-#undef BOARD_DEVICE
-
-static const char* s_failed;
-static bool        s_init_attempted;
-static bool        s_init_ok;
-
-static void* create_can_context(const Board_CAN_Config_s* config);
+static Board_Resources_s s_resources;
+static const char*       s_failed;
+static bool              s_init_attempted;
+static bool              s_init_ok;
 
 /* Keep contexts alive until reset, including a context whose platform init failed:
  * backends may already have published it to an interrupt-routing registry. */
@@ -200,104 +188,106 @@ static inline bool init_iic(IIC_Instance_s* instance, const Board_IIC_Config_s* 
     return PLAT_IIC_Init(instance, IMPL_STM32_IIC_GetOps(), ctx);
 }
 
-/** @brief Bind a fixed CAN node; the application installs callbacks before Start. */
-static inline bool init_can(CAN_Instance_s* instance, const Board_CAN_Config_s* config)
+/** @brief Bind a node without starting its filter or controller. */
+static bool init_can(void* ctx, CAN_Instance_s* node, const CAN_NodeConfig_s* config)
 {
-    void* ctx = create_can_context(config);
-    if (ctx == NULL)
-    {
-        return false;
-    }
-    return PLAT_CAN_Init(instance, IMPL_STM32_CAN_GetOps(), ctx);
+    FDCAN_HandleTypeDef* handle   = ctx;
+    void*                node_ctx = config->rx_id_first == config->rx_id_last
+                                        ? IMPL_STM32_CAN_CreateCtx(handle, config->tx_id, config->rx_id_first)
+                                        : IMPL_STM32_CAN_CreateCtxRange(handle, config->tx_id, config->rx_id_first,
+                                                                        config->rx_id_last);
+    return node_ctx != NULL && PLAT_CAN_Init(node, IMPL_STM32_CAN_GetOps(), node_ctx);
 }
 
-/* Only readiness and failure reporting are shared across peripheral classes. */
-#define BOARD_DEVICE(Class, name, Getter, bind, ...)                                               \
-    do                                                                                             \
-    {                                                                                              \
-        if (!bind(&s_##name, &s_##name##_config))                                                  \
-        {                                                                                          \
-            s_failed = #name;                                                                      \
-            return false;                                                                          \
-        }                                                                                          \
-        s_##name##_up = true;                                                                      \
-    } while (0);
+/** @brief Bind in startup order. Only a complete set is published. */
+static const char* bind_resources(Board_Resources_s* resources)
+{
+    /* FDCAN1 uses FIFO 0 and FDCAN2 uses FIFO 1. FDCAN3 is unwired. */
+    static const CAN_Bus_s can1 = {.ctx = &hfdcan1, .init_node = init_can};
+    static const CAN_Bus_s can2 = {.ctx = &hfdcan2, .init_node = init_can};
+    resources->can1             = &can1;
+    resources->can2             = &can2;
+
+    static DWT_Instance_s timebase;
+    if (!init_dwt(&timebase, &(Board_DWT_Config_s) {.core_clock_hz = &SystemCoreClock}))
+    {
+        return "timebase";
+    }
+    resources->timebase = &timebase;
+
+    static SPI_Instance_s imu_accel;
+    if (!init_spi(&imu_accel, &(Board_SPI_Config_s) {.handle  = &hspi2,
+                                                     .cs_port = ACCEL_CS_GPIO_Port,
+                                                     .cs_pin  = ACCEL_CS_Pin,
+                                                     .mode    = SPI_XFER_IT}))
+    {
+        return "imu_accel";
+    }
+    resources->imu_accel = &imu_accel;
+
+    static SPI_Instance_s imu_gyro;
+    if (!init_spi(&imu_gyro, &(Board_SPI_Config_s) {.handle  = &hspi2,
+                                                    .cs_port = GYRO_CS_GPIO_Port,
+                                                    .cs_pin  = GYRO_CS_Pin,
+                                                    .mode    = SPI_XFER_IT}))
+    {
+        return "imu_gyro";
+    }
+    resources->imu_gyro = &imu_gyro;
+
+    static SPI_Instance_s status_led;
+    if (!init_spi(&status_led,
+                  &(Board_SPI_Config_s) {
+                      .handle = &hspi6, .cs_port = NULL, .cs_pin = 0u, .mode = SPI_XFER_IT}))
+    {
+        return "status_led";
+    }
+    resources->status_led = &status_led;
+
+    static UART_Instance_s debug_uart;
+    if (!init_uart(&debug_uart, &(Board_UART_Config_s) {.handle = &huart10, .mode = UART_XFER_IT}))
+    {
+        return "debug_uart";
+    }
+    resources->debug_uart = &debug_uart;
+
+    static PWM_Instance_s buzzer_pwm;
+    if (!init_pwm(&buzzer_pwm, &(Board_PWM_Config_s) {.handle = &htim12, .channel = TIM_CHANNEL_2}))
+    {
+        return "buzzer_pwm";
+    }
+    resources->buzzer_pwm = &buzzer_pwm;
+
+    static PWM_Instance_s imu_heater;
+    if (!init_pwm(&imu_heater, &(Board_PWM_Config_s) {.handle = &htim3, .channel = TIM_CHANNEL_4}))
+    {
+        return "imu_heater";
+    }
+    resources->imu_heater = &imu_heater;
+
+    static Flash_Instance_s param_flash;
+    if (!init_flash(&param_flash,
+                    &(Board_Flash_Config_s) {.first_sector = IMPL_STM32_FLASH_PARAM_SECTOR,
+                                             .sector_count = 1u}))
+    {
+        return "param_flash";
+    }
+    resources->param_flash = &param_flash;
+
+    return NULL;
+}
 
 bool Board_Init(void)
 {
-    if (s_init_attempted)
+    if (!s_init_attempted)
     {
-        return s_init_ok;
+        s_init_attempted = true;
+        s_failed         = bind_resources(&s_resources);
+        s_init_ok        = s_failed == NULL;
     }
-    s_init_attempted = true;
-
-#include BOARD_PERIPHERALS_FILE
-
-    s_init_ok = true;
-    return true;
+    return s_init_ok;
 }
-#undef BOARD_DEVICE
+
+const Board_Resources_s* Board_GetResources(void) { return s_init_ok ? &s_resources : NULL; }
 
 const char* Board_FailedDevice(void) { return s_failed; }
-
-/* ========================================================================= */
-/*  CAN node factory                                                         */
-/* ========================================================================= */
-
-/* Fixed and application-created CAN nodes share configuration and validation.
- * FDCAN1 and FDCAN2 keep the names the application already uses. FDCAN3 (PD12/PD13)
- * exists on this part and is initialised by CubeMX, but it is deliberately not
- * listed: adding a bus here is what creates its selector, and an enumerator for a
- * connector nothing is plugged into only invites a node to be created on it.
- *
- * FDCAN2 receives on FIFO 1, and that is not a detail this file can hide. CubeMX gave
- * FDCAN1 and FDCAN3 eight elements in receive FIFO 0 and none in FIFO 1, and FDCAN2
- * the reverse. A FIFO with zero elements does not exist, so a filter routed to it
- * discards every match — the backend therefore picks whichever FIFO the peripheral
- * actually has rather than alternating between them as the bxCAN driver did. Nothing
- * here has to change for that; it is recorded because a future CubeMX edit that
- * zeroes both FIFOs on a bus would make every node on it fail to come up, and this is
- * where a reader would look. */
-
-/** @brief Validate a CAN node and create its backend context without starting it. */
-static void* create_can_context(const Board_CAN_Config_s* config)
-{
-    /* Indexed by the same enum board.h declares, and the _Static_assert below is what
-     * keeps the two agreed now that no generator does it. Adding a bus is: one
-     * enumerator in board.h, one row here. Miscount and the build stops. */
-    static FDCAN_HandleTypeDef* const handle_of[] = {
-        [BOARD_CAN1] = &hfdcan1,
-        [BOARD_CAN2] = &hfdcan2,
-    };
-
-    _Static_assert((sizeof handle_of / sizeof handle_of[0]) == (size_t) BOARD_CAN_COUNT,
-                   "handle_of and Board_CANBus_e must list the same buses");
-
-    /* One unsigned compare covers both ends, including BOARD_CAN_COUNT itself — a
-     * valid enum constant a caller could reach by mistake. */
-    if (config == NULL || (unsigned) config->bus >= (sizeof handle_of / sizeof handle_of[0]) ||
-        config->tx_id > 0x7FFu || config->rx_id_first > config->rx_id_last ||
-        config->rx_id_last > 0x7FFu)
-    {
-        return NULL;
-    }
-
-    FDCAN_HandleTypeDef* handle = handle_of[config->bus];
-    return config->rx_id_first == config->rx_id_last
-               ? IMPL_STM32_CAN_CreateCtx(handle, config->tx_id, config->rx_id_first)
-               : IMPL_STM32_CAN_CreateCtxRange(handle, config->tx_id, config->rx_id_first,
-                                               config->rx_id_last);
-}
-
-CAN_Instance_s* Board_CANCreate(const Board_CAN_Config_s* config)
-{
-    void* ctx = create_can_context(config);
-    if (ctx == NULL)
-    {
-        return NULL;
-    }
-
-    /* Create, not Init: how many nodes exist is decided at runtime by the
-     * application, so there is no fixed storage to hand in. */
-    return PLAT_CAN_Create(IMPL_STM32_CAN_GetOps(), ctx);
-}

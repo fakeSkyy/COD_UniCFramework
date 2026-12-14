@@ -1,4 +1,0 @@
-/* The production list plus one device, with no board implementation edits. */
-#include "board_peripherals.def"
-
-BOARD_DEVICE(PWM, extra_pwm, ExtraPWM, init_pwm, .handle = &htim12, .channel = TIM_CHANNEL_4)

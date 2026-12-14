@@ -9,7 +9,6 @@
 
 #include <stddef.h>
 
-#include "board.h"
 #include "dev_dji_motor.h"
 #include "plat_can.h"
 #include "plat_dwt.h"
@@ -124,9 +123,9 @@ static void on_feedback(CAN_Instance_s* can, uint32_t id, const uint8_t* data, u
  *
  * @return true when both nodes came up and joined the bus.
  */
-static bool chassis_init(void)
+static bool chassis_init(DWT_Instance_s* clock, const CAN_Bus_s* can_bus)
 {
-    timebase = Board_Timebase();
+    timebase = clock;
 
     if (timebase == NULL)
     {
@@ -136,13 +135,16 @@ static bool chassis_init(void)
 
     /* The transmit node first, because DEV_DJIMotor_BusInit needs it before any motor
      * can be attached. */
-    static const Board_CAN_Config_s tx_config = {
-        .bus         = BOARD_CAN1,
+    if (can_bus == NULL)
+    {
+        return false;
+    }
+    const CAN_NodeConfig_s tx_config = {
         .tx_id       = CHASSIS_TX_ID,
         .rx_id_first = CHASSIS_TX_NODE_RX_ID,
         .rx_id_last  = CHASSIS_TX_NODE_RX_ID,
     };
-    CAN_Instance_s* tx = Board_CANCreate(&tx_config);
+    CAN_Instance_s* tx = PLAT_CAN_CreateNode(can_bus, &tx_config);
 
     if (tx == NULL)
     {
@@ -187,13 +189,12 @@ static bool chassis_init(void)
         return false;
     }
 
-    const Board_CAN_Config_s rx_config = {
-        .bus         = BOARD_CAN1,
+    const CAN_NodeConfig_s rx_config = {
         .tx_id       = CHASSIS_TX_ID,
         .rx_id_first = fb_first,
         .rx_id_last  = fb_last,
     };
-    rx_node = Board_CANCreate(&rx_config);
+    rx_node = PLAT_CAN_CreateNode(can_bus, &rx_config);
 
     if (rx_node == NULL)
     {
@@ -269,11 +270,11 @@ static void body(void* arg)
 /*  Public API                                                               */
 /* ========================================================================= */
 
-bool App_Chassis_StartTask(uint8_t priority)
+bool App_Chassis_StartTask(uint8_t priority, DWT_Instance_s* clock, const CAN_Bus_s* can_bus)
 {
     /* Bring-up before the task exists, so a failure means no task rather than a task
      * commanding motors whose feedback never arrives. */
-    if (!chassis_init())
+    if (!chassis_init(clock, can_bus))
     {
         return false;
     }

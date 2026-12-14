@@ -10,14 +10,46 @@ static const char* CMockString_App_Health_StartTask = "App_Health_StartTask";
 static const char* CMockString_App_Imu_StartTask = "App_Imu_StartTask";
 static const char* CMockString_App_Indicator_SetFault = "App_Indicator_SetFault";
 static const char* CMockString_App_Indicator_StartTask = "App_Indicator_StartTask";
+static const char* CMockString_App_Telemetry_Init = "App_Telemetry_Init";
+static const char* CMockString_Board_GetResources = "Board_GetResources";
 static const char* CMockString_PLAT_Task_FaultInit = "PLAT_Task_FaultInit";
 static const char* CMockString_PLAT_Task_StartScheduler = "PLAT_Task_StartScheduler";
 static const char* CMockString_UTIL_Log_Write = "UTIL_Log_Write";
+static const char* CMockString_buzzer_pwm = "buzzer_pwm";
+static const char* CMockString_can_bus = "can_bus";
+static const char* CMockString_clock = "clock";
 static const char* CMockString_code = "code";
 static const char* CMockString_fmt = "fmt";
+static const char* CMockString_led_spi = "led_spi";
 static const char* CMockString_level = "level";
 static const char* CMockString_priority = "priority";
+static const char* CMockString_resources = "resources";
 static const char* CMockString_tag = "tag";
+static const char* CMockString_timebase = "timebase";
+static const char* CMockString_uart = "uart";
+
+typedef struct _CMOCK_Board_GetResources_CALL_INSTANCE
+{
+  UNITY_LINE_TYPE LineNumber;
+  char ExpectAnyArgsBool;
+  const Board_Resources_s* ReturnVal;
+  int CallOrder;
+
+} CMOCK_Board_GetResources_CALL_INSTANCE;
+
+typedef struct _CMOCK_App_Telemetry_Init_CALL_INSTANCE
+{
+  UNITY_LINE_TYPE LineNumber;
+  char ExpectAnyArgsBool;
+  bool ReturnVal;
+  int CallOrder;
+  UART_Instance_s* Expected_uart;
+  char ReturnThruPtr_uart_Used;
+  UART_Instance_s const* ReturnThruPtr_uart_Val;
+  size_t ReturnThruPtr_uart_Size;
+  char IgnoreArg_uart;
+
+} CMOCK_App_Telemetry_Init_CALL_INSTANCE;
 
 typedef struct _CMOCK_PLAT_Task_FaultInit_CALL_INSTANCE
 {
@@ -34,7 +66,17 @@ typedef struct _CMOCK_App_Indicator_StartTask_CALL_INSTANCE
   bool ReturnVal;
   int CallOrder;
   uint8_t Expected_priority;
+  SPI_Instance_s* Expected_led_spi;
+  PWM_Instance_s* Expected_buzzer_pwm;
+  char ReturnThruPtr_led_spi_Used;
+  SPI_Instance_s const* ReturnThruPtr_led_spi_Val;
+  size_t ReturnThruPtr_led_spi_Size;
+  char ReturnThruPtr_buzzer_pwm_Used;
+  PWM_Instance_s const* ReturnThruPtr_buzzer_pwm_Val;
+  size_t ReturnThruPtr_buzzer_pwm_Size;
   char IgnoreArg_priority;
+  char IgnoreArg_led_spi;
+  char IgnoreArg_buzzer_pwm;
 
 } CMOCK_App_Indicator_StartTask_CALL_INSTANCE;
 
@@ -45,7 +87,12 @@ typedef struct _CMOCK_App_Health_StartTask_CALL_INSTANCE
   bool ReturnVal;
   int CallOrder;
   uint8_t Expected_priority;
+  DWT_Instance_s* Expected_timebase;
+  char ReturnThruPtr_timebase_Used;
+  DWT_Instance_s const* ReturnThruPtr_timebase_Val;
+  size_t ReturnThruPtr_timebase_Size;
   char IgnoreArg_priority;
+  char IgnoreArg_timebase;
 
 } CMOCK_App_Health_StartTask_CALL_INSTANCE;
 
@@ -56,7 +103,9 @@ typedef struct _CMOCK_App_Imu_StartTask_CALL_INSTANCE
   bool ReturnVal;
   int CallOrder;
   uint8_t Expected_priority;
+  const App_Imu_Resources_s* Expected_resources;
   char IgnoreArg_priority;
+  char IgnoreArg_resources;
 
 } CMOCK_App_Imu_StartTask_CALL_INSTANCE;
 
@@ -67,7 +116,14 @@ typedef struct _CMOCK_App_Chassis_StartTask_CALL_INSTANCE
   bool ReturnVal;
   int CallOrder;
   uint8_t Expected_priority;
+  DWT_Instance_s* Expected_clock;
+  const CAN_Bus_s* Expected_can_bus;
+  char ReturnThruPtr_clock_Used;
+  DWT_Instance_s const* ReturnThruPtr_clock_Val;
+  size_t ReturnThruPtr_clock_Size;
   char IgnoreArg_priority;
+  char IgnoreArg_clock;
+  char IgnoreArg_can_bus;
 
 } CMOCK_App_Chassis_StartTask_CALL_INSTANCE;
 
@@ -106,6 +162,18 @@ typedef struct _CMOCK_UTIL_Log_Write_CALL_INSTANCE
 
 static struct mock_tasks_depsInstance
 {
+  char Board_GetResources_IgnoreBool;
+  const Board_Resources_s* Board_GetResources_FinalReturn;
+  char Board_GetResources_CallbackBool;
+  CMOCK_Board_GetResources_CALLBACK Board_GetResources_CallbackFunctionPointer;
+  int Board_GetResources_CallbackCalls;
+  CMOCK_MEM_INDEX_TYPE Board_GetResources_CallInstance;
+  char App_Telemetry_Init_IgnoreBool;
+  bool App_Telemetry_Init_FinalReturn;
+  char App_Telemetry_Init_CallbackBool;
+  CMOCK_App_Telemetry_Init_CALLBACK App_Telemetry_Init_CallbackFunctionPointer;
+  int App_Telemetry_Init_CallbackCalls;
+  CMOCK_MEM_INDEX_TYPE App_Telemetry_Init_CallInstance;
   char PLAT_Task_FaultInit_IgnoreBool;
   char PLAT_Task_FaultInit_CallbackBool;
   CMOCK_PLAT_Task_FaultInit_CALLBACK PLAT_Task_FaultInit_CallbackFunctionPointer;
@@ -160,6 +228,32 @@ void mock_tasks_deps_Verify(void)
 {
   UNITY_LINE_TYPE cmock_line = TEST_LINE_NUM;
   CMOCK_MEM_INDEX_TYPE call_instance;
+  call_instance = Mock.Board_GetResources_CallInstance;
+  if (Mock.Board_GetResources_IgnoreBool)
+    call_instance = CMOCK_GUTS_NONE;
+  if (CMOCK_GUTS_NONE != call_instance)
+  {
+    UNITY_SET_DETAIL(CMockString_Board_GetResources);
+    UNITY_TEST_FAIL(cmock_line, CMockStringCalledLess);
+  }
+  if (Mock.Board_GetResources_CallbackFunctionPointer != NULL)
+  {
+    call_instance = CMOCK_GUTS_NONE;
+    (void)call_instance;
+  }
+  call_instance = Mock.App_Telemetry_Init_CallInstance;
+  if (Mock.App_Telemetry_Init_IgnoreBool)
+    call_instance = CMOCK_GUTS_NONE;
+  if (CMOCK_GUTS_NONE != call_instance)
+  {
+    UNITY_SET_DETAIL(CMockString_App_Telemetry_Init);
+    UNITY_TEST_FAIL(cmock_line, CMockStringCalledLess);
+  }
+  if (Mock.App_Telemetry_Init_CallbackFunctionPointer != NULL)
+  {
+    call_instance = CMOCK_GUTS_NONE;
+    (void)call_instance;
+  }
   call_instance = Mock.PLAT_Task_FaultInit_CallInstance;
   if (Mock.PLAT_Task_FaultInit_IgnoreBool)
     call_instance = CMOCK_GUTS_NONE;
@@ -279,6 +373,266 @@ void mock_tasks_deps_Destroy(void)
   GlobalVerifyOrder = 0;
 }
 
+const Board_Resources_s* Board_GetResources(void)
+{
+  UNITY_LINE_TYPE cmock_line = TEST_LINE_NUM;
+  CMOCK_Board_GetResources_CALL_INSTANCE* cmock_call_instance;
+  UNITY_SET_DETAIL(CMockString_Board_GetResources);
+  cmock_call_instance = (CMOCK_Board_GetResources_CALL_INSTANCE*)CMock_Guts_GetAddressFor(Mock.Board_GetResources_CallInstance);
+  Mock.Board_GetResources_CallInstance = CMock_Guts_MemNext(Mock.Board_GetResources_CallInstance);
+  if (Mock.Board_GetResources_IgnoreBool)
+  {
+    UNITY_CLR_DETAILS();
+    if (cmock_call_instance == NULL)
+      return Mock.Board_GetResources_FinalReturn;
+    Mock.Board_GetResources_FinalReturn = cmock_call_instance->ReturnVal;
+    return cmock_call_instance->ReturnVal;
+  }
+  if (!Mock.Board_GetResources_CallbackBool &&
+      Mock.Board_GetResources_CallbackFunctionPointer != NULL)
+  {
+    const Board_Resources_s* cmock_cb_ret = Mock.Board_GetResources_CallbackFunctionPointer(Mock.Board_GetResources_CallbackCalls++);
+    UNITY_CLR_DETAILS();
+    return cmock_cb_ret;
+  }
+  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringCalledMore);
+  cmock_line = cmock_call_instance->LineNumber;
+  if (cmock_call_instance->CallOrder > ++GlobalVerifyOrder)
+    UNITY_TEST_FAIL(cmock_line, CMockStringCalledEarly);
+  if (cmock_call_instance->CallOrder < GlobalVerifyOrder)
+    UNITY_TEST_FAIL(cmock_line, CMockStringCalledLate);
+  if (Mock.Board_GetResources_CallbackFunctionPointer != NULL)
+  {
+    UNITY_SET_DETAIL(CMockString_Board_GetResources);
+    cmock_call_instance->ReturnVal = Mock.Board_GetResources_CallbackFunctionPointer(Mock.Board_GetResources_CallbackCalls++);
+  }
+  UNITY_CLR_DETAILS();
+  return cmock_call_instance->ReturnVal;
+}
+
+void Board_GetResources_CMockIgnoreAndReturn(UNITY_LINE_TYPE cmock_line, const Board_Resources_s* cmock_to_return)
+{
+  CMOCK_MEM_INDEX_TYPE cmock_guts_index = CMock_Guts_MemNew(sizeof(CMOCK_Board_GetResources_CALL_INSTANCE));
+  CMOCK_Board_GetResources_CALL_INSTANCE* cmock_call_instance = (CMOCK_Board_GetResources_CALL_INSTANCE*)CMock_Guts_GetAddressFor(cmock_guts_index);
+  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringOutOfMemory);
+  memset(cmock_call_instance, 0, sizeof(*cmock_call_instance));
+  Mock.Board_GetResources_CallInstance = CMock_Guts_MemChain(Mock.Board_GetResources_CallInstance, cmock_guts_index);
+  Mock.Board_GetResources_IgnoreBool = (char)0;
+  cmock_call_instance->LineNumber = cmock_line;
+  cmock_call_instance->ExpectAnyArgsBool = (char)0;
+  cmock_call_instance->ReturnVal = cmock_to_return;
+  Mock.Board_GetResources_IgnoreBool = (char)1;
+}
+
+void Board_GetResources_CMockStopIgnore(void)
+{
+  if(Mock.Board_GetResources_IgnoreBool)
+    Mock.Board_GetResources_CallInstance = CMock_Guts_MemNext(Mock.Board_GetResources_CallInstance);
+  Mock.Board_GetResources_IgnoreBool = (char)0;
+}
+
+void Board_GetResources_CMockExpectAndReturn(UNITY_LINE_TYPE cmock_line, const Board_Resources_s* cmock_to_return)
+{
+  CMOCK_MEM_INDEX_TYPE cmock_guts_index = CMock_Guts_MemNew(sizeof(CMOCK_Board_GetResources_CALL_INSTANCE));
+  CMOCK_Board_GetResources_CALL_INSTANCE* cmock_call_instance = (CMOCK_Board_GetResources_CALL_INSTANCE*)CMock_Guts_GetAddressFor(cmock_guts_index);
+  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringOutOfMemory);
+  memset(cmock_call_instance, 0, sizeof(*cmock_call_instance));
+  Mock.Board_GetResources_CallInstance = CMock_Guts_MemChain(Mock.Board_GetResources_CallInstance, cmock_guts_index);
+  Mock.Board_GetResources_IgnoreBool = (char)0;
+  cmock_call_instance->LineNumber = cmock_line;
+  cmock_call_instance->CallOrder = ++GlobalExpectCount;
+  cmock_call_instance->ExpectAnyArgsBool = (char)0;
+  cmock_call_instance->ReturnVal = cmock_to_return;
+}
+
+void Board_GetResources_AddCallback(CMOCK_Board_GetResources_CALLBACK Callback)
+{
+  Mock.Board_GetResources_IgnoreBool = (char)0;
+  Mock.Board_GetResources_CallbackBool = (char)1;
+  Mock.Board_GetResources_CallbackCalls = 0;
+  Mock.Board_GetResources_CallbackFunctionPointer = Callback;
+}
+
+int Board_GetResources_CallCount(void)
+{
+  return Mock.Board_GetResources_CallbackCalls;
+}
+
+void Board_GetResources_Stub(CMOCK_Board_GetResources_CALLBACK Callback)
+{
+  Mock.Board_GetResources_IgnoreBool = (char)0;
+  Mock.Board_GetResources_CallbackBool = (char)0;
+  Mock.Board_GetResources_CallbackCalls = 0;
+  Mock.Board_GetResources_CallbackFunctionPointer = Callback;
+}
+
+bool App_Telemetry_Init(UART_Instance_s* uart)
+{
+  UNITY_LINE_TYPE cmock_line = TEST_LINE_NUM;
+  CMOCK_App_Telemetry_Init_CALL_INSTANCE* cmock_call_instance;
+  UNITY_SET_DETAIL(CMockString_App_Telemetry_Init);
+  cmock_call_instance = (CMOCK_App_Telemetry_Init_CALL_INSTANCE*)CMock_Guts_GetAddressFor(Mock.App_Telemetry_Init_CallInstance);
+  Mock.App_Telemetry_Init_CallInstance = CMock_Guts_MemNext(Mock.App_Telemetry_Init_CallInstance);
+  if (Mock.App_Telemetry_Init_IgnoreBool && cmock_call_instance != NULL &&
+      cmock_call_instance->ReturnThruPtr_uart_Used)
+  {
+    UNITY_TEST_ASSERT_NOT_NULL(uart, cmock_line, CMockStringPtrIsNULL);
+    CMOCK_MEMCPY((void*)uart, (const void*)cmock_call_instance->ReturnThruPtr_uart_Val,
+      cmock_call_instance->ReturnThruPtr_uart_Size);
+  }
+  if (Mock.App_Telemetry_Init_IgnoreBool)
+  {
+    UNITY_CLR_DETAILS();
+    if (cmock_call_instance == NULL)
+      return Mock.App_Telemetry_Init_FinalReturn;
+    Mock.App_Telemetry_Init_FinalReturn = cmock_call_instance->ReturnVal;
+    return cmock_call_instance->ReturnVal;
+  }
+  if (!Mock.App_Telemetry_Init_CallbackBool &&
+      Mock.App_Telemetry_Init_CallbackFunctionPointer != NULL)
+  {
+    bool cmock_cb_ret = Mock.App_Telemetry_Init_CallbackFunctionPointer(uart, Mock.App_Telemetry_Init_CallbackCalls++);
+    UNITY_CLR_DETAILS();
+    return cmock_cb_ret;
+  }
+  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringCalledMore);
+  cmock_line = cmock_call_instance->LineNumber;
+  if (cmock_call_instance->CallOrder > ++GlobalVerifyOrder)
+    UNITY_TEST_FAIL(cmock_line, CMockStringCalledEarly);
+  if (cmock_call_instance->CallOrder < GlobalVerifyOrder)
+    UNITY_TEST_FAIL(cmock_line, CMockStringCalledLate);
+  if (!cmock_call_instance->ExpectAnyArgsBool)
+  {
+  if (!cmock_call_instance->IgnoreArg_uart)
+  {
+    UNITY_SET_DETAILS(CMockString_App_Telemetry_Init,CMockString_uart);
+    UNITY_TEST_ASSERT_EQUAL_MEMORY(cmock_call_instance->Expected_uart, uart, sizeof(UART_Instance_s), cmock_line, CMockStringMismatch);
+  }
+  }
+  if (Mock.App_Telemetry_Init_CallbackFunctionPointer != NULL)
+  {
+    UNITY_SET_DETAIL(CMockString_App_Telemetry_Init);
+    cmock_call_instance->ReturnVal = Mock.App_Telemetry_Init_CallbackFunctionPointer(uart, Mock.App_Telemetry_Init_CallbackCalls++);
+  }
+  if (cmock_call_instance->ReturnThruPtr_uart_Used)
+  {
+    UNITY_TEST_ASSERT_NOT_NULL(uart, cmock_line, CMockStringPtrIsNULL);
+    CMOCK_MEMCPY((void*)uart, (const void*)cmock_call_instance->ReturnThruPtr_uart_Val,
+      cmock_call_instance->ReturnThruPtr_uart_Size);
+  }
+  UNITY_CLR_DETAILS();
+  return cmock_call_instance->ReturnVal;
+}
+
+void CMockExpectParameters_App_Telemetry_Init(CMOCK_App_Telemetry_Init_CALL_INSTANCE* cmock_call_instance, UART_Instance_s* uart);
+void CMockExpectParameters_App_Telemetry_Init(CMOCK_App_Telemetry_Init_CALL_INSTANCE* cmock_call_instance, UART_Instance_s* uart)
+{
+  cmock_call_instance->Expected_uart = uart;
+  cmock_call_instance->IgnoreArg_uart = 0;
+  cmock_call_instance->ReturnThruPtr_uart_Used = 0;
+}
+
+void App_Telemetry_Init_CMockIgnoreAndReturn(UNITY_LINE_TYPE cmock_line, bool cmock_to_return)
+{
+  CMOCK_MEM_INDEX_TYPE cmock_guts_index = CMock_Guts_MemNew(sizeof(CMOCK_App_Telemetry_Init_CALL_INSTANCE));
+  CMOCK_App_Telemetry_Init_CALL_INSTANCE* cmock_call_instance = (CMOCK_App_Telemetry_Init_CALL_INSTANCE*)CMock_Guts_GetAddressFor(cmock_guts_index);
+  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringOutOfMemory);
+  memset(cmock_call_instance, 0, sizeof(*cmock_call_instance));
+  Mock.App_Telemetry_Init_CallInstance = CMock_Guts_MemChain(Mock.App_Telemetry_Init_CallInstance, cmock_guts_index);
+  Mock.App_Telemetry_Init_IgnoreBool = (char)0;
+  cmock_call_instance->LineNumber = cmock_line;
+  cmock_call_instance->ExpectAnyArgsBool = (char)0;
+  cmock_call_instance->ReturnVal = cmock_to_return;
+  Mock.App_Telemetry_Init_IgnoreBool = (char)1;
+}
+
+void App_Telemetry_Init_CMockStopIgnore(void)
+{
+  if(Mock.App_Telemetry_Init_IgnoreBool)
+    Mock.App_Telemetry_Init_CallInstance = CMock_Guts_MemNext(Mock.App_Telemetry_Init_CallInstance);
+  Mock.App_Telemetry_Init_IgnoreBool = (char)0;
+}
+
+void App_Telemetry_Init_CMockExpectAnyArgsAndReturn(UNITY_LINE_TYPE cmock_line, bool cmock_to_return)
+{
+  CMOCK_MEM_INDEX_TYPE cmock_guts_index = CMock_Guts_MemNew(sizeof(CMOCK_App_Telemetry_Init_CALL_INSTANCE));
+  CMOCK_App_Telemetry_Init_CALL_INSTANCE* cmock_call_instance = (CMOCK_App_Telemetry_Init_CALL_INSTANCE*)CMock_Guts_GetAddressFor(cmock_guts_index);
+  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringOutOfMemory);
+  memset(cmock_call_instance, 0, sizeof(*cmock_call_instance));
+  Mock.App_Telemetry_Init_CallInstance = CMock_Guts_MemChain(Mock.App_Telemetry_Init_CallInstance, cmock_guts_index);
+  Mock.App_Telemetry_Init_IgnoreBool = (char)0;
+  cmock_call_instance->LineNumber = cmock_line;
+  cmock_call_instance->CallOrder = ++GlobalExpectCount;
+  cmock_call_instance->ExpectAnyArgsBool = (char)0;
+  cmock_call_instance->ReturnVal = cmock_to_return;
+  cmock_call_instance->ExpectAnyArgsBool = (char)1;
+}
+
+void App_Telemetry_Init_CMockExpectAndReturn(UNITY_LINE_TYPE cmock_line, UART_Instance_s* uart, bool cmock_to_return)
+{
+  CMOCK_MEM_INDEX_TYPE cmock_guts_index = CMock_Guts_MemNew(sizeof(CMOCK_App_Telemetry_Init_CALL_INSTANCE));
+  CMOCK_App_Telemetry_Init_CALL_INSTANCE* cmock_call_instance = (CMOCK_App_Telemetry_Init_CALL_INSTANCE*)CMock_Guts_GetAddressFor(cmock_guts_index);
+  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringOutOfMemory);
+  memset(cmock_call_instance, 0, sizeof(*cmock_call_instance));
+  Mock.App_Telemetry_Init_CallInstance = CMock_Guts_MemChain(Mock.App_Telemetry_Init_CallInstance, cmock_guts_index);
+  Mock.App_Telemetry_Init_IgnoreBool = (char)0;
+  cmock_call_instance->LineNumber = cmock_line;
+  cmock_call_instance->CallOrder = ++GlobalExpectCount;
+  cmock_call_instance->ExpectAnyArgsBool = (char)0;
+  CMockExpectParameters_App_Telemetry_Init(cmock_call_instance, uart);
+  cmock_call_instance->ReturnVal = cmock_to_return;
+}
+
+void App_Telemetry_Init_AddCallback(CMOCK_App_Telemetry_Init_CALLBACK Callback)
+{
+  Mock.App_Telemetry_Init_IgnoreBool = (char)0;
+  Mock.App_Telemetry_Init_CallbackBool = (char)1;
+  Mock.App_Telemetry_Init_CallbackCalls = 0;
+  Mock.App_Telemetry_Init_CallbackFunctionPointer = Callback;
+}
+
+int App_Telemetry_Init_CallCount(void)
+{
+  return Mock.App_Telemetry_Init_CallbackCalls;
+}
+
+void App_Telemetry_Init_Stub(CMOCK_App_Telemetry_Init_CALLBACK Callback)
+{
+  Mock.App_Telemetry_Init_IgnoreBool = (char)0;
+  Mock.App_Telemetry_Init_CallbackBool = (char)0;
+  Mock.App_Telemetry_Init_CallbackCalls = 0;
+  Mock.App_Telemetry_Init_CallbackFunctionPointer = Callback;
+}
+
+void App_Telemetry_Init_CMockReturnMemThruPtr_uart(UNITY_LINE_TYPE cmock_line, UART_Instance_s const* uart, size_t cmock_size)
+{
+  CMOCK_App_Telemetry_Init_CALL_INSTANCE* cmock_call_instance = (CMOCK_App_Telemetry_Init_CALL_INSTANCE*)CMock_Guts_GetAddressFor(CMock_Guts_MemEndOfChain(Mock.App_Telemetry_Init_CallInstance));
+  if (Mock.App_Telemetry_Init_IgnoreBool &&
+      (cmock_call_instance == NULL || cmock_call_instance->ReturnThruPtr_uart_Used))
+  {
+    CMOCK_MEM_INDEX_TYPE cmock_guts_index = CMock_Guts_MemNew(sizeof(CMOCK_App_Telemetry_Init_CALL_INSTANCE));
+    CMOCK_App_Telemetry_Init_CALL_INSTANCE* new_instance = (CMOCK_App_Telemetry_Init_CALL_INSTANCE*)CMock_Guts_GetAddressFor(cmock_guts_index);
+    UNITY_TEST_ASSERT_NOT_NULL(new_instance, cmock_line, CMockStringOutOfMemory);
+    memset(new_instance, 0, sizeof(*new_instance));
+    new_instance->LineNumber = cmock_line;
+    if (cmock_call_instance != NULL)
+      new_instance->ReturnVal = cmock_call_instance->ReturnVal;
+    Mock.App_Telemetry_Init_CallInstance = CMock_Guts_MemChain(Mock.App_Telemetry_Init_CallInstance, cmock_guts_index);
+    cmock_call_instance = new_instance;
+  }
+  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringPtrPreExp);
+  cmock_call_instance->ReturnThruPtr_uart_Used = 1;
+  cmock_call_instance->ReturnThruPtr_uart_Val = uart;
+  cmock_call_instance->ReturnThruPtr_uart_Size = cmock_size;
+}
+
+void App_Telemetry_Init_CMockIgnoreArg_uart(UNITY_LINE_TYPE cmock_line)
+{
+  CMOCK_App_Telemetry_Init_CALL_INSTANCE* cmock_call_instance = (CMOCK_App_Telemetry_Init_CALL_INSTANCE*)CMock_Guts_GetAddressFor(CMock_Guts_MemEndOfChain(Mock.App_Telemetry_Init_CallInstance));
+  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringIgnPreExp);
+  cmock_call_instance->IgnoreArg_uart = 1;
+}
+
 void PLAT_Task_FaultInit(void)
 {
   UNITY_LINE_TYPE cmock_line = TEST_LINE_NUM;
@@ -356,13 +710,27 @@ void PLAT_Task_FaultInit_Stub(CMOCK_PLAT_Task_FaultInit_CALLBACK Callback)
   Mock.PLAT_Task_FaultInit_CallbackFunctionPointer = Callback;
 }
 
-bool App_Indicator_StartTask(uint8_t priority)
+bool App_Indicator_StartTask(uint8_t priority, SPI_Instance_s* led_spi, PWM_Instance_s* buzzer_pwm)
 {
   UNITY_LINE_TYPE cmock_line = TEST_LINE_NUM;
   CMOCK_App_Indicator_StartTask_CALL_INSTANCE* cmock_call_instance;
   UNITY_SET_DETAIL(CMockString_App_Indicator_StartTask);
   cmock_call_instance = (CMOCK_App_Indicator_StartTask_CALL_INSTANCE*)CMock_Guts_GetAddressFor(Mock.App_Indicator_StartTask_CallInstance);
   Mock.App_Indicator_StartTask_CallInstance = CMock_Guts_MemNext(Mock.App_Indicator_StartTask_CallInstance);
+  if (Mock.App_Indicator_StartTask_IgnoreBool && cmock_call_instance != NULL &&
+      cmock_call_instance->ReturnThruPtr_led_spi_Used)
+  {
+    UNITY_TEST_ASSERT_NOT_NULL(led_spi, cmock_line, CMockStringPtrIsNULL);
+    CMOCK_MEMCPY((void*)led_spi, (const void*)cmock_call_instance->ReturnThruPtr_led_spi_Val,
+      cmock_call_instance->ReturnThruPtr_led_spi_Size);
+  }
+  if (Mock.App_Indicator_StartTask_IgnoreBool && cmock_call_instance != NULL &&
+      cmock_call_instance->ReturnThruPtr_buzzer_pwm_Used)
+  {
+    UNITY_TEST_ASSERT_NOT_NULL(buzzer_pwm, cmock_line, CMockStringPtrIsNULL);
+    CMOCK_MEMCPY((void*)buzzer_pwm, (const void*)cmock_call_instance->ReturnThruPtr_buzzer_pwm_Val,
+      cmock_call_instance->ReturnThruPtr_buzzer_pwm_Size);
+  }
   if (Mock.App_Indicator_StartTask_IgnoreBool)
   {
     UNITY_CLR_DETAILS();
@@ -374,7 +742,7 @@ bool App_Indicator_StartTask(uint8_t priority)
   if (!Mock.App_Indicator_StartTask_CallbackBool &&
       Mock.App_Indicator_StartTask_CallbackFunctionPointer != NULL)
   {
-    bool cmock_cb_ret = Mock.App_Indicator_StartTask_CallbackFunctionPointer(priority, Mock.App_Indicator_StartTask_CallbackCalls++);
+    bool cmock_cb_ret = Mock.App_Indicator_StartTask_CallbackFunctionPointer(priority, led_spi, buzzer_pwm, Mock.App_Indicator_StartTask_CallbackCalls++);
     UNITY_CLR_DETAILS();
     return cmock_cb_ret;
   }
@@ -391,21 +759,49 @@ bool App_Indicator_StartTask(uint8_t priority)
     UNITY_SET_DETAILS(CMockString_App_Indicator_StartTask,CMockString_priority);
     UNITY_TEST_ASSERT_EQUAL_HEX8(cmock_call_instance->Expected_priority, priority, cmock_line, CMockStringMismatch);
   }
+  if (!cmock_call_instance->IgnoreArg_led_spi)
+  {
+    UNITY_SET_DETAILS(CMockString_App_Indicator_StartTask,CMockString_led_spi);
+    UNITY_TEST_ASSERT_EQUAL_MEMORY(cmock_call_instance->Expected_led_spi, led_spi, sizeof(SPI_Instance_s), cmock_line, CMockStringMismatch);
+  }
+  if (!cmock_call_instance->IgnoreArg_buzzer_pwm)
+  {
+    UNITY_SET_DETAILS(CMockString_App_Indicator_StartTask,CMockString_buzzer_pwm);
+    UNITY_TEST_ASSERT_EQUAL_MEMORY(cmock_call_instance->Expected_buzzer_pwm, buzzer_pwm, sizeof(PWM_Instance_s), cmock_line, CMockStringMismatch);
+  }
   }
   if (Mock.App_Indicator_StartTask_CallbackFunctionPointer != NULL)
   {
     UNITY_SET_DETAIL(CMockString_App_Indicator_StartTask);
-    cmock_call_instance->ReturnVal = Mock.App_Indicator_StartTask_CallbackFunctionPointer(priority, Mock.App_Indicator_StartTask_CallbackCalls++);
+    cmock_call_instance->ReturnVal = Mock.App_Indicator_StartTask_CallbackFunctionPointer(priority, led_spi, buzzer_pwm, Mock.App_Indicator_StartTask_CallbackCalls++);
+  }
+  if (cmock_call_instance->ReturnThruPtr_led_spi_Used)
+  {
+    UNITY_TEST_ASSERT_NOT_NULL(led_spi, cmock_line, CMockStringPtrIsNULL);
+    CMOCK_MEMCPY((void*)led_spi, (const void*)cmock_call_instance->ReturnThruPtr_led_spi_Val,
+      cmock_call_instance->ReturnThruPtr_led_spi_Size);
+  }
+  if (cmock_call_instance->ReturnThruPtr_buzzer_pwm_Used)
+  {
+    UNITY_TEST_ASSERT_NOT_NULL(buzzer_pwm, cmock_line, CMockStringPtrIsNULL);
+    CMOCK_MEMCPY((void*)buzzer_pwm, (const void*)cmock_call_instance->ReturnThruPtr_buzzer_pwm_Val,
+      cmock_call_instance->ReturnThruPtr_buzzer_pwm_Size);
   }
   UNITY_CLR_DETAILS();
   return cmock_call_instance->ReturnVal;
 }
 
-void CMockExpectParameters_App_Indicator_StartTask(CMOCK_App_Indicator_StartTask_CALL_INSTANCE* cmock_call_instance, uint8_t priority);
-void CMockExpectParameters_App_Indicator_StartTask(CMOCK_App_Indicator_StartTask_CALL_INSTANCE* cmock_call_instance, uint8_t priority)
+void CMockExpectParameters_App_Indicator_StartTask(CMOCK_App_Indicator_StartTask_CALL_INSTANCE* cmock_call_instance, uint8_t priority, SPI_Instance_s* led_spi, PWM_Instance_s* buzzer_pwm);
+void CMockExpectParameters_App_Indicator_StartTask(CMOCK_App_Indicator_StartTask_CALL_INSTANCE* cmock_call_instance, uint8_t priority, SPI_Instance_s* led_spi, PWM_Instance_s* buzzer_pwm)
 {
   cmock_call_instance->Expected_priority = priority;
   cmock_call_instance->IgnoreArg_priority = 0;
+  cmock_call_instance->Expected_led_spi = led_spi;
+  cmock_call_instance->IgnoreArg_led_spi = 0;
+  cmock_call_instance->ReturnThruPtr_led_spi_Used = 0;
+  cmock_call_instance->Expected_buzzer_pwm = buzzer_pwm;
+  cmock_call_instance->IgnoreArg_buzzer_pwm = 0;
+  cmock_call_instance->ReturnThruPtr_buzzer_pwm_Used = 0;
 }
 
 void App_Indicator_StartTask_CMockIgnoreAndReturn(UNITY_LINE_TYPE cmock_line, bool cmock_to_return)
@@ -444,7 +840,7 @@ void App_Indicator_StartTask_CMockExpectAnyArgsAndReturn(UNITY_LINE_TYPE cmock_l
   cmock_call_instance->ExpectAnyArgsBool = (char)1;
 }
 
-void App_Indicator_StartTask_CMockExpectAndReturn(UNITY_LINE_TYPE cmock_line, uint8_t priority, bool cmock_to_return)
+void App_Indicator_StartTask_CMockExpectAndReturn(UNITY_LINE_TYPE cmock_line, uint8_t priority, SPI_Instance_s* led_spi, PWM_Instance_s* buzzer_pwm, bool cmock_to_return)
 {
   CMOCK_MEM_INDEX_TYPE cmock_guts_index = CMock_Guts_MemNew(sizeof(CMOCK_App_Indicator_StartTask_CALL_INSTANCE));
   CMOCK_App_Indicator_StartTask_CALL_INSTANCE* cmock_call_instance = (CMOCK_App_Indicator_StartTask_CALL_INSTANCE*)CMock_Guts_GetAddressFor(cmock_guts_index);
@@ -455,7 +851,7 @@ void App_Indicator_StartTask_CMockExpectAndReturn(UNITY_LINE_TYPE cmock_line, ui
   cmock_call_instance->LineNumber = cmock_line;
   cmock_call_instance->CallOrder = ++GlobalExpectCount;
   cmock_call_instance->ExpectAnyArgsBool = (char)0;
-  CMockExpectParameters_App_Indicator_StartTask(cmock_call_instance, priority);
+  CMockExpectParameters_App_Indicator_StartTask(cmock_call_instance, priority, led_spi, buzzer_pwm);
   cmock_call_instance->ReturnVal = cmock_to_return;
 }
 
@@ -480,6 +876,50 @@ void App_Indicator_StartTask_Stub(CMOCK_App_Indicator_StartTask_CALLBACK Callbac
   Mock.App_Indicator_StartTask_CallbackFunctionPointer = Callback;
 }
 
+void App_Indicator_StartTask_CMockReturnMemThruPtr_led_spi(UNITY_LINE_TYPE cmock_line, SPI_Instance_s const* led_spi, size_t cmock_size)
+{
+  CMOCK_App_Indicator_StartTask_CALL_INSTANCE* cmock_call_instance = (CMOCK_App_Indicator_StartTask_CALL_INSTANCE*)CMock_Guts_GetAddressFor(CMock_Guts_MemEndOfChain(Mock.App_Indicator_StartTask_CallInstance));
+  if (Mock.App_Indicator_StartTask_IgnoreBool &&
+      (cmock_call_instance == NULL || cmock_call_instance->ReturnThruPtr_led_spi_Used))
+  {
+    CMOCK_MEM_INDEX_TYPE cmock_guts_index = CMock_Guts_MemNew(sizeof(CMOCK_App_Indicator_StartTask_CALL_INSTANCE));
+    CMOCK_App_Indicator_StartTask_CALL_INSTANCE* new_instance = (CMOCK_App_Indicator_StartTask_CALL_INSTANCE*)CMock_Guts_GetAddressFor(cmock_guts_index);
+    UNITY_TEST_ASSERT_NOT_NULL(new_instance, cmock_line, CMockStringOutOfMemory);
+    memset(new_instance, 0, sizeof(*new_instance));
+    new_instance->LineNumber = cmock_line;
+    if (cmock_call_instance != NULL)
+      new_instance->ReturnVal = cmock_call_instance->ReturnVal;
+    Mock.App_Indicator_StartTask_CallInstance = CMock_Guts_MemChain(Mock.App_Indicator_StartTask_CallInstance, cmock_guts_index);
+    cmock_call_instance = new_instance;
+  }
+  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringPtrPreExp);
+  cmock_call_instance->ReturnThruPtr_led_spi_Used = 1;
+  cmock_call_instance->ReturnThruPtr_led_spi_Val = led_spi;
+  cmock_call_instance->ReturnThruPtr_led_spi_Size = cmock_size;
+}
+
+void App_Indicator_StartTask_CMockReturnMemThruPtr_buzzer_pwm(UNITY_LINE_TYPE cmock_line, PWM_Instance_s const* buzzer_pwm, size_t cmock_size)
+{
+  CMOCK_App_Indicator_StartTask_CALL_INSTANCE* cmock_call_instance = (CMOCK_App_Indicator_StartTask_CALL_INSTANCE*)CMock_Guts_GetAddressFor(CMock_Guts_MemEndOfChain(Mock.App_Indicator_StartTask_CallInstance));
+  if (Mock.App_Indicator_StartTask_IgnoreBool &&
+      (cmock_call_instance == NULL || cmock_call_instance->ReturnThruPtr_buzzer_pwm_Used))
+  {
+    CMOCK_MEM_INDEX_TYPE cmock_guts_index = CMock_Guts_MemNew(sizeof(CMOCK_App_Indicator_StartTask_CALL_INSTANCE));
+    CMOCK_App_Indicator_StartTask_CALL_INSTANCE* new_instance = (CMOCK_App_Indicator_StartTask_CALL_INSTANCE*)CMock_Guts_GetAddressFor(cmock_guts_index);
+    UNITY_TEST_ASSERT_NOT_NULL(new_instance, cmock_line, CMockStringOutOfMemory);
+    memset(new_instance, 0, sizeof(*new_instance));
+    new_instance->LineNumber = cmock_line;
+    if (cmock_call_instance != NULL)
+      new_instance->ReturnVal = cmock_call_instance->ReturnVal;
+    Mock.App_Indicator_StartTask_CallInstance = CMock_Guts_MemChain(Mock.App_Indicator_StartTask_CallInstance, cmock_guts_index);
+    cmock_call_instance = new_instance;
+  }
+  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringPtrPreExp);
+  cmock_call_instance->ReturnThruPtr_buzzer_pwm_Used = 1;
+  cmock_call_instance->ReturnThruPtr_buzzer_pwm_Val = buzzer_pwm;
+  cmock_call_instance->ReturnThruPtr_buzzer_pwm_Size = cmock_size;
+}
+
 void App_Indicator_StartTask_CMockIgnoreArg_priority(UNITY_LINE_TYPE cmock_line)
 {
   CMOCK_App_Indicator_StartTask_CALL_INSTANCE* cmock_call_instance = (CMOCK_App_Indicator_StartTask_CALL_INSTANCE*)CMock_Guts_GetAddressFor(CMock_Guts_MemEndOfChain(Mock.App_Indicator_StartTask_CallInstance));
@@ -487,13 +927,34 @@ void App_Indicator_StartTask_CMockIgnoreArg_priority(UNITY_LINE_TYPE cmock_line)
   cmock_call_instance->IgnoreArg_priority = 1;
 }
 
-bool App_Health_StartTask(uint8_t priority)
+void App_Indicator_StartTask_CMockIgnoreArg_led_spi(UNITY_LINE_TYPE cmock_line)
+{
+  CMOCK_App_Indicator_StartTask_CALL_INSTANCE* cmock_call_instance = (CMOCK_App_Indicator_StartTask_CALL_INSTANCE*)CMock_Guts_GetAddressFor(CMock_Guts_MemEndOfChain(Mock.App_Indicator_StartTask_CallInstance));
+  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringIgnPreExp);
+  cmock_call_instance->IgnoreArg_led_spi = 1;
+}
+
+void App_Indicator_StartTask_CMockIgnoreArg_buzzer_pwm(UNITY_LINE_TYPE cmock_line)
+{
+  CMOCK_App_Indicator_StartTask_CALL_INSTANCE* cmock_call_instance = (CMOCK_App_Indicator_StartTask_CALL_INSTANCE*)CMock_Guts_GetAddressFor(CMock_Guts_MemEndOfChain(Mock.App_Indicator_StartTask_CallInstance));
+  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringIgnPreExp);
+  cmock_call_instance->IgnoreArg_buzzer_pwm = 1;
+}
+
+bool App_Health_StartTask(uint8_t priority, DWT_Instance_s* timebase)
 {
   UNITY_LINE_TYPE cmock_line = TEST_LINE_NUM;
   CMOCK_App_Health_StartTask_CALL_INSTANCE* cmock_call_instance;
   UNITY_SET_DETAIL(CMockString_App_Health_StartTask);
   cmock_call_instance = (CMOCK_App_Health_StartTask_CALL_INSTANCE*)CMock_Guts_GetAddressFor(Mock.App_Health_StartTask_CallInstance);
   Mock.App_Health_StartTask_CallInstance = CMock_Guts_MemNext(Mock.App_Health_StartTask_CallInstance);
+  if (Mock.App_Health_StartTask_IgnoreBool && cmock_call_instance != NULL &&
+      cmock_call_instance->ReturnThruPtr_timebase_Used)
+  {
+    UNITY_TEST_ASSERT_NOT_NULL(timebase, cmock_line, CMockStringPtrIsNULL);
+    CMOCK_MEMCPY((void*)timebase, (const void*)cmock_call_instance->ReturnThruPtr_timebase_Val,
+      cmock_call_instance->ReturnThruPtr_timebase_Size);
+  }
   if (Mock.App_Health_StartTask_IgnoreBool)
   {
     UNITY_CLR_DETAILS();
@@ -505,7 +966,7 @@ bool App_Health_StartTask(uint8_t priority)
   if (!Mock.App_Health_StartTask_CallbackBool &&
       Mock.App_Health_StartTask_CallbackFunctionPointer != NULL)
   {
-    bool cmock_cb_ret = Mock.App_Health_StartTask_CallbackFunctionPointer(priority, Mock.App_Health_StartTask_CallbackCalls++);
+    bool cmock_cb_ret = Mock.App_Health_StartTask_CallbackFunctionPointer(priority, timebase, Mock.App_Health_StartTask_CallbackCalls++);
     UNITY_CLR_DETAILS();
     return cmock_cb_ret;
   }
@@ -522,21 +983,35 @@ bool App_Health_StartTask(uint8_t priority)
     UNITY_SET_DETAILS(CMockString_App_Health_StartTask,CMockString_priority);
     UNITY_TEST_ASSERT_EQUAL_HEX8(cmock_call_instance->Expected_priority, priority, cmock_line, CMockStringMismatch);
   }
+  if (!cmock_call_instance->IgnoreArg_timebase)
+  {
+    UNITY_SET_DETAILS(CMockString_App_Health_StartTask,CMockString_timebase);
+    UNITY_TEST_ASSERT_EQUAL_MEMORY(cmock_call_instance->Expected_timebase, timebase, sizeof(DWT_Instance_s), cmock_line, CMockStringMismatch);
+  }
   }
   if (Mock.App_Health_StartTask_CallbackFunctionPointer != NULL)
   {
     UNITY_SET_DETAIL(CMockString_App_Health_StartTask);
-    cmock_call_instance->ReturnVal = Mock.App_Health_StartTask_CallbackFunctionPointer(priority, Mock.App_Health_StartTask_CallbackCalls++);
+    cmock_call_instance->ReturnVal = Mock.App_Health_StartTask_CallbackFunctionPointer(priority, timebase, Mock.App_Health_StartTask_CallbackCalls++);
+  }
+  if (cmock_call_instance->ReturnThruPtr_timebase_Used)
+  {
+    UNITY_TEST_ASSERT_NOT_NULL(timebase, cmock_line, CMockStringPtrIsNULL);
+    CMOCK_MEMCPY((void*)timebase, (const void*)cmock_call_instance->ReturnThruPtr_timebase_Val,
+      cmock_call_instance->ReturnThruPtr_timebase_Size);
   }
   UNITY_CLR_DETAILS();
   return cmock_call_instance->ReturnVal;
 }
 
-void CMockExpectParameters_App_Health_StartTask(CMOCK_App_Health_StartTask_CALL_INSTANCE* cmock_call_instance, uint8_t priority);
-void CMockExpectParameters_App_Health_StartTask(CMOCK_App_Health_StartTask_CALL_INSTANCE* cmock_call_instance, uint8_t priority)
+void CMockExpectParameters_App_Health_StartTask(CMOCK_App_Health_StartTask_CALL_INSTANCE* cmock_call_instance, uint8_t priority, DWT_Instance_s* timebase);
+void CMockExpectParameters_App_Health_StartTask(CMOCK_App_Health_StartTask_CALL_INSTANCE* cmock_call_instance, uint8_t priority, DWT_Instance_s* timebase)
 {
   cmock_call_instance->Expected_priority = priority;
   cmock_call_instance->IgnoreArg_priority = 0;
+  cmock_call_instance->Expected_timebase = timebase;
+  cmock_call_instance->IgnoreArg_timebase = 0;
+  cmock_call_instance->ReturnThruPtr_timebase_Used = 0;
 }
 
 void App_Health_StartTask_CMockIgnoreAndReturn(UNITY_LINE_TYPE cmock_line, bool cmock_to_return)
@@ -575,7 +1050,7 @@ void App_Health_StartTask_CMockExpectAnyArgsAndReturn(UNITY_LINE_TYPE cmock_line
   cmock_call_instance->ExpectAnyArgsBool = (char)1;
 }
 
-void App_Health_StartTask_CMockExpectAndReturn(UNITY_LINE_TYPE cmock_line, uint8_t priority, bool cmock_to_return)
+void App_Health_StartTask_CMockExpectAndReturn(UNITY_LINE_TYPE cmock_line, uint8_t priority, DWT_Instance_s* timebase, bool cmock_to_return)
 {
   CMOCK_MEM_INDEX_TYPE cmock_guts_index = CMock_Guts_MemNew(sizeof(CMOCK_App_Health_StartTask_CALL_INSTANCE));
   CMOCK_App_Health_StartTask_CALL_INSTANCE* cmock_call_instance = (CMOCK_App_Health_StartTask_CALL_INSTANCE*)CMock_Guts_GetAddressFor(cmock_guts_index);
@@ -586,7 +1061,7 @@ void App_Health_StartTask_CMockExpectAndReturn(UNITY_LINE_TYPE cmock_line, uint8
   cmock_call_instance->LineNumber = cmock_line;
   cmock_call_instance->CallOrder = ++GlobalExpectCount;
   cmock_call_instance->ExpectAnyArgsBool = (char)0;
-  CMockExpectParameters_App_Health_StartTask(cmock_call_instance, priority);
+  CMockExpectParameters_App_Health_StartTask(cmock_call_instance, priority, timebase);
   cmock_call_instance->ReturnVal = cmock_to_return;
 }
 
@@ -611,6 +1086,28 @@ void App_Health_StartTask_Stub(CMOCK_App_Health_StartTask_CALLBACK Callback)
   Mock.App_Health_StartTask_CallbackFunctionPointer = Callback;
 }
 
+void App_Health_StartTask_CMockReturnMemThruPtr_timebase(UNITY_LINE_TYPE cmock_line, DWT_Instance_s const* timebase, size_t cmock_size)
+{
+  CMOCK_App_Health_StartTask_CALL_INSTANCE* cmock_call_instance = (CMOCK_App_Health_StartTask_CALL_INSTANCE*)CMock_Guts_GetAddressFor(CMock_Guts_MemEndOfChain(Mock.App_Health_StartTask_CallInstance));
+  if (Mock.App_Health_StartTask_IgnoreBool &&
+      (cmock_call_instance == NULL || cmock_call_instance->ReturnThruPtr_timebase_Used))
+  {
+    CMOCK_MEM_INDEX_TYPE cmock_guts_index = CMock_Guts_MemNew(sizeof(CMOCK_App_Health_StartTask_CALL_INSTANCE));
+    CMOCK_App_Health_StartTask_CALL_INSTANCE* new_instance = (CMOCK_App_Health_StartTask_CALL_INSTANCE*)CMock_Guts_GetAddressFor(cmock_guts_index);
+    UNITY_TEST_ASSERT_NOT_NULL(new_instance, cmock_line, CMockStringOutOfMemory);
+    memset(new_instance, 0, sizeof(*new_instance));
+    new_instance->LineNumber = cmock_line;
+    if (cmock_call_instance != NULL)
+      new_instance->ReturnVal = cmock_call_instance->ReturnVal;
+    Mock.App_Health_StartTask_CallInstance = CMock_Guts_MemChain(Mock.App_Health_StartTask_CallInstance, cmock_guts_index);
+    cmock_call_instance = new_instance;
+  }
+  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringPtrPreExp);
+  cmock_call_instance->ReturnThruPtr_timebase_Used = 1;
+  cmock_call_instance->ReturnThruPtr_timebase_Val = timebase;
+  cmock_call_instance->ReturnThruPtr_timebase_Size = cmock_size;
+}
+
 void App_Health_StartTask_CMockIgnoreArg_priority(UNITY_LINE_TYPE cmock_line)
 {
   CMOCK_App_Health_StartTask_CALL_INSTANCE* cmock_call_instance = (CMOCK_App_Health_StartTask_CALL_INSTANCE*)CMock_Guts_GetAddressFor(CMock_Guts_MemEndOfChain(Mock.App_Health_StartTask_CallInstance));
@@ -618,7 +1115,14 @@ void App_Health_StartTask_CMockIgnoreArg_priority(UNITY_LINE_TYPE cmock_line)
   cmock_call_instance->IgnoreArg_priority = 1;
 }
 
-bool App_Imu_StartTask(uint8_t priority)
+void App_Health_StartTask_CMockIgnoreArg_timebase(UNITY_LINE_TYPE cmock_line)
+{
+  CMOCK_App_Health_StartTask_CALL_INSTANCE* cmock_call_instance = (CMOCK_App_Health_StartTask_CALL_INSTANCE*)CMock_Guts_GetAddressFor(CMock_Guts_MemEndOfChain(Mock.App_Health_StartTask_CallInstance));
+  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringIgnPreExp);
+  cmock_call_instance->IgnoreArg_timebase = 1;
+}
+
+bool App_Imu_StartTask(uint8_t priority, const App_Imu_Resources_s* resources)
 {
   UNITY_LINE_TYPE cmock_line = TEST_LINE_NUM;
   CMOCK_App_Imu_StartTask_CALL_INSTANCE* cmock_call_instance;
@@ -636,7 +1140,7 @@ bool App_Imu_StartTask(uint8_t priority)
   if (!Mock.App_Imu_StartTask_CallbackBool &&
       Mock.App_Imu_StartTask_CallbackFunctionPointer != NULL)
   {
-    bool cmock_cb_ret = Mock.App_Imu_StartTask_CallbackFunctionPointer(priority, Mock.App_Imu_StartTask_CallbackCalls++);
+    bool cmock_cb_ret = Mock.App_Imu_StartTask_CallbackFunctionPointer(priority, resources, Mock.App_Imu_StartTask_CallbackCalls++);
     UNITY_CLR_DETAILS();
     return cmock_cb_ret;
   }
@@ -653,21 +1157,28 @@ bool App_Imu_StartTask(uint8_t priority)
     UNITY_SET_DETAILS(CMockString_App_Imu_StartTask,CMockString_priority);
     UNITY_TEST_ASSERT_EQUAL_HEX8(cmock_call_instance->Expected_priority, priority, cmock_line, CMockStringMismatch);
   }
+  if (!cmock_call_instance->IgnoreArg_resources)
+  {
+    UNITY_SET_DETAILS(CMockString_App_Imu_StartTask,CMockString_resources);
+    UNITY_TEST_ASSERT_EQUAL_MEMORY(cmock_call_instance->Expected_resources, resources, sizeof(const App_Imu_Resources_s), cmock_line, CMockStringMismatch);
+  }
   }
   if (Mock.App_Imu_StartTask_CallbackFunctionPointer != NULL)
   {
     UNITY_SET_DETAIL(CMockString_App_Imu_StartTask);
-    cmock_call_instance->ReturnVal = Mock.App_Imu_StartTask_CallbackFunctionPointer(priority, Mock.App_Imu_StartTask_CallbackCalls++);
+    cmock_call_instance->ReturnVal = Mock.App_Imu_StartTask_CallbackFunctionPointer(priority, resources, Mock.App_Imu_StartTask_CallbackCalls++);
   }
   UNITY_CLR_DETAILS();
   return cmock_call_instance->ReturnVal;
 }
 
-void CMockExpectParameters_App_Imu_StartTask(CMOCK_App_Imu_StartTask_CALL_INSTANCE* cmock_call_instance, uint8_t priority);
-void CMockExpectParameters_App_Imu_StartTask(CMOCK_App_Imu_StartTask_CALL_INSTANCE* cmock_call_instance, uint8_t priority)
+void CMockExpectParameters_App_Imu_StartTask(CMOCK_App_Imu_StartTask_CALL_INSTANCE* cmock_call_instance, uint8_t priority, const App_Imu_Resources_s* resources);
+void CMockExpectParameters_App_Imu_StartTask(CMOCK_App_Imu_StartTask_CALL_INSTANCE* cmock_call_instance, uint8_t priority, const App_Imu_Resources_s* resources)
 {
   cmock_call_instance->Expected_priority = priority;
   cmock_call_instance->IgnoreArg_priority = 0;
+  cmock_call_instance->Expected_resources = resources;
+  cmock_call_instance->IgnoreArg_resources = 0;
 }
 
 void App_Imu_StartTask_CMockIgnoreAndReturn(UNITY_LINE_TYPE cmock_line, bool cmock_to_return)
@@ -706,7 +1217,7 @@ void App_Imu_StartTask_CMockExpectAnyArgsAndReturn(UNITY_LINE_TYPE cmock_line, b
   cmock_call_instance->ExpectAnyArgsBool = (char)1;
 }
 
-void App_Imu_StartTask_CMockExpectAndReturn(UNITY_LINE_TYPE cmock_line, uint8_t priority, bool cmock_to_return)
+void App_Imu_StartTask_CMockExpectAndReturn(UNITY_LINE_TYPE cmock_line, uint8_t priority, const App_Imu_Resources_s* resources, bool cmock_to_return)
 {
   CMOCK_MEM_INDEX_TYPE cmock_guts_index = CMock_Guts_MemNew(sizeof(CMOCK_App_Imu_StartTask_CALL_INSTANCE));
   CMOCK_App_Imu_StartTask_CALL_INSTANCE* cmock_call_instance = (CMOCK_App_Imu_StartTask_CALL_INSTANCE*)CMock_Guts_GetAddressFor(cmock_guts_index);
@@ -717,7 +1228,7 @@ void App_Imu_StartTask_CMockExpectAndReturn(UNITY_LINE_TYPE cmock_line, uint8_t 
   cmock_call_instance->LineNumber = cmock_line;
   cmock_call_instance->CallOrder = ++GlobalExpectCount;
   cmock_call_instance->ExpectAnyArgsBool = (char)0;
-  CMockExpectParameters_App_Imu_StartTask(cmock_call_instance, priority);
+  CMockExpectParameters_App_Imu_StartTask(cmock_call_instance, priority, resources);
   cmock_call_instance->ReturnVal = cmock_to_return;
 }
 
@@ -749,13 +1260,27 @@ void App_Imu_StartTask_CMockIgnoreArg_priority(UNITY_LINE_TYPE cmock_line)
   cmock_call_instance->IgnoreArg_priority = 1;
 }
 
-bool App_Chassis_StartTask(uint8_t priority)
+void App_Imu_StartTask_CMockIgnoreArg_resources(UNITY_LINE_TYPE cmock_line)
+{
+  CMOCK_App_Imu_StartTask_CALL_INSTANCE* cmock_call_instance = (CMOCK_App_Imu_StartTask_CALL_INSTANCE*)CMock_Guts_GetAddressFor(CMock_Guts_MemEndOfChain(Mock.App_Imu_StartTask_CallInstance));
+  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringIgnPreExp);
+  cmock_call_instance->IgnoreArg_resources = 1;
+}
+
+bool App_Chassis_StartTask(uint8_t priority, DWT_Instance_s* clock, const CAN_Bus_s* can_bus)
 {
   UNITY_LINE_TYPE cmock_line = TEST_LINE_NUM;
   CMOCK_App_Chassis_StartTask_CALL_INSTANCE* cmock_call_instance;
   UNITY_SET_DETAIL(CMockString_App_Chassis_StartTask);
   cmock_call_instance = (CMOCK_App_Chassis_StartTask_CALL_INSTANCE*)CMock_Guts_GetAddressFor(Mock.App_Chassis_StartTask_CallInstance);
   Mock.App_Chassis_StartTask_CallInstance = CMock_Guts_MemNext(Mock.App_Chassis_StartTask_CallInstance);
+  if (Mock.App_Chassis_StartTask_IgnoreBool && cmock_call_instance != NULL &&
+      cmock_call_instance->ReturnThruPtr_clock_Used)
+  {
+    UNITY_TEST_ASSERT_NOT_NULL(clock, cmock_line, CMockStringPtrIsNULL);
+    CMOCK_MEMCPY((void*)clock, (const void*)cmock_call_instance->ReturnThruPtr_clock_Val,
+      cmock_call_instance->ReturnThruPtr_clock_Size);
+  }
   if (Mock.App_Chassis_StartTask_IgnoreBool)
   {
     UNITY_CLR_DETAILS();
@@ -767,7 +1292,7 @@ bool App_Chassis_StartTask(uint8_t priority)
   if (!Mock.App_Chassis_StartTask_CallbackBool &&
       Mock.App_Chassis_StartTask_CallbackFunctionPointer != NULL)
   {
-    bool cmock_cb_ret = Mock.App_Chassis_StartTask_CallbackFunctionPointer(priority, Mock.App_Chassis_StartTask_CallbackCalls++);
+    bool cmock_cb_ret = Mock.App_Chassis_StartTask_CallbackFunctionPointer(priority, clock, can_bus, Mock.App_Chassis_StartTask_CallbackCalls++);
     UNITY_CLR_DETAILS();
     return cmock_cb_ret;
   }
@@ -784,21 +1309,42 @@ bool App_Chassis_StartTask(uint8_t priority)
     UNITY_SET_DETAILS(CMockString_App_Chassis_StartTask,CMockString_priority);
     UNITY_TEST_ASSERT_EQUAL_HEX8(cmock_call_instance->Expected_priority, priority, cmock_line, CMockStringMismatch);
   }
+  if (!cmock_call_instance->IgnoreArg_clock)
+  {
+    UNITY_SET_DETAILS(CMockString_App_Chassis_StartTask,CMockString_clock);
+    UNITY_TEST_ASSERT_EQUAL_MEMORY(cmock_call_instance->Expected_clock, clock, sizeof(DWT_Instance_s), cmock_line, CMockStringMismatch);
+  }
+  if (!cmock_call_instance->IgnoreArg_can_bus)
+  {
+    UNITY_SET_DETAILS(CMockString_App_Chassis_StartTask,CMockString_can_bus);
+    UNITY_TEST_ASSERT_EQUAL_MEMORY(cmock_call_instance->Expected_can_bus, can_bus, sizeof(const CAN_Bus_s), cmock_line, CMockStringMismatch);
+  }
   }
   if (Mock.App_Chassis_StartTask_CallbackFunctionPointer != NULL)
   {
     UNITY_SET_DETAIL(CMockString_App_Chassis_StartTask);
-    cmock_call_instance->ReturnVal = Mock.App_Chassis_StartTask_CallbackFunctionPointer(priority, Mock.App_Chassis_StartTask_CallbackCalls++);
+    cmock_call_instance->ReturnVal = Mock.App_Chassis_StartTask_CallbackFunctionPointer(priority, clock, can_bus, Mock.App_Chassis_StartTask_CallbackCalls++);
+  }
+  if (cmock_call_instance->ReturnThruPtr_clock_Used)
+  {
+    UNITY_TEST_ASSERT_NOT_NULL(clock, cmock_line, CMockStringPtrIsNULL);
+    CMOCK_MEMCPY((void*)clock, (const void*)cmock_call_instance->ReturnThruPtr_clock_Val,
+      cmock_call_instance->ReturnThruPtr_clock_Size);
   }
   UNITY_CLR_DETAILS();
   return cmock_call_instance->ReturnVal;
 }
 
-void CMockExpectParameters_App_Chassis_StartTask(CMOCK_App_Chassis_StartTask_CALL_INSTANCE* cmock_call_instance, uint8_t priority);
-void CMockExpectParameters_App_Chassis_StartTask(CMOCK_App_Chassis_StartTask_CALL_INSTANCE* cmock_call_instance, uint8_t priority)
+void CMockExpectParameters_App_Chassis_StartTask(CMOCK_App_Chassis_StartTask_CALL_INSTANCE* cmock_call_instance, uint8_t priority, DWT_Instance_s* clock, const CAN_Bus_s* can_bus);
+void CMockExpectParameters_App_Chassis_StartTask(CMOCK_App_Chassis_StartTask_CALL_INSTANCE* cmock_call_instance, uint8_t priority, DWT_Instance_s* clock, const CAN_Bus_s* can_bus)
 {
   cmock_call_instance->Expected_priority = priority;
   cmock_call_instance->IgnoreArg_priority = 0;
+  cmock_call_instance->Expected_clock = clock;
+  cmock_call_instance->IgnoreArg_clock = 0;
+  cmock_call_instance->ReturnThruPtr_clock_Used = 0;
+  cmock_call_instance->Expected_can_bus = can_bus;
+  cmock_call_instance->IgnoreArg_can_bus = 0;
 }
 
 void App_Chassis_StartTask_CMockIgnoreAndReturn(UNITY_LINE_TYPE cmock_line, bool cmock_to_return)
@@ -837,7 +1383,7 @@ void App_Chassis_StartTask_CMockExpectAnyArgsAndReturn(UNITY_LINE_TYPE cmock_lin
   cmock_call_instance->ExpectAnyArgsBool = (char)1;
 }
 
-void App_Chassis_StartTask_CMockExpectAndReturn(UNITY_LINE_TYPE cmock_line, uint8_t priority, bool cmock_to_return)
+void App_Chassis_StartTask_CMockExpectAndReturn(UNITY_LINE_TYPE cmock_line, uint8_t priority, DWT_Instance_s* clock, const CAN_Bus_s* can_bus, bool cmock_to_return)
 {
   CMOCK_MEM_INDEX_TYPE cmock_guts_index = CMock_Guts_MemNew(sizeof(CMOCK_App_Chassis_StartTask_CALL_INSTANCE));
   CMOCK_App_Chassis_StartTask_CALL_INSTANCE* cmock_call_instance = (CMOCK_App_Chassis_StartTask_CALL_INSTANCE*)CMock_Guts_GetAddressFor(cmock_guts_index);
@@ -848,7 +1394,7 @@ void App_Chassis_StartTask_CMockExpectAndReturn(UNITY_LINE_TYPE cmock_line, uint
   cmock_call_instance->LineNumber = cmock_line;
   cmock_call_instance->CallOrder = ++GlobalExpectCount;
   cmock_call_instance->ExpectAnyArgsBool = (char)0;
-  CMockExpectParameters_App_Chassis_StartTask(cmock_call_instance, priority);
+  CMockExpectParameters_App_Chassis_StartTask(cmock_call_instance, priority, clock, can_bus);
   cmock_call_instance->ReturnVal = cmock_to_return;
 }
 
@@ -873,11 +1419,47 @@ void App_Chassis_StartTask_Stub(CMOCK_App_Chassis_StartTask_CALLBACK Callback)
   Mock.App_Chassis_StartTask_CallbackFunctionPointer = Callback;
 }
 
+void App_Chassis_StartTask_CMockReturnMemThruPtr_clock(UNITY_LINE_TYPE cmock_line, DWT_Instance_s const* clock, size_t cmock_size)
+{
+  CMOCK_App_Chassis_StartTask_CALL_INSTANCE* cmock_call_instance = (CMOCK_App_Chassis_StartTask_CALL_INSTANCE*)CMock_Guts_GetAddressFor(CMock_Guts_MemEndOfChain(Mock.App_Chassis_StartTask_CallInstance));
+  if (Mock.App_Chassis_StartTask_IgnoreBool &&
+      (cmock_call_instance == NULL || cmock_call_instance->ReturnThruPtr_clock_Used))
+  {
+    CMOCK_MEM_INDEX_TYPE cmock_guts_index = CMock_Guts_MemNew(sizeof(CMOCK_App_Chassis_StartTask_CALL_INSTANCE));
+    CMOCK_App_Chassis_StartTask_CALL_INSTANCE* new_instance = (CMOCK_App_Chassis_StartTask_CALL_INSTANCE*)CMock_Guts_GetAddressFor(cmock_guts_index);
+    UNITY_TEST_ASSERT_NOT_NULL(new_instance, cmock_line, CMockStringOutOfMemory);
+    memset(new_instance, 0, sizeof(*new_instance));
+    new_instance->LineNumber = cmock_line;
+    if (cmock_call_instance != NULL)
+      new_instance->ReturnVal = cmock_call_instance->ReturnVal;
+    Mock.App_Chassis_StartTask_CallInstance = CMock_Guts_MemChain(Mock.App_Chassis_StartTask_CallInstance, cmock_guts_index);
+    cmock_call_instance = new_instance;
+  }
+  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringPtrPreExp);
+  cmock_call_instance->ReturnThruPtr_clock_Used = 1;
+  cmock_call_instance->ReturnThruPtr_clock_Val = clock;
+  cmock_call_instance->ReturnThruPtr_clock_Size = cmock_size;
+}
+
 void App_Chassis_StartTask_CMockIgnoreArg_priority(UNITY_LINE_TYPE cmock_line)
 {
   CMOCK_App_Chassis_StartTask_CALL_INSTANCE* cmock_call_instance = (CMOCK_App_Chassis_StartTask_CALL_INSTANCE*)CMock_Guts_GetAddressFor(CMock_Guts_MemEndOfChain(Mock.App_Chassis_StartTask_CallInstance));
   UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringIgnPreExp);
   cmock_call_instance->IgnoreArg_priority = 1;
+}
+
+void App_Chassis_StartTask_CMockIgnoreArg_clock(UNITY_LINE_TYPE cmock_line)
+{
+  CMOCK_App_Chassis_StartTask_CALL_INSTANCE* cmock_call_instance = (CMOCK_App_Chassis_StartTask_CALL_INSTANCE*)CMock_Guts_GetAddressFor(CMock_Guts_MemEndOfChain(Mock.App_Chassis_StartTask_CallInstance));
+  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringIgnPreExp);
+  cmock_call_instance->IgnoreArg_clock = 1;
+}
+
+void App_Chassis_StartTask_CMockIgnoreArg_can_bus(UNITY_LINE_TYPE cmock_line)
+{
+  CMOCK_App_Chassis_StartTask_CALL_INSTANCE* cmock_call_instance = (CMOCK_App_Chassis_StartTask_CALL_INSTANCE*)CMock_Guts_GetAddressFor(CMock_Guts_MemEndOfChain(Mock.App_Chassis_StartTask_CallInstance));
+  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringIgnPreExp);
+  cmock_call_instance->IgnoreArg_can_bus = 1;
 }
 
 void App_Indicator_SetFault(uint8_t code)

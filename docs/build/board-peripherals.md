@@ -1,75 +1,15 @@
-# Board Peripheral Declarations
+# Board peripheral bindings
 
-For the Chinese module guide, see [Board README](../../01_application/board/README.md).
+The application startup path is `Board_Init()`, then `App_StartTasks()`.
+Only the startup code reads `Board_GetResources()`. Each task receives its
+own dependencies. See the [board guide](../../01_application/board/README.md)
+for a worked PWM example and the resource map.
 
-Add fixed peripherals in `01_application/board/board_peripherals.def`.
-For a supported type, one entry generates storage, configuration, the public
-accessor and initialization. Entries run in file order.
-
-```c
-BOARD_DEVICE(PWM, extra_pwm, ExtraPWM, init_pwm,
-             .handle = &htim12, .channel = TIM_CHANNEL_4)
-```
-
-This exposes `Board_ExtraPWM()` without editing `board.h` or `Board_Init()`.
-The timer channel and pin must be configured and unclaimed. Use an existing
-entry as a template. All nine existing STM32H7 BSP classes are supported.
-Initializers must be constant;
-DWT stores the clock address and reads its value at initialization time.
-
-Fields: platform class, unique storage name, unique getter suffix, typed binding
-function, then designated configuration members. Duplicate names and incompatible
-types fail compilation. Do not put includes, ordinary declarations or side effects
-in the production list.
-
-The list is expanded three times: public declarations, private storage/configuration/
-accessors, and startup calls. The public pass discards vendor expressions, so
-applications still need no HAL headers. There is no runtime name lookup.
-
-## Writing Rules and Editor Support
-
-The `.def` file is a C X-macro list, not a separate configuration language:
-
-```c
-BOARD_DEVICE(PWM, extra_pwm, ExtraPWM, init_pwm,
-             .handle = &htim12, .channel = TIM_CHANNEL_4)
-```
-
-- `PWM` selects the exact class from the table below; `Flash` uses mixed case.
-- `extra_pwm` is a unique C identifier used for storage and failure reporting.
-- `ExtraPWM` is a unique accessor suffix, producing `Board_ExtraPWM()`.
-- `init_pwm` must be the binding for that class; normally keep the template value.
-- Remaining arguments are C designated initializers for the class configuration.
-  Separate members with commas; use the actual hardware handles and constants.
-  The outer call needs no trailing semicolon and no comma between entries.
-- Keep entries in initialization order. Do not add an include guard, because the
-  same list intentionally expands multiple times. Only declarations via
-  `BOARD_DEVICE` and comments belong in the production list.
-
-Open the repository folder as the VS Code workspace. Workspace settings associate
-`board_peripherals*.def` with C. The project snippets offer `board-adc`,
-`board-gpio`, `board-iic`, `board-can`, `board-dwt`, `board-spi`, `board-uart`,
-`board-pwm` and `board-flash`. Type a prefix and press Tab, or select it with
-Ctrl+Space; Tab advances through editable values. Snippets are available in C
-files throughout this workspace and their defaults are placeholders, not proof
-that a hardware resource is available.
-
-Run `./build.sh` once to generate `build/compile_commands.json`. For the production
-list opened directly, `.clangd` force-includes `board_peripherals_clangd.h`, which
-imports the actual board types and bindings for hover, navigation and diagnostics.
-It is editor-only and is never included by firmware. Macro-argument completion can
-depend on parser/index state; use the templates for predictable field insertion.
-If settings have not refreshed, select C language mode and run **clangd: Restart
-language server**. A quick standalone diagnostic check is:
-
-```sh
-clangd --check=01_application/board/board_peripherals.def --compile-commands-dir=build
-```
-
-A new peripheral class additionally needs backend includes, a typed configuration
-and a binding function in the board implementation, plus any build source changes.
-Hardware setup remains CubeMX's responsibility. CAN nodes retain the optional
-application-owned `Board_CANCreate(&config)` path; existing chassis nodes use it.
+To add a fixed instance, declare its platform pointer in `Board_Resources_s`,
+bind static storage in `board_stm32h7.c:bind_resources` and pass the pointer
+from `app_tasks.c` to its owner. Keep HAL types and backend constructors in
+the board translation unit. The old declaration list and generated accessors
+have been removed.
 
 ## Supported Classes
 
@@ -78,16 +18,12 @@ application-owned `Board_CANCreate(&config)` path; existing chassis nodes use it
 | ADC | `init_adc` | `handle`, `channel` |
 | GPIO | `init_gpio` | `port`, `pin` |
 | IIC | `init_iic` | `handle`, `dev_addr`, `mode` |
-| CAN | `init_can` | `bus`, `tx_id`, `rx_id_first`, `rx_id_last` |
+| CAN | `init_can` | bus context, `tx_id`, `rx_id_first`, `rx_id_last` |
 | DWT | `init_dwt` | `core_clock_hz` (pointer) |
 | SPI | `init_spi` | `handle`, `cs_port`, `cs_pin`, `mode` |
 | UART | `init_uart` | `handle`, `mode` |
 | PWM | `init_pwm` | `handle`, `channel` |
 | Flash | `init_flash` | `first_sector`, `sector_count` |
-
-The default list contains active declarations and commented templates for the
-remaining classes. `Flash` is case-sensitive. `dma_buf` is a memory helper, not
-an instance class. RTOS objects and device drivers are owned by their modules.
 
 - ADC currently allows one context per hardware ADC; declaring multiple channels
   on the same handle fails initialization. This is not a scan-sequence API.
@@ -95,21 +31,19 @@ an instance class. RTOS objects and device drivers are owned by their modules.
 - IIC addresses are unshifted seven-bit values (for example `0x68`). The backend
   is built, but this board currently has no configured I2C controller. Generate
   its hardware initialization and `i2c.h` in CubeMX before enabling an IIC row.
-- Fixed CAN rows support single IDs (equal endpoints) and inclusive ranges.
-  Install callbacks via the generated accessor, then call `PLAT_CAN_Start`.
-  Neither fixed binding nor `Board_CANCreate` starts a node. Receive IDs must
+- CAN nodes support single IDs (equal endpoints) and inclusive ranges.
+  Install callbacks on the injected instance, then call `PLAT_CAN_Start`.
+  Pass `board->can1` or `board->can2` to the task. `PLAT_CAN_CreateNode(bus, &config)` binds a node without starting it. Receive IDs must
   not overlap another fixed or application-created node on the same bus.
 
-Initialization runs once before tasks start. Failure stops at the first entry
-and is latched until reset; prior successful devices stay available. Contexts
-still allocate at startup. No destruction sequence is generated.
+Initialization stops at the first failure. The first result is latched until
+reset. Only a successful initialization publishes the table. Backend contexts
+are still allocated at startup and retained until reset.
 
-`test_board_extension` compiles the real board with an appended entry.
-`test_board_all_peripherals` replaces the defaults with ADC, GPIO, IIC and both
-CAN node forms, checking typed arguments, instance identity, initialization order,
-context/platform failures and repeated calls. Alternative builds
-may set `BOARD_PERIPHERALS_FILE` consistently for all users of `board.h`; ordinary
-additions only edit the default list.
+The regular board tests exercise the firmware's startup order, failure
+reporting and repeated calls. The host-only `test_board_all_peripherals`
+suite directly exercises the private bindings for ADC, GPIO, IIC, an extra
+PWM channel and both CAN receive modes. All builds use the same resource table.
 
 ## Hardware Notes
 

@@ -57,6 +57,5 @@ bool             PLAT_SPI_Init(SPI_Instance_s* inst, const SPI_Ops_s* ops, void*
 bool             PLAT_UART_Init(UART_Instance_s* inst, const UART_Ops_s* ops, void* ctx);
 bool             PLAT_PWM_Init(PWM_Instance_s* inst, const PWM_Ops_s* ops, void* ctx);
 bool             PLAT_Flash_Init(Flash_Instance_s* inst, const Flash_Ops_s* ops, void* ctx);
-CAN_Instance_s*  PLAT_CAN_Create(const CAN_Ops_s* ops, void* ctx);
 
 #endif /* BOARD_DEPS_H */

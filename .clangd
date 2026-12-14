@@ -66,11 +66,3 @@ Diagnostics:
     - unused-includes
 
   UnusedIncludes: None
-
----
-If:
-  PathMatch: 01_application/board/board_peripherals\.def
-CompileFlags:
-  # Found through the board include directory in the real compile command.
-  # Supply the X-macro context only when the list itself is the main file.
-  Add: [-include, board_peripherals_clangd.h]

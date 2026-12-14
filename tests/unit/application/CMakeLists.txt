@@ -46,6 +46,7 @@ endfunction()
 add_application_test(test_app_tasks
     ${APPLICATION}/tasks/app_tasks.c
     mock_tasks_deps.c
+    missing_resources_stop_startup
     indicator_failure_short_circuits
     health_failure_short_circuits
     imu_failure_short_circuits
@@ -117,6 +118,7 @@ add_application_test(test_app_imu
     stationary_learning_rejects_motion_and_recovers
     stationary_learning_rejects_temperature_and_time_gaps
     stationary_learning_requires_calibration_and_finite_samples
+    missing_sensor_inputs_raise_fault_before_binding
     start_task_forwards_parameters
     calibration_waits_for_stability_and_keeps_heater_running
     unstable_calibration_does_not_persist_bias
@@ -168,7 +170,7 @@ add_application_test(test_board_stm32h7
     platform_failure_6
     context_failure_7
     platform_failure_7
-    can_rejects_invalid_config_without_backend_calls
+    can_buses_persist_without_claiming_nodes
     can_range_forwarding_boundaries_and_failure
     can1_and_can2_forward_handle_and_ids
     can_null_context_short_circuits_before_ops_and_create
@@ -176,38 +178,18 @@ add_application_test(test_board_stm32h7
 target_sources(test_board_stm32h7 PRIVATE host/host_vendor.c)
 target_include_directories(test_board_stm32h7 BEFORE PRIVATE ${APPLICATION_TEST}/host)
 
-# Compile the same board with one appended declaration to exercise the extension workflow.
-add_executable(test_board_extension
-    suites/test_board_stm32h7.c
-    ${APPLICATION}/board/board_stm32h7.c
-    mocks/mock_board_deps.c
-    host/host_vendor.c)
-target_link_libraries(test_board_extension PRIVATE application_test_support m)
-target_include_directories(test_board_extension BEFORE PRIVATE ${APPLICATION_TEST}/host)
-target_compile_definitions(test_board_extension PRIVATE
-    BOARD_TEST_EXTENSION
-    BOARD_PERIPHERALS_FILE="board_peripherals_extra.def")
-cod_add_test(TARGET test_board_extension CASES
-    extra_declaration_creates_accessor_and_initializes
-    extra_declaration_reports_failure
-    LABELS application unit cmock)
-
+# The suite includes board_stm32h7.c directly to test its private binding functions.
 add_executable(test_board_all_peripherals
     suites/test_board_all_peripherals.c
-    ${APPLICATION}/board/board_stm32h7.c
     mocks/mock_board_deps.c
     host/host_vendor.c)
 target_link_libraries(test_board_all_peripherals PRIVATE application_test_support m)
 target_include_directories(test_board_all_peripherals BEFORE PRIVATE ${APPLICATION_TEST}/host)
-target_compile_definitions(test_board_all_peripherals PRIVATE
-    BOARD_PERIPHERALS_FILE="board_peripherals_all.def")
 cod_add_test(TARGET test_board_all_peripherals CASES
-    accessors_before_init
-    ordered_binding_and_idempotence
-    context_failure_0 platform_failure_0
-    context_failure_1 platform_failure_1
-    context_failure_2 platform_failure_2
-    context_failure_3 platform_failure_3
-    context_failure_4 platform_failure_4
+    adc adc_context_failure adc_platform_failure
+    gpio gpio_context_failure gpio_platform_failure
+    iic iic_context_failure iic_platform_failure
+    can_single can_single_context_failure can_single_platform_failure
+    can_range can_range_context_failure can_range_platform_failure
+    extra_pwm extra_pwm_context_failure extra_pwm_platform_failure
     LABELS application unit cmock)
-

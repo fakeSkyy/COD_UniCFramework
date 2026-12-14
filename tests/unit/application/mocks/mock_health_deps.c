@@ -8,7 +8,6 @@
 static const char* CMockString_App_Imu_Calibrated = "App_Imu_Calibrated";
 static const char* CMockString_App_Imu_Overruns = "App_Imu_Overruns";
 static const char* CMockString_App_Indicator_Set = "App_Indicator_Set";
-static const char* CMockString_Board_Timebase = "Board_Timebase";
 static const char* CMockString_DEV_Watchdog_Count = "DEV_Watchdog_Count";
 static const char* CMockString_DEV_Watchdog_FailedDevice = "DEV_Watchdog_FailedDevice";
 static const char* CMockString_DEV_Watchdog_ForEach = "DEV_Watchdog_ForEach";
@@ -92,15 +91,6 @@ typedef struct _CMOCK_PLAT_Task_DelayUntil_CALL_INSTANCE
   char IgnoreArg_period_ms;
 
 } CMOCK_PLAT_Task_DelayUntil_CALL_INSTANCE;
-
-typedef struct _CMOCK_Board_Timebase_CALL_INSTANCE
-{
-  UNITY_LINE_TYPE LineNumber;
-  char ExpectAnyArgsBool;
-  DWT_Instance_s* ReturnVal;
-  int CallOrder;
-
-} CMOCK_Board_Timebase_CALL_INSTANCE;
 
 typedef struct _CMOCK_PLAT_DWT_GetTimeline_ms_CALL_INSTANCE
 {
@@ -224,12 +214,6 @@ static struct mock_health_depsInstance
   CMOCK_PLAT_Task_DelayUntil_CALLBACK PLAT_Task_DelayUntil_CallbackFunctionPointer;
   int PLAT_Task_DelayUntil_CallbackCalls;
   CMOCK_MEM_INDEX_TYPE PLAT_Task_DelayUntil_CallInstance;
-  char Board_Timebase_IgnoreBool;
-  DWT_Instance_s* Board_Timebase_FinalReturn;
-  char Board_Timebase_CallbackBool;
-  CMOCK_Board_Timebase_CALLBACK Board_Timebase_CallbackFunctionPointer;
-  int Board_Timebase_CallbackCalls;
-  CMOCK_MEM_INDEX_TYPE Board_Timebase_CallInstance;
   char PLAT_DWT_GetTimeline_ms_IgnoreBool;
   uint64_t PLAT_DWT_GetTimeline_ms_FinalReturn;
   char PLAT_DWT_GetTimeline_ms_CallbackBool;
@@ -325,19 +309,6 @@ void mock_health_deps_Verify(void)
     UNITY_TEST_FAIL(cmock_line, CMockStringCalledLess);
   }
   if (Mock.PLAT_Task_DelayUntil_CallbackFunctionPointer != NULL)
-  {
-    call_instance = CMOCK_GUTS_NONE;
-    (void)call_instance;
-  }
-  call_instance = Mock.Board_Timebase_CallInstance;
-  if (Mock.Board_Timebase_IgnoreBool)
-    call_instance = CMOCK_GUTS_NONE;
-  if (CMOCK_GUTS_NONE != call_instance)
-  {
-    UNITY_SET_DETAIL(CMockString_Board_Timebase);
-    UNITY_TEST_FAIL(cmock_line, CMockStringCalledLess);
-  }
-  if (Mock.Board_Timebase_CallbackFunctionPointer != NULL)
   {
     call_instance = CMOCK_GUTS_NONE;
     (void)call_instance;
@@ -1074,99 +1045,6 @@ void PLAT_Task_DelayUntil_CMockIgnoreArg_period_ms(UNITY_LINE_TYPE cmock_line)
   CMOCK_PLAT_Task_DelayUntil_CALL_INSTANCE* cmock_call_instance = (CMOCK_PLAT_Task_DelayUntil_CALL_INSTANCE*)CMock_Guts_GetAddressFor(CMock_Guts_MemEndOfChain(Mock.PLAT_Task_DelayUntil_CallInstance));
   UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringIgnPreExp);
   cmock_call_instance->IgnoreArg_period_ms = 1;
-}
-
-DWT_Instance_s* Board_Timebase(void)
-{
-  UNITY_LINE_TYPE cmock_line = TEST_LINE_NUM;
-  CMOCK_Board_Timebase_CALL_INSTANCE* cmock_call_instance;
-  UNITY_SET_DETAIL(CMockString_Board_Timebase);
-  cmock_call_instance = (CMOCK_Board_Timebase_CALL_INSTANCE*)CMock_Guts_GetAddressFor(Mock.Board_Timebase_CallInstance);
-  Mock.Board_Timebase_CallInstance = CMock_Guts_MemNext(Mock.Board_Timebase_CallInstance);
-  if (Mock.Board_Timebase_IgnoreBool)
-  {
-    UNITY_CLR_DETAILS();
-    if (cmock_call_instance == NULL)
-      return Mock.Board_Timebase_FinalReturn;
-    Mock.Board_Timebase_FinalReturn = cmock_call_instance->ReturnVal;
-    return cmock_call_instance->ReturnVal;
-  }
-  if (!Mock.Board_Timebase_CallbackBool &&
-      Mock.Board_Timebase_CallbackFunctionPointer != NULL)
-  {
-    DWT_Instance_s* cmock_cb_ret = Mock.Board_Timebase_CallbackFunctionPointer(Mock.Board_Timebase_CallbackCalls++);
-    UNITY_CLR_DETAILS();
-    return cmock_cb_ret;
-  }
-  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringCalledMore);
-  cmock_line = cmock_call_instance->LineNumber;
-  if (cmock_call_instance->CallOrder > ++GlobalVerifyOrder)
-    UNITY_TEST_FAIL(cmock_line, CMockStringCalledEarly);
-  if (cmock_call_instance->CallOrder < GlobalVerifyOrder)
-    UNITY_TEST_FAIL(cmock_line, CMockStringCalledLate);
-  if (Mock.Board_Timebase_CallbackFunctionPointer != NULL)
-  {
-    UNITY_SET_DETAIL(CMockString_Board_Timebase);
-    cmock_call_instance->ReturnVal = Mock.Board_Timebase_CallbackFunctionPointer(Mock.Board_Timebase_CallbackCalls++);
-  }
-  UNITY_CLR_DETAILS();
-  return cmock_call_instance->ReturnVal;
-}
-
-void Board_Timebase_CMockIgnoreAndReturn(UNITY_LINE_TYPE cmock_line, DWT_Instance_s* cmock_to_return)
-{
-  CMOCK_MEM_INDEX_TYPE cmock_guts_index = CMock_Guts_MemNew(sizeof(CMOCK_Board_Timebase_CALL_INSTANCE));
-  CMOCK_Board_Timebase_CALL_INSTANCE* cmock_call_instance = (CMOCK_Board_Timebase_CALL_INSTANCE*)CMock_Guts_GetAddressFor(cmock_guts_index);
-  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringOutOfMemory);
-  memset(cmock_call_instance, 0, sizeof(*cmock_call_instance));
-  Mock.Board_Timebase_CallInstance = CMock_Guts_MemChain(Mock.Board_Timebase_CallInstance, cmock_guts_index);
-  Mock.Board_Timebase_IgnoreBool = (char)0;
-  cmock_call_instance->LineNumber = cmock_line;
-  cmock_call_instance->ExpectAnyArgsBool = (char)0;
-  cmock_call_instance->ReturnVal = cmock_to_return;
-  Mock.Board_Timebase_IgnoreBool = (char)1;
-}
-
-void Board_Timebase_CMockStopIgnore(void)
-{
-  if(Mock.Board_Timebase_IgnoreBool)
-    Mock.Board_Timebase_CallInstance = CMock_Guts_MemNext(Mock.Board_Timebase_CallInstance);
-  Mock.Board_Timebase_IgnoreBool = (char)0;
-}
-
-void Board_Timebase_CMockExpectAndReturn(UNITY_LINE_TYPE cmock_line, DWT_Instance_s* cmock_to_return)
-{
-  CMOCK_MEM_INDEX_TYPE cmock_guts_index = CMock_Guts_MemNew(sizeof(CMOCK_Board_Timebase_CALL_INSTANCE));
-  CMOCK_Board_Timebase_CALL_INSTANCE* cmock_call_instance = (CMOCK_Board_Timebase_CALL_INSTANCE*)CMock_Guts_GetAddressFor(cmock_guts_index);
-  UNITY_TEST_ASSERT_NOT_NULL(cmock_call_instance, cmock_line, CMockStringOutOfMemory);
-  memset(cmock_call_instance, 0, sizeof(*cmock_call_instance));
-  Mock.Board_Timebase_CallInstance = CMock_Guts_MemChain(Mock.Board_Timebase_CallInstance, cmock_guts_index);
-  Mock.Board_Timebase_IgnoreBool = (char)0;
-  cmock_call_instance->LineNumber = cmock_line;
-  cmock_call_instance->CallOrder = ++GlobalExpectCount;
-  cmock_call_instance->ExpectAnyArgsBool = (char)0;
-  cmock_call_instance->ReturnVal = cmock_to_return;
-}
-
-void Board_Timebase_AddCallback(CMOCK_Board_Timebase_CALLBACK Callback)
-{
-  Mock.Board_Timebase_IgnoreBool = (char)0;
-  Mock.Board_Timebase_CallbackBool = (char)1;
-  Mock.Board_Timebase_CallbackCalls = 0;
-  Mock.Board_Timebase_CallbackFunctionPointer = Callback;
-}
-
-int Board_Timebase_CallCount(void)
-{
-  return Mock.Board_Timebase_CallbackCalls;
-}
-
-void Board_Timebase_Stub(CMOCK_Board_Timebase_CALLBACK Callback)
-{
-  Mock.Board_Timebase_IgnoreBool = (char)0;
-  Mock.Board_Timebase_CallbackBool = (char)0;
-  Mock.Board_Timebase_CallbackCalls = 0;
-  Mock.Board_Timebase_CallbackFunctionPointer = Callback;
 }
 
 uint64_t PLAT_DWT_GetTimeline_ms(DWT_Instance_s* dwt)
