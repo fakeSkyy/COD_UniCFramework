@@ -76,7 +76,8 @@ out-of-tree build paths.
 
 `.github/workflows/host-verification.yml` runs four independent gates on every push and pull
 request: ordinary host tests, GCC coverage, ASan+LSan, and UBSan. The jobs use Ubuntu 24.04 and
-install pinned clang-format 18.1.3, clang-tidy 18.1.3, cppcheck 2.13.0, and Ruby 3.2 packages. The
+install pinned clang-format 18.1.3, clang-tidy 18.1.3, and cppcheck 2.13.0 packages. Ruby 3.2
+follows Ubuntu's security updates because older package revisions disappear from APT. The
 host job runs the single nine-domain `tests/scripts/cmock/check.sh` entry point with
 `/usr/bin/ruby3.2`, uploads its JSON report, and rejects any missing, extra, or byte-different
 committed mock, so generated files cannot become stale.
@@ -84,8 +85,7 @@ committed mock, so generated files cannot become stale.
 A scheduled or manually dispatched job additionally runs all three libFuzzer harnesses with seed
 1337, 4096 runs, and a 60-second per-harness bound. Every job creates an `INCOMPLETE` marker before
 work, atomically publishes `PASS` or `FAIL`, and uploads logs plus available quality, coverage,
-sanitizer, performance, and fuzz reports even after failure. Actions are pinned by full commit SHA;
-APT packages are pinned to the Ubuntu 24.04 versions used by the gate.
+sanitizer, performance, and fuzz reports even after failure. Actions are pinned by full commit SHA.
 
 ## Current and historical reports
 
